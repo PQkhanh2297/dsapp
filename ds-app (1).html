@@ -3563,7 +3563,7 @@ function thumbs(p){
   return `<div style="flex:0 0 76px;display:flex;gap:3px">${l.map(s=>`<img src="${s}" style="width:36px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line)">`).join('')}</div>`;
 }
 
-function prewarmAnh(p){ (p.anhSau||[]).forEach(u=>{ const id=driveId(u); if(id && !IMG_CACHE[id]) layAnhData(id).catch(()=>{}); }); }
+function prewarmAnh(p){ (p.anhSau||[]).forEach(u=>{ const id=driveId(u); if(id && !IMG_CACHE[id]) layAnhData(id).catch(()=>{}); }); if((p.anhSau||[]).length){ setTimeout(()=>{ try{ sauBlob(p).catch(()=>{}); }catch(e){} },300); } }
 function openPhieu(id){
   const p = db.phieu.find(x=>x.id===id); if(!p) return; if(LIVEP!==id) PICKP=false; LIVEP=id; prewarmAnh(p);
   const tong = tongPhieu(p);
@@ -3649,13 +3649,7 @@ function zaloLay(id){
   const go=()=>{ toast('Đã chép tin, dán vào Zalo rồi gửi'); moZalo(so); };
   navigator.clipboard ? navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }) : (fallbackCopy(t), go());
 }
-function moZalo(so){
-  const web='https://zalo.me/'+so; let xong=false, t=null;
-  const huy=()=>{ xong=true; clearTimeout(t); };
-  document.addEventListener('visibilitychange', function h(){ if(document.hidden){ huy(); document.removeEventListener('visibilitychange',h); } });
-  t=setTimeout(()=>{ if(!xong && !document.hidden) location.href=web; }, 1500);
-  location.href='zalo://conversation?phone='+so;
-}
+function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
   let w=null; try{ w=window.open(u,'_blank'); }catch(e){}
   if(!w){ try{ window.top.location.href=u; }catch(e){ location.href=u; } }
@@ -4391,6 +4385,15 @@ function themAnhSau(id,input){
     .then(()=>{ save(); openPhieu(id); renderList(); toast('Đã thêm '+fl.length+' ảnh thành phẩm'); });
 }
 function xoaAnhSau(id,ix){ ask('Xóa ảnh thành phẩm này?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; p.anhSau=(p.anhSau||[]).filter((_,i)=>i!==ix); save(); openPhieu(id); }); }
+const SAU_CACHE={};
+function sauKey(p){ return JSON.stringify([p.id,p.ma,p.ten,p.sdt,p.ngayNhan,p.co,p.buoc,p.items,(p.anhSau||[]).map(u=>u.length+':'+u.slice(-24)),daThu(p),tongPhieu(p)]); }
+function sauBlob(p){
+  const k=sauKey(p), c=SAU_CACHE[p.id];
+  if(c && c.k===k) return c.pr;
+  const pr=ghepSau(p).catch(e=>{ delete SAU_CACHE[p.id]; throw e; });
+  SAU_CACHE[p.id]={k,pr};
+  return pr;
+}
 async function ghepSau(p){
   const src=p.anhSau||[], q=src.map((u,k)=>({u,k})), datas=[];
   await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); try{ datas[k]=driveId(u)?await layAnhData(driveId(u)):u; }catch(e){} } }));
@@ -4436,8 +4439,8 @@ function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
   toast('Đang ghép ảnh thành phẩm...');
-  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': ghepSau(p), 'text/plain': new Blob([msgLay(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
-  ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': ghepSau(p)})]));
+  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([msgLay(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
+  ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p)})]));
   ok.then(()=>zaloBar(so, p.ten, 'Đã ghép '+(p.anhSau||[]).length+' ảnh thành phẩm + bill tính tiền kèm tin báo xong. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
     .catch(()=>toast('Không chép được ảnh, thử lại'));
 }
