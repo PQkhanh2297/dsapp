@@ -3004,7 +3004,7 @@ if(!db.nvV5){ db.nguoiCam=db.nguoiCam||[]; ['Quý','Lưu'].forEach(n=>{ if(!db.n
 save();
 let BG_PEND=false;
 function typing(){ const a=document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=='file'; }
-function bgRender(){ if(typing()){ BG_PEND=true; return; } BG_PEND=false; render(); }
+function bgRender(){ if(typing() || (tab==='nhan' && draft && (draft.ten||draft.sdt))){ BG_PEND=true; return; } BG_PEND=false; render(); }
 document.addEventListener('focusout',()=>{ setTimeout(()=>{ if(BG_PEND && !typing()) bgRender(); },400); });
 function tbTopic(){ const t=LS.getItem('dhtt_sync_token')||''; if(!t) return ''; let h=5381; for(const c of t+'|tb') h=((h<<5)+h+c.charCodeAt(0))>>>0; return 'dhtt-'+h.toString(36)+'-'+t.length; }
 function tbOn(){ return LS.getItem('dhtt_tb_off')!=='1' && !!tbTopic(); }
@@ -3188,7 +3188,7 @@ function selTableHTML(m){
   const T=cur(m); SELG[m]=selGroups(m);
   const seg=(cur,on)=>`<div class="nvseg">${db.nv.map(n=>`<button type="button" class="${cur===n?'on':''}" onclick="${on(n)}">${esc(n)}</button>`).join('')}</div>`;
   const enter=`onkeydown="if(event.key==='Enter')themThuKhac('${m}')"`;
-  const giaIn=(gi,g)=>`<input class="dvp" type="text" inputmode="numeric" value="${fmt(g.gia)}" onfocus="this.select()" oninput="grpGia('${m}',${gi},this.value);this.value=fmtTien(this.value)" onchange="rr('${m}')">`;
+  const giaIn=(gi,g)=>`<input class="dvp" type="text" inputmode="numeric" value="${fmt(g.gia)}" onfocus="this.select()" oninput="grpGia('${m}',${gi},this.value)" onblur="this.value=fmtTien(this.value)" onchange="rr('${m}')">`;
   return `<div class="tbw"><table class="dvt selt kb"><thead><tr><th style="width:56px">#</th><th>Dịch vụ</th><th>Người làm</th><th style="text-align:center">Số lượng</th><th class="c-dg" style="text-align:right">Đơn giá</th><th style="text-align:right">Thành tiền</th></tr></thead><tbody>
   ${SELG[m].map((g,gi)=>`<tr class="on">
     <td class="c-no"><button class="xdel" title="Xóa dòng" onclick="grpDel('${m}',${gi})">✕</button><span>${gi+1}</span></td>
@@ -3202,8 +3202,8 @@ function selTableHTML(m){
     <td colspan="2" class="c-ten2"><input class="tkTen" placeholder="Việc khác: gõ tên việc" value="${esc(tkv(m).ten)}" oninput="tkv('${m}').ten=this.value" ${enter}></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
-    <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="this.value=fmtTien(this.value);tkv('${m}').gia=this.value" ${enter}></div></td>
-    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="this.value=fmtTien(this.value);tkv('${m}').gia=this.value" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
+    <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
+    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
   </tr>
   <tr class="totr"><td colspan="4" class="totl" style="text-align:right">TỔNG CỘNG (${T.items.length} món)</td><td class="c-dg"></td><td class="c-tt"><b class="tongv">${fmt(T.items.reduce((s,i)=>s+Number(i.gia||0),0))}</b>đ</td></tr>
   </tbody></table></div>`;
@@ -3597,7 +3597,7 @@ function openPhieu(id){
     <div class="paybox">
       ${(()=>{ const con=p.items.map((i,ix)=>({i,ix})).filter(r=>!r.i.traId); return con.length&&daThu(p)>0?`<div class="mute" style="margin-bottom:6px">Còn ${con.length} món chưa trả: ${con.map(r=>'món '+(r.ix+1)).join(', ')} = ${fmt(con.reduce((s,r)=>s+Number(r.i.gia||0),0))}đ${conLai(p)!==con.reduce((s,r)=>s+Number(r.i.gia||0),0)?`, trừ phần trả chung còn <b>${fmt(conLai(p))}đ</b>`:''}</div>`:''; })()}
       <label>Số tiền thu lần này <span id="tienNote" class="mute" style="font-size:12px">${(selTra[p.id]||[]).length?'Đang thu cho các món đã tích':'Đang thu toàn bộ phần còn lại. Tích ô "Thu" ở bảng trên để thu từng đôi.'}</span>
-        <input type="text" inputmode="numeric" id="tien" value="${fmt((selTra[p.id]||[]).length?Math.min(selTraTong(p),conLai(p)):conLai(p))}" onfocus="this.select()" oninput="this.value=fmtTien(this.value)"></label>
+        <input type="text" inputmode="numeric" id="tien" value="${fmt((selTra[p.id]||[]).length?Math.min(selTraTong(p),conLai(p)):conLai(p))}" onfocus="this.select()" onblur="this.value=fmtTien(this.value)"></label>
       <div class="mute" style="margin:8px 0 4px">💵 Tiền mặt, người cầm:</div>
       <div class="nvseg">${(db.nguoiCam||[]).map(n=>`<button type="button" onclick="thuTien(${p.id},'tm','${esc(n)}')">${esc(n)}</button>`).join('')||'<span class="mute" style="padding:6px">Thêm ở Cài đặt</span>'}</div>
       <div class="mute" style="margin:8px 0 4px">🏦 Chuyển khoản vào:</div>
@@ -4264,14 +4264,14 @@ function cdDvTable(){
     <td>${selN(d.nhom,`editDV(${d.id},'nhom',this.value);render()`)}</td>
     <td style="text-align:center" class="mute">${u[d.ten]?u[d.ten]+' lần':'—'}</td>
     <td style="text-align:center"><input class="dvp henin" type="number" min="0" max="60" value="${henDays(d.ten)}" onchange="editDV(${d.id},'hen',Number(this.value)||0)"></td>
-    <td class="c-tt"><input class="dvp" type="text" inputmode="numeric" value="${fmt(d.gia)}" onfocus="this.select()" oninput="this.value=fmtTien(this.value)" onchange="editDV(${d.id},'gia',parseTien(this.value))">đ</td>
+    <td class="c-tt"><input class="dvp" type="text" inputmode="numeric" value="${fmt(d.gia)}" onfocus="this.select()" onblur="this.value=fmtTien(this.value)" onchange="editDV(${d.id},'gia',parseTien(this.value))">đ</td>
     <td style="text-align:center"><button class="xdel" onclick="xoaDV(${d.id})">✕</button></td>
   </tr>`).join('') || `<tr><td colspan="6" class="mute">Không có dịch vụ</td></tr>`}
   <tr class="addr">
     <td><input id="newDV" class="cdin" placeholder="+ Tên dịch vụ mới"></td>
     <td>${selN(cdNhom==='all'?(nhoms[0]||{}).id:cdNhom,'').replace('<select','<select id="newDVn"')}</td>
     <td></td><td></td>
-    <td class="c-tt"><input id="newDVg" class="dvp" type="text" inputmode="numeric" placeholder="Giá" oninput="this.value=fmtTien(this.value)"></td>
+    <td class="c-tt"><input id="newDVg" class="dvp" type="text" inputmode="numeric" placeholder="Giá" onblur="this.value=fmtTien(this.value)"></td>
     <td><button class="addv" style="padding:6px 8px" onclick="themDVMoi()">+</button></td>
   </tr>
   </tbody></table></div>`;
