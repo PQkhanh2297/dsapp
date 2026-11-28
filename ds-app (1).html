@@ -4585,7 +4585,7 @@ function toBlobOf(c){ return new Promise((res,rej)=>{ try{ c.toBlob(b=>b?res(b):
 const NHOM_BH = ['02','04','09'];
 function baoHanhHD(p){
   const coBH = p.items.some(i=>{ const d=db.dv.find(x=>x.ten===i.ten); return d && NHOM_BH.includes(d.nhom); });
-  return coBH ? ['Bảo hành keo 1 năm khi làm full keo','Fix keo bảo hành 2 tháng'] : [];
+  return coBH ? ['Bảo hành keo 1 năm khi làm full keo'] : [];
 }
 function noteDV(ten){
   const n=dvNorm(ten);
@@ -4601,7 +4601,7 @@ function drawHD(p, logo, qr){
   const c=document.createElement('canvas'); c.width=W*SC; c.height=H*SC;
   const g=c.getContext('2d'); g.scale(SC,SC);
   const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
-  const T=(t,x,yy,f,col,al)=>{ g.font=f; g.fillStyle=col; g.textAlign=al||'left'; g.fillText(t,x,yy); };
+  const T=(t,x,yy,f,col,al,mw)=>{ g.font=f; g.fillStyle=col; g.textAlign=al||'left'; g.fillText(t,x,yy,mw); };
   const bgG=g.createLinearGradient(0,0,0,H); bgG.addColorStop(0,'#0f172a'); bgG.addColorStop(1,'#1e1b4b');
   g.fillStyle=bgG; g.fillRect(0,0,W,H);
   g.textBaseline='middle';
@@ -4629,24 +4629,31 @@ function drawHD(p, logo, qr){
   kv('Ngày:', new Date(p.ngayNhan).toLocaleDateString('vi-VN'), colB, y+67, W-colB-pad-20);
   kv('Nhận tại:', CO[p.co], pad+20, y+104, W-2*pad-40);
   y+=134+24;
-  // dịch vụ
-  T('Dịch vụ:',pad,y+12,'bold 22px Arial','#f472b6'); y+=34;
-  const rowsIt=items.map((i,ix)=>({ix, ten:i.ten, gia:i.gia, n:noteDV(i.ten)}));
-  const tableTop=y;
-  rowsIt.forEach((r,k)=>{
-    const h = r.n ? 92 : 70;
-    g.fillStyle='#111827'; rr(pad,y,W-2*pad,h-8,16); g.fill();
-    T((r.ix+1)+'. '+r.ten, pad+20, y+26, 'bold 20px Arial', '#fff');
-    if(r.n) T(r.n, pad+20, y+56, 'italic 16px Arial', '#fde047');
-    T(fmt(r.gia)+'đ', W-pad-20, y+26, 'bold 20px Arial', '#fbbf24', 'right');
-    y+=h;
+  // bảng dịch vụ (có kẻ ô rõ ràng)
+  const cx=[pad, pad+64, W-pad-170, W-pad];
+  const lines=[{c:['STT','Dịch vụ','Thành tiền'],h:46,hd:1}].concat(items.map((i,ix)=>{ const n=noteDV(i.ten); return {c:[String(ix+1),i.ten,fmt(i.gia)+'đ'],n,h:n?84:62}; }));
+  lines.push({c:['Tổng cộng','',fmt(tong)+'đ'],h:66,tot:1});
+  const tblH=lines.reduce((s,r)=>s+r.h,0), totH=66;
+  g.fillStyle='#111827'; rr(pad,y,W-2*pad,tblH,18); g.fill();
+  let ry=y;
+  lines.forEach(r=>{
+    if(r.hd||r.tot){ g.save(); rr(pad,ry,W-2*pad,r.h,18); g.clip(); g.fillStyle=r.hd?'#1f2937':'#1e293b'; g.fillRect(pad,ry,W-2*pad,r.h); g.restore(); }
+    const mid=ry+r.h/2;
+    if(r.hd){ T('STT',(cx[0]+cx[1])/2,mid,'bold 18px Arial','#f472b6','center'); T('Dịch vụ',cx[1]+14,mid,'bold 18px Arial','#f472b6'); T('Thành tiền',cx[3]-14,mid,'bold 18px Arial','#f472b6','right'); }
+    else if(r.tot){ T('Tổng cộng',cx[1]+14,mid,'bold 22px Arial','#fff'); T(r.c[2],cx[3]-14,mid,'bold 28px Arial','#fbbf24','right'); }
+    else {
+      T(r.c[0],(cx[0]+cx[1])/2,mid,'bold 20px Arial','#cbd5e1','center');
+      T(r.c[1],cx[1]+14,r.n?mid-12:mid,'bold 20px Arial','#fff','left',cx[2]-cx[1]-28);
+      if(r.n) T(r.n,cx[1]+14,mid+16,'italic 16px Arial','#fde047','left',cx[2]-cx[1]-28);
+      T(r.c[2],cx[3]-14,mid,'bold 20px Arial','#fbbf24','right');
+    }
+    ry+=r.h;
   });
-  y+=6;
-  // tổng cộng
-  g.fillStyle='#1e293b'; rr(pad,y,W-2*pad,70,18); g.fill();
-  T('Tổng cộng', pad+20, y+35, 'bold 22px Arial', '#fff');
-  T(fmt(tong)+'đ', W-pad-20, y+35, 'bold 30px Arial', '#fbbf24', 'right');
-  y+=70+14;
+  g.strokeStyle='#475569'; g.lineWidth=2;
+  let ly=y; lines.forEach((r,k)=>{ if(k>0){ g.beginPath(); g.moveTo(pad,ly); g.lineTo(W-pad,ly); g.stroke(); } ly+=r.h; });
+  const vEnd=y+tblH-totH;
+  [cx[1],cx[2]].forEach(vx=>{ g.beginPath(); g.moveTo(vx,y); g.lineTo(vx,vEnd); g.stroke(); });
+  y+=tblH+14;
   const tt = daTra(p) ? `Đã thanh toán đủ: ${fmt(daThu(p))}đ` : daThu(p)>0 ? `Đã trả ${fmt(daThu(p))}đ, còn lại ${fmt(conLai(p))}đ` : 'Chưa thanh toán';
   T(tt, pad+4, y+12, 'bold 20px Arial', daTra(p)?'#4ade80':'#f87171');
   y+=40;
