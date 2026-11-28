@@ -3141,11 +3141,13 @@ function tkSugShow(m,el){
   const box=el.parentElement.querySelector('.tkSug'); if(!box) return;
   const q=dvNorm(el.value); if(!q){ box.innerHTML=''; return; }
   const u=dvUse();
-  const list=db.dv.filter(d=>dvNorm(d.ten).includes(q)).sort((x,y)=>dvRank(x.ten)-dvRank(y.ten)||dvScore(y.ten,u)-dvScore(x.ten,u)).slice(0,6);
+  const list=db.dv.filter(d=>dvNorm(d.ten).includes(q)).sort((x,y)=>dvRank(x.ten,q)-dvRank(y.ten,q)||dvScore(y.ten,u)-dvScore(x.ten,u)).slice(0,6);
   box.innerHTML=list.map(d=>`<button type="button" class="tkSugI" style="display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 10px;margin:2px 0;background:#0b1220;border:1px solid #334155;border-radius:8px;color:inherit" onmousedown="event.preventDefault();tkPick('${m}',${d.id})"><span>${esc(d.ten)}</span><b style="color:#fbbf24">${fmt(d.gia)}đ</b></button>`).join('');
 }
 function tkPick(m,id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=tkv(m); T.ten=d.ten; T.gia=fmtTien(String(d.gia)); rr(m); }
-function dvRank(ten){ const i=DV_PRI.indexOf(ten); return i>=0 ? i : 999; }
+const SUG_PRI=['Thay đế Pickle Ball','Combo thay đế PIC & vệ sinh giày','Thay mới mặt lót dép','Thay đế giày bóng đá VP15','Thay đế giày bóng đá VP16','Thay đế giày bóng đá Neo 2,3','Vệ sinh giày sneaker','Vệ sinh giày tây'];
+const VE_PRI=['Vệ sinh giày sneaker','Vệ sinh giày tây'];
+function dvRank(ten,q){ const pr=(q&&q.startsWith('ve'))?[...VE_PRI,...SUG_PRI]:SUG_PRI; let i=pr.indexOf(ten); if(i>=0) return i; i=DV_PRI.indexOf(ten); return i>=0 ? 100+i : 999; }
 function dvHay(){
   const u=dvUse();
   const pinned = DV_HOT.map(t=>db.dv.find(d=>d.ten===t)).filter(Boolean);
@@ -3249,7 +3251,7 @@ function dvBoxHTML(m){
   if(q){
     const qn=q.replace(/k$/,'000').replace(/\D/g,'');
     list = db.dv.filter(d=>dvNorm(d.ten).includes(q) || dvNorm(DV_ALIAS[d.ten]).includes(q) || dvNorm(nhomTen(d.nhom)).includes(q) || (qn && (/^\d+k$/.test(q) ? d.gia===Number(qn) : /^\d+$/.test(q) && String(d.gia).startsWith(qn))))
-      .sort((x,y)=>dvRank(x.ten)-dvRank(y.ten) || dvScore(y.ten,u)-dvScore(x.ten,u));
+      .sort((x,y)=>dvRank(x.ten,q)-dvRank(y.ten,q) || dvScore(y.ten,u)-dvScore(x.ten,u));
   } else if(dvCat==='hot') list = dvHay();
   else if(dvCat==='all') list = db.dv.slice().sort((x,y)=>dvScore(y.ten,u)-dvScore(x.ten,u));
   else { list = db.dv.filter(d=>d.nhom===dvCat).sort((x,y)=>dvScore(y.ten,u)-dvScore(x.ten,u)); showG=false; }
