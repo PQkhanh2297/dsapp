@@ -3000,6 +3000,7 @@ const DV_RENAME = {'Vệ sinh, khử khuẩn UV giày sneaker, thể thao':'Vệ
 if(!db.dvV3){ db.dv.forEach(d=>{ if(DV_RENAME[d.ten]) d.ten=DV_RENAME[d.ten]; }); db.phieu.forEach(p=>(p.items||[]).forEach(i=>{ if(DV_RENAME[i.ten]) i.ten=DV_RENAME[i.ten]; })); db.dvV3=true; save(); }
 if(!db.taiKhoan){ db.taiKhoan = ['TK Khánh','TK Quyên']; db.nguoiCam = ['Dũng','Quý','Lưu']; save(); }
 if(!db.nvV4){ db.nv=(db.nv||[]).filter(n=>n!=='Quý'&&n!=='Lưu'); db.nvV4=true; save(); }
+if(!db.nvV5){ db.nguoiCam=db.nguoiCam||[]; ['Quý','Lưu'].forEach(n=>{ if(!db.nguoiCam.includes(n)) db.nguoiCam.push(n); }); db.nvV5=true; save(); }
 save();
 let BG_PEND=false;
 function typing(){ const a=document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=='file'; }
