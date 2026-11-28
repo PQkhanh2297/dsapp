@@ -3137,6 +3137,14 @@ function dvStep(d,n){ return n ? `<span class="stp"><button type="button" onclic
 function dvMinus(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const ix=draft.items.map(i=>i.ten).lastIndexOf(d.ten); if(ix>=0){ draft.items.splice(ix,1); render(); } }
 function dvSetNv(id,nv){ const ten=(db.dv.find(x=>x.id===id)||{}).ten; draft.items.forEach(i=>{ if(i.ten===ten) i.nv=nv; }); render(); }
 const DV_ALIAS = {'Vệ sinh giày sneaker':'60k the thao','Thay đế giày PIC':'pic pickleball','Phục hồi dép HM':'hermes dep hm','Dán dép HM':'hermes dep hm','Vệ sinh túi 250k':'tui xach','Dán Vibram giày tây':'vibram de'};
+function tkSugShow(m,el){
+  const box=el.parentElement.querySelector('.tkSug'); if(!box) return;
+  const q=dvNorm(el.value); if(!q){ box.innerHTML=''; return; }
+  const u=dvUse();
+  const list=db.dv.filter(d=>dvNorm(d.ten).includes(q)).sort((x,y)=>dvRank(x.ten)-dvRank(y.ten)||dvScore(y.ten,u)-dvScore(x.ten,u)).slice(0,6);
+  box.innerHTML=list.map(d=>`<button type="button" class="tkSugI" style="display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 10px;margin:2px 0;background:#0b1220;border:1px solid #334155;border-radius:8px;color:inherit" onmousedown="event.preventDefault();tkPick('${m}',${d.id})"><span>${esc(d.ten)}</span><b style="color:#fbbf24">${fmt(d.gia)}đ</b></button>`).join('');
+}
+function tkPick(m,id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=tkv(m); T.ten=d.ten; T.gia=fmtTien(String(d.gia)); rr(m); }
 function dvRank(ten){ const i=DV_PRI.indexOf(ten); return i>=0 ? i : 999; }
 function dvHay(){
   const u=dvUse();
@@ -3200,7 +3208,7 @@ function selTableHTML(m){
     <td class="c-tt">${fmt(g.gia*g.idxs.length)}đ<div class="m-only">${giaIn(gi,g)}<span class="mute" style="font-size:10px">/đôi</span></div></td>
   </tr>`).join('')}
   <tr class="addr">
-    <td colspan="2" class="c-ten2"><input class="tkTen" placeholder="Việc khác: gõ tên việc" value="${esc(tkv(m).ten)}" oninput="tkv('${m}').ten=this.value" ${enter}></td>
+    <td colspan="2" class="c-ten2"><input class="tkTen" placeholder="Việc khác: gõ tên việc" value="${esc(tkv(m).ten)}" oninput="tkv('${m}').ten=this.value;tkSugShow('${m}',this)" ${enter}><div class="tkSug" style="margin-top:4px"></div></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
     <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
