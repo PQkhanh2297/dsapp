@@ -4590,7 +4590,7 @@ function baoHanhHD(p){
 function noteDV(ten){
   const n=dvNorm(ten);
   if(/dan bong mep|fix keo/.test(n)) return '(không bảo hành)';
-  if(/vibram|dan dep hm|dan bong toan bo de|dan bong de duoi|thay de giay pic|thay cum de|thay de giay bong da/.test(n)) return '(bảo hành đế gãy vỡ 6 tháng, bảo hành keo 18 tháng)';
+  if(/vibram|dan dep hm|dan bong toan bo de|dan bong de duoi|thay de giay pic|thay cum de|thay de giay bong da|thay de pickle|combo thay de pic/.test(n)) return '(bảo hành đế gãy vỡ 6 tháng, bảo hành keo 18 tháng)';
   return '';
 }
 function qrHoaDon(p){ const nh=db.nganhang; return (!daTra(p) && nh && nh.bin && nh.stk) ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?amount=${tongPhieu(p)}&addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : ''; }
