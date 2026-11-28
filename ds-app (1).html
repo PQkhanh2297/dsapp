@@ -4587,6 +4587,12 @@ function baoHanhHD(p){
   const coBH = p.items.some(i=>{ const d=db.dv.find(x=>x.ten===i.ten); return d && NHOM_BH.includes(d.nhom); });
   return coBH ? ['Bảo hành keo 1 năm khi làm full keo','Fix keo bảo hành 2 tháng'] : [];
 }
+function noteDV(ten){
+  const n=dvNorm(ten);
+  if(/dan bong mep|fix keo/.test(n)) return '(không bảo hành)';
+  if(/vibram|dan dep hm|dan bong toan bo de|dan bong de duoi|thay de giay pic|thay cum de|thay de giay bong da/.test(n)) return '(bảo hành đế gãy vỡ 6 tháng, bảo hành keo 18 tháng)';
+  return '';
+}
 function qrHoaDon(p){ const nh=db.nganhang; return (!daTra(p) && nh && nh.bin && nh.stk) ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?amount=${tongPhieu(p)}&addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : ''; }
 function drawHD(p, logo, qr){
   const W=640, pad=40, items=p.items, tong=tongPhieu(p), nh=db.nganhang;
@@ -4613,21 +4619,23 @@ function drawHD(p, logo, qr){
   g.fillText('Nhận tại: '+CO[p.co],pad,y); y+=34;
   y+=10;
   const cx=[pad,pad+70,W-pad-200,W-pad], rh=40;
-  const rows=[{c:['STT','Dịch vụ','Thành tiền'],b:1}].concat(items.map((i,ix)=>({c:[String(ix+1),i.ten,fmt(i.gia)+'đ']}))).concat([{c:['Tổng cộng','',fmt(tong)+'đ'],b:1,t:1}]);
+  const rows=[{c:['STT','Dịch vụ','Thành tiền'],b:1}].concat(items.map((i,ix)=>({c:[String(ix+1),i.ten,fmt(i.gia)+'đ'],n:noteDV(i.ten)}))).concat([{c:['Tổng cộng','',fmt(tong)+'đ'],b:1,t:1}]);
   const top=y; g.strokeStyle='#000'; g.fillStyle='#000'; g.lineWidth=1.5;
   rows.forEach(r=>{
     g.font = r.b ? 'bold 20px Arial' : '20px Arial';
+    const h = r.n ? rh+26 : rh; r.h=h;
     r.c.forEach((t,ci)=>{
       if(!t || (r.t && ci===1)) return;
       if(ci===2){ g.textAlign='right'; g.fillText(t,cx[3]-8,y+27); }
+      else if(ci===1 && r.n){ g.textAlign='left'; g.fillText(t,cx[1]+8,y+24,cx[2]-cx[1]-16); g.font='italic 16px Arial'; g.fillText(r.n,cx[1]+8,y+48,cx[2]-cx[1]-16); g.font=r.b?'bold 20px Arial':'20px Arial'; }
       else { g.textAlign='left'; g.fillText(t,cx[ci]+8,y+27,(r.t&&ci===0)?cx[2]-cx[0]-16:cx[ci+1]-cx[ci]-16); }
     });
     g.beginPath(); g.moveTo(pad,y); g.lineTo(W-pad,y); g.stroke();
-    y+=rh;
+    y+=h;
   });
   g.beginPath(); g.moveTo(pad,y); g.lineTo(W-pad,y); g.stroke();
   let yy=top;
-  rows.forEach(r=>{ cx.forEach((bx,k)=>{ if(r.t && k===1) return; g.beginPath(); g.moveTo(bx,yy); g.lineTo(bx,yy+rh); g.stroke(); }); yy+=rh; });
+  rows.forEach(r=>{ const h=r.h||rh; cx.forEach((bx,k)=>{ if(r.t && k===1) return; g.beginPath(); g.moveTo(bx,yy); g.lineTo(bx,yy+h); g.stroke(); }); yy+=h; });
   y+=20;
   const tt = daTra(p) ? `Đã thanh toán đủ: ${fmt(daThu(p))}đ` : daThu(p)>0 ? `Đã trả ${fmt(daThu(p))}đ, còn lại ${fmt(conLai(p))}đ` : 'Chưa thanh toán';
   L(tt,y,'20px Arial'); y+=36;
