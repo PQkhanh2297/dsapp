@@ -3232,8 +3232,7 @@ function catBarHTML(m){
   const u=dvUse();
   const seen=new Set(); const order = db.nhom.filter(g=>!seen.has(g.id)&&seen.add(g.id)).map(g=>({g, n:db.dv.filter(d=>d.nhom===g.id).length, sc: db.dv.filter(d=>d.nhom===g.id).reduce((s,d)=>s+dvScore(d.ten,u),0)})).sort((x,y)=>y.sc-x.sc||y.n-x.n);
   const chip=(k,l)=>`<button type="button" class="${!dvQ&&dvCat===k?'on':''}" onclick="dvCat='${k}';dvQ='';rr('${m}')">${l}</button>`;
-  const quick=(kw,l)=>`<button type="button" class="${dvQ===kw?'on':''}" onclick="dvQ='${kw}';rr('${m}')">${l}</button>`;
-  return quick('thay đế','🔧 Thay đế')+quick('vệ sinh','🧼 Vệ sinh')+quick('phục hồi','✨ Phục hồi') + order.map(({g,n})=>chip(g.id, `${esc(g.ten)} <i>${n}</i>`)).join('') + chip('all','Tất cả');
+  return order.map(({g,n})=>chip(g.id, `${esc(g.ten)} <i>${n}</i>`)).join('') + chip('all','Tất cả');
 }
 function dvBoxHTML(m){
   m=m||'d'; const T=cur(m);
