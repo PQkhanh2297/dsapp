@@ -5,7 +5,7 @@
 </head><body><div id="m">Đang mở app Đồ Hiệu Tử Tế...</div>
 <script>
 (function(){
-  var U='https://script.google.com/macros/s/AKfycbwAqmdkL7pdhWd71s5p0AVhJuZeSVb-GooIdpT4cqV62c5nsvLXmFU4rwtqlY9_g7a5/exec'?page=app;
+  var U='https://script.google.com/macros/s/AKfycbz0Y13cCPlmGfQgm64pBLaVVU17Zf_hL2DQ0Vc_n2Nynampoy2ZIHamW-251Vh92egrIQ/exec';
   var K='dsapp-v3', done=false;
   function show(h){ if(done) return; done=true; document.open(); document.write(h); document.close(); }
   function getCache(){ try{ return caches.open(K).then(function(c){ return c.match('app'); }).then(function(r){ return r ? r.text() : null; }).catch(function(){ return null; }); }catch(e){ return Promise.resolve(null); } }
