@@ -3563,8 +3563,9 @@ function thumbs(p){
   return `<div style="flex:0 0 76px;display:flex;gap:3px">${l.map(s=>`<img src="${s}" style="width:36px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line)">`).join('')}</div>`;
 }
 
+function prewarmAnh(p){ (p.anhSau||[]).forEach(u=>{ const id=driveId(u); if(id && !IMG_CACHE[id]) layAnhData(id).catch(()=>{}); }); }
 function openPhieu(id){
-  const p = db.phieu.find(x=>x.id===id); if(!p) return; if(LIVEP!==id) PICKP=false; LIVEP=id;
+  const p = db.phieu.find(x=>x.id===id); if(!p) return; if(LIVEP!==id) PICKP=false; LIVEP=id; prewarmAnh(p);
   const tong = tongPhieu(p);
   openSheet(`
     <div class="top"><h2>${p.ma} · ${esc(p.ten||'Khách lẻ')}</h2></div>
@@ -3645,8 +3646,15 @@ function msgLay(p){
 function zaloLay(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
   const t=msgZalo(p), so=sdtZalo(p.sdt);
-  const go=()=>{ toast('Đã chép tin, dán vào Zalo rồi gửi'); openExt('https://zalo.me/'+so); };
+  const go=()=>{ toast('Đã chép tin, dán vào Zalo rồi gửi'); moZalo(so); };
   navigator.clipboard ? navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }) : (fallbackCopy(t), go());
+}
+function moZalo(so){
+  const web='https://zalo.me/'+so; let xong=false, t=null;
+  const huy=()=>{ xong=true; clearTimeout(t); };
+  document.addEventListener('visibilitychange', function h(){ if(document.hidden){ huy(); document.removeEventListener('visibilitychange',h); } });
+  t=setTimeout(()=>{ if(!xong && !document.hidden) location.href=web; }, 1500);
+  location.href='zalo://conversation?phone='+so;
 }
 function openExt(u){
   let w=null; try{ w=window.open(u,'_blank'); }catch(e){}
@@ -3971,7 +3979,7 @@ async function guiAnhKhach(id){
   let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
   b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #7c3aed;border-radius:14px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
   b.innerHTML=`<div style="font-size:14px;margin-bottom:8px">✅ Đã sẵn sàng ${files.length} ảnh ${esc(p.ma)} (ảnh phiếu, bill, ảnh đồ). ${share?'Đợt đầu có ảnh phiếu và tin nhắn, tin cũng đã được chép sẵn (nếu Zalo không hiện chữ thì ấn giữ ô chat → Dán). Điện thoại chỉ cho chia sẻ 10 ảnh mỗi lần. Ấn từng nút Gửi, chọn <b>Zalo</b>, tìm khách <b>'+esc(p.ten||'')+'</b> rồi gửi.':'Ấn Tải ảnh, rồi mở Zalo khách chọn ảnh gửi.'}</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">${share?Array.from({length:Math.ceil(files.length/10)},(_,k)=>`<button class="primary" style="flex:2;min-width:45%;margin:0;padding:14px 8px;font-size:16px;background:#0068ff" onclick="guiAnhShare(${k},this)">📤 Gửi ảnh ${k*10+1}${Math.min(files.length,k*10+10)>k*10+1?'–'+Math.min(files.length,k*10+10):''}</button>`).join(''):`<button class="primary" style="flex:2;margin:0;padding:14px 8px;font-size:16px" onclick="ANHK.files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();})">⬇ Tải ${files.length} ảnh</button>`}${so.length>=9?`<button class="primary" style="flex:1;margin:0;background:#16a34a" onclick="openExt('https://zalo.me/${so}')">💬 Zalo khách</button>`:''}<button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${share?Array.from({length:Math.ceil(files.length/10)},(_,k)=>`<button class="primary" style="flex:2;min-width:45%;margin:0;padding:14px 8px;font-size:16px;background:#0068ff" onclick="guiAnhShare(${k},this)">📤 Gửi ảnh ${k*10+1}${Math.min(files.length,k*10+10)>k*10+1?'–'+Math.min(files.length,k*10+10):''}</button>`).join(''):`<button class="primary" style="flex:2;margin:0;padding:14px 8px;font-size:16px" onclick="ANHK.files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();})">⬇ Tải ${files.length} ảnh</button>`}${so.length>=9?`<button class="primary" style="flex:1;margin:0;background:#16a34a" onclick="moZalo('${so}')">💬 Zalo khách</button>`:''}<button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>
   ${so.length>=9&&window.ClipboardItem?`<button class="primary" style="width:100%;margin:8px 0 0;padding:14px 8px;font-size:16px;background:#7c3aed" onclick="ghepAnhZalo()">🧩 Ghép ${files.length} ảnh thành 1, mở thẳng Zalo khách</button>`:''}`;
 }
 function veTin(g,W,tin,bg){ const f='bold '+Math.round(W/40)+'px Arial', lh=Math.round(W/40*1.4), pad=Math.round(W/32); const m=document.createElement('canvas').getContext('2d'); m.font=f; const ml=[]; let cur=''; tin.split(' ').forEach(w=>{ const t=cur?cur+' '+w:w; if(m.measureText(t).width>W-2*pad&&cur){ ml.push(cur); cur=w; } else cur=t; }); if(cur) ml.push(cur); const TH=ml.length*lh+pad*1.4; if(g){ g.fillStyle=bg; g.fillRect(0,0,W,TH); g.fillStyle='#fff'; g.font=f; ml.forEach((l,k)=>g.fillText(l,pad,pad*0.7+lh*0.8+k*lh)); } return TH; }
@@ -4009,7 +4017,7 @@ function guiKhach1(id){
     let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
     b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #7c3aed;border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
     b.innerHTML=`<div style="font-size:15px;margin-bottom:10px">✅ Đã ghép xong 1 ảnh: <b>tin nhắn + phiếu + bill + ${Math.max(0,listAnh(p).length)} ảnh đồ</b>. Mở Zalo, ấn giữ ô chat → <b>Dán</b> → Gửi là xong.</div>
-    ${so.length>=9?`<button class="primary" style="width:100%;margin:0 0 8px;padding:14px;font-size:17px;background:#0068ff" onclick="openExt('https://zalo.me/${so}')">💬 Mở Zalo ${esc(p.ten||'khách')}</button>`:''}
+    ${so.length>=9?`<button class="primary" style="width:100%;margin:0 0 8px;padding:14px;font-size:17px;background:#0068ff" onclick="moZalo('${so}')">💬 Mở Zalo ${esc(p.ten||'khách')}</button>`:''}
     <div style="display:flex;gap:8px"><button style="flex:1;margin:0;font-size:13px" onclick="chepTin(${p.id},this)">📋 Chép riêng tin (nếu cần)</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
   }).catch(()=>{ toast('Máy không chép được ảnh, chuyển sang gửi ảnh rời'); guiAnhKhach(id); });
 }
@@ -4698,7 +4706,7 @@ function zaloBar(so, ten, msg){
   let b=document.getElementById('zlBar');
   if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
   b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #2563eb;border-radius:14px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
-  b.innerHTML=`<div style="font-size:14px;margin-bottom:8px">✅ ${esc(msg)}</div><div style="display:flex;gap:8px"><button class="primary" style="flex:2;margin:0;padding:14px 8px;font-size:16px;background:#0068ff" onclick="document.getElementById('zlBar').remove();openExt('https://zalo.me/${so}')">💬 Mở Zalo ${esc(ten||'khách')}</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
+  b.innerHTML=`<div style="font-size:14px;margin-bottom:8px">✅ ${esc(msg)}</div><div style="display:flex;gap:8px"><button class="primary" style="flex:2;margin:0;padding:14px 8px;font-size:16px;background:#0068ff" onclick="document.getElementById('zlBar').remove();moZalo('${so}')">💬 Mở Zalo ${esc(ten||'khách')}</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
 }
 function hdSave(p, blob){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hoa-don-'+p.ma+'.png';
