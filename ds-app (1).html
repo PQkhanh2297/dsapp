@@ -195,6 +195,7 @@
   .m-only{display:none}
   .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:6px}
   .addbox .chips{width:100%;justify-content:flex-start}
+  table.kb .m-only .chips{width:190px;max-width:190px;justify-content:flex-end;margin-top:4px}
   table.kb .addbox input.tkGiaM{display:block!important;width:100%!important;font-size:18px!important}
   table.kb.selt tr.addr .c-tt .addbox{flex-direction:column!important;align-items:stretch!important;width:100%}
   .chips button{margin:0;padding:8px 10px;font-size:14px;border-radius:8px;background:#1e2633;color:#e5e7eb;border:1px solid var(--line)}
@@ -3194,7 +3195,7 @@ function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=parseTien(v);
 function grpTen(m,g,v){ const G=SELG[m][g]; if(!G) return; const t=String(v||'').trim(); if(!t){ toast('Tên dịch vụ không được trống.'); rr(m); return; } G.idxs.forEach(i=>cur(m).items[i].ten=t); rr(m); }
 function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:d.gia, nv}); rr(m); }
 function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.items.push({ten:d.ten, gia:d.gia, nv:pinNvNhan('d')}); render(); }
-const CHIP_UNITS=[['+1k',1e3],['+10k',1e4],['+100k',1e5],['+1 triệu',1e6],['+10 triệu',1e7]];
+const CHIP_UNITS=[['+10k',1e4],['+1 triệu',1e6],['+10 triệu',1e7]];
 function chipRow(prefix){ return `<div class="chips">${CHIP_UNITS.map(([l,d])=>`<button type="button" onclick="${prefix}${d})">${l}</button>`).join('')}<button type="button" onclick="${prefix}0,1)">Xóa</button></div>`; }
 function tkChip(m,d,clear){ const t=tkv(m); const v=clear?0:parseTien(t.gia)+d; t.gia=v?fmtTien(String(v)):''; document.querySelectorAll('.tkGia,.tkGiaM').forEach(el=>{ el.value=t.gia; }); }
 function gChip(m,gi,d,clear){ const G=SELG[m][gi]; if(!G) return; const it=cur(m).items; const base=Number(it[G.idxs[0]].gia||0); const v=clear?0:base+d; G.idxs.forEach(i=>{ it[i].gia=v; }); rr(m); }
