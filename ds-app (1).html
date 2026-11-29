@@ -193,10 +193,15 @@
   .addbox{display:flex;gap:6px;justify-content:flex-end;align-items:center}
   .addbox input{width:90px!important;background:#0b0e14!important;border:1px solid var(--line)!important;border-radius:8px!important;padding:8px!important;text-align:right}
   .m-only{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:6px}
+  .addbox .chips{width:100%;justify-content:flex-start}
+  table.kb .addbox input.tkGiaM{display:block!important;width:100%!important;font-size:18px!important}
+  table.kb.selt tr.addr .c-tt .addbox{flex-direction:column!important;align-items:stretch!important;width:100%}
+  .chips button{margin:0;padding:8px 10px;font-size:14px;border-radius:8px;background:#1e2633;color:#e5e7eb;border:1px solid var(--line)}
   @media(max-width:600px){
     table.kb .c-dg{display:none}
     .m-only{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-top:2px}
-    .m-only .dvp{width:64px!important;font-size:12px!important;color:#9aa4b2!important;font-weight:600}
+    table.kb .m-only .dvp{width:150px!important;min-width:150px;font-size:22px!important;color:#fbbf24!important;font-weight:700;background:#0b0e14!important;border:1px solid var(--line)!important;border-radius:8px;padding:6px 10px!important;text-align:right}
     table.kb.selt td,table.kb.selt th{padding:5px 4px;font-size:13px}
     table.kb .nvseg{display:grid;grid-template-columns:1fr 1fr}
     table.kb .nvseg button{padding:6px 4px;font-size:12px;border-bottom:1px solid var(--line)}
@@ -3189,6 +3194,10 @@ function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=parseTien(v);
 function grpTen(m,g,v){ const G=SELG[m][g]; if(!G) return; const t=String(v||'').trim(); if(!t){ toast('Tên dịch vụ không được trống.'); rr(m); return; } G.idxs.forEach(i=>cur(m).items[i].ten=t); rr(m); }
 function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:d.gia, nv}); rr(m); }
 function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.items.push({ten:d.ten, gia:d.gia, nv:pinNvNhan('d')}); render(); }
+const CHIP_UNITS=[['+1k',1e3],['+10k',1e4],['+100k',1e5],['+1 triệu',1e6],['+10 triệu',1e7]];
+function chipRow(prefix){ return `<div class="chips">${CHIP_UNITS.map(([l,d])=>`<button type="button" onclick="${prefix}${d})">${l}</button>`).join('')}<button type="button" onclick="${prefix}0,1)">Xóa</button></div>`; }
+function tkChip(m,d,clear){ const t=tkv(m); const v=clear?0:parseTien(t.gia)+d; t.gia=v?fmtTien(String(v)):''; document.querySelectorAll('.tkGia,.tkGiaM').forEach(el=>{ el.value=t.gia; }); }
+function gChip(m,gi,d,clear){ const G=SELG[m][gi]; if(!G) return; const it=cur(m).items; const base=Number(it[G.idxs[0]].gia||0); const v=clear?0:base+d; G.idxs.forEach(i=>{ it[i].gia=v; }); rr(m); }
 const TKV={}; function tkv(m){ return TKV[m]||(TKV[m]={ten:'',gia:''}); }
 function themThuKhac(m){
   m=m||'d';
@@ -3209,14 +3218,14 @@ function selTableHTML(m){
     <td class="c-nv">${seg(g.nv,n=>`grpNv('${m}',${gi},'${esc(n)}')`)}</td>
     <td class="c-sl"><span class="stp"><button type="button" onclick="grpSub('${m}',${gi})">−</button><b>${g.idxs.length}</b><button type="button" onclick="grpAdd('${m}',${gi})">+</button></span></td>
     <td class="c-gia c-dg">${giaIn(gi,g)}</td>
-    <td class="c-tt">${fmt(g.gia*g.idxs.length)}đ<div class="m-only">${giaIn(gi,g)}<span class="mute" style="font-size:10px">/đôi</span></div></td>
+    <td class="c-tt">${fmt(g.gia*g.idxs.length)}đ<div class="m-only" style="flex-direction:column;align-items:flex-end">${giaIn(gi,g)}<span class="mute" style="font-size:10px">/đôi</span>${chipRow(`gChip('${m}',${gi},`)}</div></td>
   </tr>`).join('')}
   <tr class="addr">
     <td colspan="2" class="c-ten2"><input class="tkTen" placeholder="Việc khác: gõ tên việc" value="${esc(tkv(m).ten)}" oninput="tkv('${m}').ten=this.value;tkSugShow('${m}',this)" ${enter}><div class="tkSug" style="margin-top:4px"></div></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
     <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
-    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
+    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}>${chipRow(`tkChip('${m}',`)}<button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
   </tr>
   <tr class="totr"><td colspan="4" class="totl" style="text-align:right">TỔNG CỘNG (${T.items.length} món)</td><td class="c-dg"></td><td class="c-tt"><b class="tongv">${fmt(T.items.reduce((s,i)=>s+Number(i.gia||0),0))}</b>đ</td></tr>
   </tbody></table></div>`;
@@ -3638,10 +3647,10 @@ function msgZalo(p){
   return `Dạ em chào ${x}, bên em đã nhận Đồ của mình (phiếu ${p.ma})${mon?': '+mon:''} ạ. Dự kiến ${hen} xong, em làm xong sẽ báo mình ngay. Cảm ơn ${x.replace(/^A\/C ?/,'A/C ')} đã tin tưởng SPA ĐỒ HIỆU TỬ TẾ ạ!`;
 }
 function msgLay(p){
-  const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Cạnh trường THPT Cửa Lò 2, Đ. Nguyễn Huệ, Cửa Lò)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
+  const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò':'cơ sở Vinh';
   const xong=p.items.filter(i=>i.xong), con=p.items.filter(i=>!i.xong), het=p.buoc===2||!con.length;
-  if(het) return `Dạ em chào ${x}, Đồ của mình (phiếu ${p.ma}) bên em làm xong rồi ạ. Mình qua ${noi} lấy giúp em nhé, tiệm mở cửa từ 7:30 đến 17:00 hằng ngày. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
-  return `Dạ em chào ${x}, bên em đã làm xong ${dsMon(xong)} (phiếu ${p.ma}) rồi ạ. Phần ${dsMon(con)} em đang làm tiếp, xong em báo mình liền. Mình có thể qua ${noi} lấy trước phần đã xong, tiệm mở cửa từ 7:30 đến 17:00 hằng ngày ạ. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
+  if(het) return `Dạ em chào ${x}, đồ phiếu ${p.ma} bên em làm xong rồi ạ. Mình qua ${noi} lấy giúp em nhé. Em cảm ơn A/C ạ!`;
+  return `Dạ em chào ${x}, bên em làm xong ${dsMon(xong)} (phiếu ${p.ma}) rồi ạ. Phần còn lại em làm tiếp. Mình qua ${noi} lấy trước giúp em nhé. Em cảm ơn A/C ạ!`;
 }
 function zaloLay(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
@@ -4642,7 +4651,8 @@ function drawHD(p, logo, qr){
   y+=134+24;
   // bảng dịch vụ (có kẻ ô rõ ràng)
   const cx=[pad, pad+64, W-pad-170, W-pad];
-  const lines=[{c:['STT','Dịch vụ','Thành tiền'],h:46,hd:1}].concat(items.map((i,ix)=>{ const n=noteDV(i.ten); return {c:[String(ix+1),i.ten,fmt(i.gia)+'đ'],n,h:n?84:62}; }));
+  const grp=[]; items.forEach(i=>{ const gi=Number(i.gia||0), k=i.ten+'|'+gi; const g=grp.find(x=>x.k===k); if(g){ g.q++; g.sum+=gi; } else grp.push({k,ten:i.ten,q:1,sum:gi}); });
+  const lines=[{c:['STT','Dịch vụ','Thành tiền'],h:46,hd:1}].concat(grp.map((g,ix)=>{ const n=noteDV(g.ten); return {c:[String(ix+1),g.q>1?g.ten+' x'+g.q:g.ten,fmt(g.sum)+'đ'],n,h:n?84:62}; }));
   lines.push({c:['Tổng cộng','',fmt(tong)+'đ'],h:66,tot:1});
   const tblH=lines.reduce((s,r)=>s+r.h,0), totH=66;
   g.fillStyle='#111827'; rr(pad,y,W-2*pad,tblH,18); g.fill();
