@@ -194,13 +194,14 @@
   .addbox input{width:90px!important;background:#0b0e14!important;border:1px solid var(--line)!important;border-radius:8px!important;padding:8px!important;text-align:right}
   .m-only{display:none}
   table.kb .addbox input.tkGiaM{display:block!important;width:100%!important;font-size:18px!important}
+  table.kb .c-ten, table.kb .c-ten *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
   textarea.tkTen{width:100%;min-height:54px;font-size:19px;font-weight:600;line-height:1.35;padding:12px 14px;border-radius:12px;background:#0b0e14;border:1px solid var(--line);color:#fff;resize:none;overflow:hidden;font-family:inherit;box-sizing:border-box;display:block}
   table.kb.selt tr.addr .c-tt .addbox{flex-direction:column!important;align-items:stretch!important;width:100%}
   .chips button{margin:0;padding:8px 10px;font-size:14px;border-radius:8px;background:#1e2633;color:#e5e7eb;border:1px solid var(--line)}
   @media(max-width:600px){
     table.kb .c-dg{display:none}
     .m-only{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-top:2px}
-    table.kb .m-only .dvp{width:150px!important;min-width:150px;font-size:22px!important;color:#fbbf24!important;font-weight:700;background:#0b0e14!important;border:1px solid var(--line)!important;border-radius:8px;padding:6px 10px!important;text-align:right}
+    table.kb .m-only .dvp{width:118px!important;min-width:118px;font-size:18px!important;color:#fbbf24!important;font-weight:700;background:#0b0e14!important;border:1px solid var(--line)!important;border-radius:8px;padding:5px 8px!important;text-align:right}
     table.kb.selt td,table.kb.selt th{padding:5px 4px;font-size:13px}
     table.kb .nvseg{display:grid;grid-template-columns:1fr 1fr}
     table.kb .nvseg button{padding:6px 4px;font-size:12px;border-bottom:1px solid var(--line)}
@@ -3035,6 +3036,7 @@ let khCuNo = false;
 
 const $ = s => document.querySelector(s);
 const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
+function liveTien(el){ const d=String(el.value||'').replace(/\D/g,''); const s=d?Number(d).toLocaleString('vi-VN'):''; if(el.value!==s) el.value=s; }
 const parseTien = v => Number(String(v||'').replace(/\D/g,''))||0;
 const fmtTien = v => { const d = String(v).replace(/\D/g,''); return d ? Number(d).toLocaleString('vi-VN') : ''; };
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3205,7 +3207,7 @@ function selTableHTML(m){
   const T=cur(m); SELG[m]=selGroups(m);
   const seg=(cur,on)=>`<div class="nvseg">${db.nv.map(n=>`<button type="button" class="${cur===n?'on':''}" onclick="${on(n)}">${esc(n)}</button>`).join('')}</div>`;
   const enter=`onkeydown="if(event.key==='Enter')themThuKhac('${m}')"`;
-  const giaIn=(gi,g)=>`<input class="dvp" type="text" inputmode="numeric" value="${fmt(g.gia)}" onfocus="this.select()" oninput="grpGia('${m}',${gi},this.value)" onblur="this.value=fmtTien(this.value)" onchange="rr('${m}')">`;
+  const giaIn=(gi,g)=>`<input class="dvp" type="text" inputmode="numeric" value="${fmt(g.gia)}" onfocus="this.select()" oninput="liveTien(this);grpGia('${m}',${gi},this.value)" onblur="this.value=fmtTien(this.value)" onchange="rr('${m}')">`;
   return `<div class="tbw"><table class="dvt selt kb"><thead><tr><th style="width:56px">#</th><th>Dịch vụ</th><th>Người làm</th><th style="text-align:center">Số lượng</th><th class="c-dg" style="text-align:right">Đơn giá</th><th style="text-align:right">Thành tiền</th></tr></thead><tbody>
   ${SELG[m].map((g,gi)=>`<tr class="on">
     <td class="c-no"><button class="xdel" title="Xóa dòng" onclick="grpDel('${m}',${gi})">✕</button><span>${gi+1}</span></td>
@@ -3219,8 +3221,8 @@ function selTableHTML(m){
     <td colspan="2" class="c-ten2"><textarea class="tkTen" rows="1" placeholder="Việc khác: gõ tên việc" oninput="tkv('${m}').ten=this.value;tkSugShow('${m}',this);this.style.height='auto';this.style.height=this.scrollHeight+'px'" ${enter}>${esc(tkv(m).ten)}</textarea><div class="tkSug" style="margin-top:4px"></div></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
-    <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
-    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
+    <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
+    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
   </tr>
   <tr class="totr"><td colspan="4" class="totl" style="text-align:right">TỔNG CỘNG (${T.items.length} món)</td><td class="c-dg"></td><td class="c-tt"><b class="tongv">${fmt(T.items.reduce((s,i)=>s+Number(i.gia||0),0))}</b>đ</td></tr>
   </tbody></table></div>`;
