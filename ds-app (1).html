@@ -4617,92 +4617,87 @@ function qrHoaDon(p){ const nh=db.nganhang; return (!daTra(p) && nh && nh.bin &&
 function drawHD(p, logo, qr){
   const W=640, pad=36, items=p.items, tong=tongPhieu(p);
   const bh = baoHanhHD(p);
-  const H = 2400, SC=window.HD_SC||1;
+  const H = 1900, SC=window.HD_SC||1;
   const c=document.createElement('canvas'); c.width=W*SC; c.height=H*SC;
-  const g=c.getContext('2d'); g.scale(SC,SC);
+  const g=c.getContext('2d'); g.scale(SC,SC); g.textBaseline='middle';
   const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
   const T=(t,x,yy,f,col,al,mw)=>{ g.font=f; g.fillStyle=col; g.textAlign=al||'left'; g.fillText(t,x,yy,mw); };
   const bgG=g.createLinearGradient(0,0,0,H); bgG.addColorStop(0,'#0f172a'); bgG.addColorStop(1,'#1e1b4b');
   g.fillStyle=bgG; g.fillRect(0,0,W,H);
-  g.textBaseline='middle';
-  // header card (giống phiếu)
-  let y=30; const hdG=g.createLinearGradient(pad,y,W-pad,y+300); hdG.addColorStop(0,'#16a34a'); hdG.addColorStop(1,'#0f766e');
-  const logoH = logo ? Math.min(120, Math.round(120*logo.height/logo.width)) : 0;
-  const hdH = logo ? 260 + logoH - 100 : 180;
-  g.fillStyle=hdG; rr(pad,y,W-2*pad,hdH,30); g.fill();
-  let hy=y+26;
-  if(logo){ g.fillStyle='#fff'; rr((W-150)/2,hy,150,logoH+12,18); g.fill(); g.drawImage(logo,(W-logoH*logo.width/logo.height)/2,hy+6,logoH*logo.width/logo.height,logoH); hy+=logoH+12+18; }
-  T('SPA ĐỒ HIỆU TỬ TẾ',W/2,hy+12,'bold 28px Arial','#fff','center'); hy+=40;
-  T('CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An',W/2,hy,'17px Arial','#d1fae5','center'); hy+=26;
-  T('CS2: 58 Nguyễn Huệ, P. Cửa Lò, Nghệ An',W/2,hy,'17px Arial','#d1fae5','center'); hy+=26;
-  T('Hotline: 0365197000',W/2,hy,'bold 18px Arial','#fde047','center');
-  y+=hdH+26;
-  // tiêu đề
-  T('HÓA ĐƠN',W/2,y+18,'bold 36px Arial','#fbbf24','center'); y+=54;
-  // khối thông tin
+  // đầu hóa đơn
+  let y=24; const hdH = logo ? 236 : 140;
+  const hdG=g.createLinearGradient(pad,y,W-pad,y+hdH); hdG.addColorStop(0,'#16a34a'); hdG.addColorStop(1,'#0f766e');
+  g.fillStyle=hdG; rr(pad,y,W-2*pad,hdH,26); g.fill();
+  let hy=y+18;
+  if(logo){ const lh=64, lw=lh*logo.width/logo.height; g.fillStyle='#fff'; rr((W-lw-20)/2,hy,lw+20,lh+12,14); g.fill(); g.drawImage(logo,(W-lw)/2,hy+6,lw,lh); hy+=lh+12+14; }
+  T('SPA ĐỒ HIỆU TỬ TẾ',W/2,hy+10,'bold 26px Arial','#fff','center'); hy+=34;
+  T('CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An',W/2,hy,'16px Arial','#d1fae5','center'); hy+=22;
+  T('CS2: 58 Nguyễn Huệ, P. Cửa Lò, Nghệ An',W/2,hy,'16px Arial','#d1fae5','center'); hy+=24;
+  T('Hotline: 0365197000',W/2,hy,'bold 17px Arial','#fde047','center');
+  y+=hdH+18;
+  T('HÓA ĐƠN',W/2,y+14,'bold 30px Arial','#fbbf24','center'); y+=38;
+  // thông tin khách
   const colB=pad+300, tenHD=(p.ten||'').replace(/^[AC]\s+/,'');
-  const kv=(lb,val,x,yy,mw)=>{ g.font='18px Arial'; g.textAlign='left'; g.fillStyle='#94a3b8'; g.fillText(lb,x,yy); const w=g.measureText(lb+' ').width; g.font='bold 20px Arial'; g.fillStyle='#fff'; g.fillText(val,x+w,yy,mw); };
-  g.fillStyle='#111827'; rr(pad,y,W-2*pad,134,22); g.fill();
-  kv('Khách:', tenHD?'A/C '+tenHD:'-', pad+20, y+30, colB-pad-30);
-  kv('SĐT:', p.sdt||'-', colB, y+30, W-colB-pad-20);
-  kv('Mã phiếu:', p.ma, pad+20, y+67, colB-pad-30);
-  kv('Ngày:', new Date(p.ngayNhan).toLocaleDateString('vi-VN'), colB, y+67, W-colB-pad-20);
-  kv('Nhận tại:', CO[p.co], pad+20, y+104, W-2*pad-40);
-  y+=134+24;
-  // bảng dịch vụ (có kẻ ô rõ ràng)
-  const cx=[pad, pad+64, W-pad-170, W-pad];
-  const grp=[]; items.forEach(i=>{ const gi=Number(i.gia||0), k=i.ten+'|'+gi; const g=grp.find(x=>x.k===k); if(g){ g.q++; g.sum+=gi; } else grp.push({k,ten:i.ten,q:1,sum:gi}); });
-  const lines=[{c:['STT','Dịch vụ','Thành tiền'],h:46,hd:1}].concat(grp.map((g,ix)=>{ const n=noteDV(g.ten); return {c:[String(ix+1),g.q>1?g.ten+' x'+g.q:g.ten,fmt(g.sum)+'đ'],n,h:n?84:62}; }));
-  lines.push({c:['Tổng cộng','',fmt(tong)+'đ'],h:66,tot:1});
-  const tblH=lines.reduce((s,r)=>s+r.h,0), totH=66;
-  g.fillStyle='#111827'; rr(pad,y,W-2*pad,tblH,18); g.fill();
+  const kv=(lb,val,x,yy,mw)=>{ g.font='17px Arial'; g.textAlign='left'; g.fillStyle='#94a3b8'; g.fillText(lb,x,yy); const w=g.measureText(lb+' ').width; g.font='bold 18px Arial'; g.fillStyle='#fff'; g.fillText(val,x+w,yy,mw); };
+  g.fillStyle='#111827'; rr(pad,y,W-2*pad,96,18); g.fill();
+  kv('Khách:', tenHD?'A/C '+tenHD:'-', pad+18, y+24, colB-pad-28);
+  kv('SĐT:', p.sdt||'-', colB, y+24, W-colB-pad-18);
+  kv('Mã phiếu:', p.ma, pad+18, y+50, colB-pad-28);
+  kv('Ngày:', new Date(p.ngayNhan).toLocaleDateString('vi-VN'), colB, y+50, W-colB-pad-18);
+  kv('Nhận tại:', CO[p.co], pad+18, y+76, W-2*pad-36);
+  y+=96+16;
+  // bảng dịch vụ, gộp dịch vụ trùng tên và giá
+  const grp=[]; items.forEach(i=>{ const gi=Number(i.gia||0), k=i.ten+'|'+gi; const q=grp.find(x=>x.k===k); if(q){ q.q++; q.sum+=gi; } else grp.push({k,ten:i.ten,q:1,sum:gi}); });
+  const cx=[pad, pad+56, W-pad-150, W-pad];
+  const lines=[{c:['STT','Dịch vụ','Thành tiền'],h:36,hd:1}].concat(grp.map((q,ix)=>{ const n=noteDV(q.ten); return {c:[String(ix+1),q.q>1?q.ten+' x'+q.q:q.ten,fmt(q.sum)+'đ'],n,h:n?70:48}; }));
+  lines.push({c:['Tổng cộng','',fmt(tong)+'đ'],h:52,tot:1});
+  const tblH=lines.reduce((s,r)=>s+r.h,0), totH=52;
+  g.fillStyle='#111827'; rr(pad,y,W-2*pad,tblH,16); g.fill();
   let ry=y;
   lines.forEach(r=>{
-    if(r.hd||r.tot){ g.save(); rr(pad,ry,W-2*pad,r.h,18); g.clip(); g.fillStyle=r.hd?'#1f2937':'#1e293b'; g.fillRect(pad,ry,W-2*pad,r.h); g.restore(); }
+    if(r.hd||r.tot){ g.save(); rr(pad,ry,W-2*pad,r.h,16); g.clip(); g.fillStyle=r.hd?'#1f2937':'#1e293b'; g.fillRect(pad,ry,W-2*pad,r.h); g.restore(); }
     const mid=ry+r.h/2;
-    if(r.hd){ T('STT',(cx[0]+cx[1])/2,mid,'bold 18px Arial','#f472b6','center'); T('Dịch vụ',cx[1]+14,mid,'bold 18px Arial','#f472b6'); T('Thành tiền',cx[3]-14,mid,'bold 18px Arial','#f472b6','right'); }
-    else if(r.tot){ T('Tổng cộng',cx[1]+14,mid,'bold 22px Arial','#fff'); T(r.c[2],cx[3]-14,mid,'bold 28px Arial','#fbbf24','right'); }
+    if(r.hd){ T('STT',(cx[0]+cx[1])/2,mid,'bold 15px Arial','#f472b6','center'); T('Dịch vụ',cx[1]+12,mid,'bold 15px Arial','#f472b6'); T('Thành tiền',cx[3]-12,mid,'bold 15px Arial','#f472b6','right'); }
+    else if(r.tot){ T('Tổng cộng',cx[1]+12,mid,'bold 18px Arial','#fff'); T(r.c[2],cx[3]-12,mid,'bold 22px Arial','#fbbf24','right'); }
     else {
-      T(r.c[0],(cx[0]+cx[1])/2,mid,'bold 20px Arial','#cbd5e1','center');
-      T(r.c[1],cx[1]+14,r.n?mid-12:mid,'bold 20px Arial','#fff','left',cx[2]-cx[1]-28);
-      if(r.n) T(r.n,cx[1]+14,mid+16,'italic 16px Arial','#fde047','left',cx[2]-cx[1]-28);
-      T(r.c[2],cx[3]-14,mid,'bold 20px Arial','#fbbf24','right');
+      T(r.c[0],(cx[0]+cx[1])/2,mid,'bold 17px Arial','#cbd5e1','center');
+      T(r.c[1],cx[1]+12,r.n?mid-10:mid,'bold 17px Arial','#fff','left',cx[2]-cx[1]-24);
+      if(r.n) T(r.n,cx[1]+12,mid+13,'italic 14px Arial','#fde047','left',cx[2]-cx[1]-24);
+      T(r.c[2],cx[3]-12,mid,'bold 17px Arial','#fbbf24','right');
     }
     ry+=r.h;
   });
-  g.strokeStyle='#475569'; g.lineWidth=2;
+  g.strokeStyle='#475569'; g.lineWidth=1.5;
   let ly=y; lines.forEach((r,k)=>{ if(k>0){ g.beginPath(); g.moveTo(pad,ly); g.lineTo(W-pad,ly); g.stroke(); } ly+=r.h; });
   const vEnd=y+tblH-totH;
   [cx[1],cx[2]].forEach(vx=>{ g.beginPath(); g.moveTo(vx,y); g.lineTo(vx,vEnd); g.stroke(); });
-  y+=tblH+14;
+  y+=tblH+12;
   const tt = daTra(p) ? `Đã thanh toán đủ: ${fmt(daThu(p))}đ` : daThu(p)>0 ? `Đã trả ${fmt(daThu(p))}đ, còn lại ${fmt(conLai(p))}đ` : 'Chưa thanh toán';
-  T(tt, pad+4, y+12, 'bold 20px Arial', daTra(p)?'#4ade80':'#f87171');
-  y+=40;
+  T(tt, pad+4, y+10, 'bold 17px Arial', daTra(p)?'#4ade80':'#f87171');
+  y+=30;
   // bảo hành
   if(bh.length){
-    const bhH=52+bh.length*30;
-    g.fillStyle='#052e16'; g.strokeStyle='#166534'; g.lineWidth=2; rr(pad,y,W-2*pad,bhH,18); g.fill(); g.stroke();
-    T('Bảo hành', pad+20, y+28, 'bold 20px Arial', '#4ade80');
-    bh.forEach((t,k)=>T('• '+t, pad+20, y+60+k*30, '18px Arial', '#d1fae5'));
-    y+=bhH+20;
+    const bhH=36+bh.length*24;
+    g.fillStyle='#052e16'; g.strokeStyle='#166534'; g.lineWidth=1.5; rr(pad,y,W-2*pad,bhH,14); g.fill(); g.stroke();
+    T('Bảo hành', pad+18, y+20, 'bold 17px Arial', '#4ade80');
+    bh.forEach((t,k)=>T('• '+t, pad+18, y+42+k*24, '16px Arial', '#d1fae5'));
+    y+=bhH+12;
   }
-  // QR
+  // QR thanh toán
   if(qr && db.nganhang){
-    T(daTra(p)?'MÃ QR':'QUÉT MÃ QR ĐỂ THANH TOÁN', W/2, y+14, 'bold 20px Arial', '#f472b6', 'center'); y+=36;
-    g.fillStyle='#fff'; rr((W-340)/2,y,340,340,24); g.fill();
-    g.drawImage(qr,(W-300)/2,y+20,300,300); y+=340+18;
+    T(daTra(p)?'MÃ QR':'QUÉT MÃ QR ĐỂ THANH TOÁN', W/2, y+10, 'bold 17px Arial', '#f472b6', 'center'); y+=26;
+    g.fillStyle='#fff'; rr((W-250)/2,y,250,250,18); g.fill();
+    g.drawImage(qr,(W-220)/2,y+15,220,220); y+=262;
     const nh=db.nganhang;
-    T(nh.ten+' · STK '+nh.stk, W/2, y+12, '19px Arial', '#e2e8f0', 'center'); y+=28;
-    T('Chủ TK: '+(nh.chu||'-'), W/2, y+12, '19px Arial', '#e2e8f0', 'center'); y+=28;
-    T('Số tiền: '+fmt(tong)+'đ · Nội dung CK: '+p.ma, W/2, y+12, '19px Arial', '#fbbf24', 'center'); y+=40;
+    T(nh.ten+' · STK '+nh.stk+' · '+(nh.chu||'-'), W/2, y+10, '16px Arial', '#e2e8f0', 'center'); y+=22;
+    T('Số tiền: '+fmt(tong)+'đ · Nội dung CK: '+p.ma, W/2, y+10, '16px Arial', '#fbbf24', 'center'); y+=30;
   }
-  // chân
-  g.fillStyle='#334155'; g.fillRect(pad,y,W-2*pad,2); y+=24;
-  T('Cảm ơn quý khách!', W/2, y+14, 'bold 24px Arial', '#fbbf24', 'center'); y+=36;
-  T('Khách đến lấy hàng vui lòng mang theo hóa đơn.', W/2, y+12, '18px Arial', '#94a3b8', 'center'); y+=26;
-  T('Cửa hàng không chịu trách nhiệm nếu để hàng quá', W/2, y+12, '18px Arial', '#94a3b8', 'center'); y+=24;
-  T('30 ngày kể từ ngày thông báo đã xong hàng.', W/2, y+12, '18px Arial', '#94a3b8', 'center');
-  const out=document.createElement('canvas'); out.width=W*SC; out.height=(y+60)*SC; out.getContext('2d').drawImage(c,0,0); return out;
+  // chân hóa đơn
+  g.fillStyle='#334155'; g.fillRect(pad,y,W-2*pad,2); y+=16;
+  T('Cảm ơn quý khách!', W/2, y+10, 'bold 19px Arial', '#fbbf24', 'center'); y+=28;
+  T('Khách đến lấy hàng vui lòng mang theo hóa đơn.', W/2, y+8, '15px Arial', '#94a3b8', 'center'); y+=20;
+  T('Cửa hàng không chịu trách nhiệm nếu để hàng quá 30 ngày kể từ ngày thông báo đã xong hàng.', W/2, y+8, '15px Arial', '#94a3b8', 'center', W-2*pad); y+=24;
+  const out=document.createElement('canvas'); out.width=W*SC; out.height=(y+24)*SC; out.getContext('2d').drawImage(c,0,0); return out;
 }
 function hoaDonAnh(id){
   const p = db.phieu.find(x=>x.id===id); if(!p) return;
