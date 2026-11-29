@@ -3643,14 +3643,14 @@ function xungKH(p){ const ten=(p.ten||'').replace(/^(A|C|a|c|Anh|Chị|anh|chị
 function msgZalo(p){
   if(choLay(p)) return msgLay(p);
   const x=xungKH(p), mon=dsMon(p.items||[]), hen=ddmm(henCua(p));
-  if(p.buoc===1) return `Dạ em chào ${x}, Đồ của mình (phiếu ${p.ma}) bên em đang làm rồi ạ. Dự kiến ${hen} là xong, làm xong em nhắn mình qua lấy nhé. Em cảm ơn ạ!`;
-  return `Dạ em chào ${x}, bên em đã nhận Đồ của mình (phiếu ${p.ma})${mon?': '+mon:''} ạ. Dự kiến ${hen} xong, em làm xong sẽ báo mình ngay. Cảm ơn ${x.replace(/^A\/C ?/,'A/C ')} đã tin tưởng SPA ĐỒ HIỆU TỬ TẾ ạ!`;
+  if(p.buoc===1) return `Dạ em chào ${x}, đồ phiếu ${p.ma} bên em đang làm ạ. Dự kiến ${hen} xong, em báo mình nhé!`;
+  return `Dạ em chào ${x}, bên em đã nhận đồ phiếu ${p.ma} ạ. Dự kiến ${hen} xong, em báo mình ngay.`;
 }
 function msgLay(p){
-  const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò':'cơ sở Vinh';
+  const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Cạnh trường THPT Cửa Lò 2, Đ. Nguyễn Huệ, Cửa Lò)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
   const xong=p.items.filter(i=>i.xong), con=p.items.filter(i=>!i.xong), het=p.buoc===2||!con.length;
-  if(het) return `Dạ em chào ${x}, đồ phiếu ${p.ma} bên em làm xong rồi ạ. Mình qua ${noi} lấy giúp em nhé. Em cảm ơn A/C ạ!`;
-  return `Dạ em chào ${x}, bên em làm xong ${dsMon(xong)} (phiếu ${p.ma}) rồi ạ. Phần còn lại em làm tiếp. Mình qua ${noi} lấy trước giúp em nhé. Em cảm ơn A/C ạ!`;
+  if(het) return `Dạ em chào ${x}, Đồ của mình (phiếu ${p.ma}) bên em làm xong rồi ạ. Mình qua ${noi} lấy giúp em nhé, tiệm mở cửa từ 7:30 đến 17:00 hằng ngày. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
+  return `Dạ em chào ${x}, bên em đã làm xong ${dsMon(xong)} (phiếu ${p.ma}) rồi ạ. Phần ${dsMon(con)} em đang làm tiếp, xong em báo mình liền. Mình có thể qua ${noi} lấy trước phần đã xong, tiệm mở cửa từ 7:30 đến 17:00 hằng ngày ạ. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
 }
 function zaloLay(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
