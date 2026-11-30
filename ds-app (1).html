@@ -3668,13 +3668,13 @@ function diKenh(p,so,fallback){
   if(k==='qk'||k==='qkl'){ moMess(k); return; }
   fallback();
 }
-// qk/qkl: lưu ảnh vào máy + chép tin, rồi mở thẳng app Messenger
+// qk/qkl: chép ảnh rồi chép tin (bàn phím giữ cả 2 trong lịch sử clipboard), mở thẳng Messenger, không lưu ảnh vào máy
 async function moMess(k){
   const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
-  if(blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=S.name; document.body.appendChild(a); a.click(); a.remove(); }
+  try{ if(blob) await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); }catch(e){}
   try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
-  toast('Mở '+KENH_TEN[k]+': chọn khách → 🖼 ảnh mới nhất → ấn giữ ô chat → Dán');
-  setTimeout(()=>{ const ua=navigator.userAgent; location.href=/Android/i.test(ua)?'intent://#Intent;scheme=fb-messenger;package=com.facebook.orca;end':'fb-messenger://'; },900);
+  toast(KENH_TEN[k]+': chọn khách → Dán tin, ảnh lấy trong lịch sử bàn phím');
+  location.href=/Android/i.test(navigator.userAgent)?'intent://#Intent;scheme=fb-messenger;package=com.facebook.orca;end':'fb-messenger://';
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
