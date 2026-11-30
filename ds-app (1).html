@@ -3068,7 +3068,7 @@ function selTraTong(p){ const s=selTra[p.id]||[]; return s.reduce((t,ix)=>t+Numb
 function toggleSelTra(id,ix,on){ const p=db.phieu.find(x=>x.id===id); if(!p) return; let s=selTra[id]||[]; s=on?[...new Set([...s,ix])]:s.filter(x=>x!==ix); selTra[id]=s; const el=$('#tien'); if(el) el.value=fmt(s.length?Math.min(selTraTong(p),conLai(p)):conLai(p)); const n=$('#tienNote'); if(n) n.textContent=s.length?`Đang thu cho ${s.length} món đã tích`:'Đang thu toàn bộ phần còn lại'; }
 function thuTien(id,hinh,noi){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
-  const so=parseTien(($('#tien')||{}).value);
+  const so=window.THU_SO!=null?window.THU_SO:parseTien(($('#tien')||{}).value); window.THU_SO=null;
   if(so<=0){ toast('Nhập số tiền khách trả.'); return; }
   if(!Array.isArray(p.tts)){ p.tts=payments(p).map(x=>({...x})); p.truoc=0; }
   const pay={id:Date.now(),t:Date.now(),so,hinh,noi:noi||'',co:locOf(p)};
@@ -3579,8 +3579,8 @@ function openPhieu(id){
   const tong = tongPhieu(p);
   openSheet(`
     <div class="top"><h2>${p.ma} · ${esc(p.ten||'Khách lẻ')}</h2></div>
-    ${nutKenh(p)}
-    <div style="display:flex;gap:8px;margin:6px 0 10px"><button class="sm" style="margin:0" onclick="closeSheet()">Đóng</button>${listAnh(p).length?`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="guiKhach1(${p.id})">📤 Gửi khách (1 ảnh gộp + tin)</button><button class="sm" style="margin:0" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="guiKhach1(${p.id})">📤 Gửi khách (phiếu + bill + tin)</button>`}</div>
+    ${quickPay(p)}
+    <div style="display:flex;gap:8px;margin:6px 0 10px"><button class="sm" style="margin:0" onclick="closeSheet()">Đóng</button>${listAnh(p).length?`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="chonKenh(${p.id},'phieu')">📤 Gửi khách (1 ảnh gộp + tin)</button><button class="sm" style="margin:0" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="guiKhach1(${p.id})">📤 Gửi khách (phiếu + bill + tin)</button>`}</div>
     <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px"><button onclick="suaPhieu(${p.id})">✏️ Sửa</button><button onclick="hoaDonAnh(${p.id})">🧾 Gửi hóa đơn</button><button style="background:#0068ff;color:#fff" onclick="guiNhomZalo(${p.id})">👥 Gửi nhóm Zalo</button></div>
     <div class="mute">${esc(p.sdt)} · ${CO[p.co]} · NV: ${esc(p.nv||'-')}</div>
     ${galHTML(p)}
@@ -3662,9 +3662,39 @@ function zaloLay(id){
 }
 function kenhKH(p){ const m=String(p.ten||'').trim().match(/^(zl|qkl|qk)\s+/i); return m?m[1].toLowerCase():''; }
 const KENH_TEN={qk:'Messenger Quốc Khánh',qkl:'Messenger Quốc Khánh Leather',mess:'Messenger'};
-// 2 nút gửi riêng: Zalo / Messenger. Đồ đã xong có ảnh thành phẩm → gửi ảnh xong + bill, còn lại → phiếu + bill + ảnh
-function guiQua(id,ep){ const p=db.phieu.find(x=>x.id===id); if(!p) return; window.EP=ep; if(choLay(p)&&(p.anhSau||[]).length) guiSauKhach(id); else guiKhach1(id); }
-function nutKenh(p){ const k=kenhKH(p), mTen=k==='qkl'?'Mess Leather':k==='qk'?'Mess Quốc Khánh':'Messenger'; const b='flex:1;margin:0;padding:16px 6px;font-size:18px;font-weight:800;color:#fff;border-radius:14px;border:3px solid transparent'; return `<div style="display:flex;gap:8px;margin:0 0 10px"><button type="button" style="${b};background:#0068ff;${k==='zl'?'border-color:#fff':''}" onclick="guiQua(${p.id},'zl')">💬 Gửi Zalo</button><button type="button" style="${b};background:linear-gradient(135deg,#0695ff,#a334fa 60%,#ff6968);${k==='qk'||k==='qkl'?'border-color:#fff':''}" onclick="guiQua(${p.id},'mess')">⚡ Gửi ${mTen}</button></div>`; }
+function messTen(p){ const k=kenhKH(p); return k==='qkl'?'Mess Leather':k==='qk'?'Mess QKhanh':'Messenger'; }
+// Chọn kênh gửi: 2 nút to Zalo / Mess; nút đúng kênh theo tên khách (zl/qk/qkl) có viền sáng + chữ "Gợi ý"
+function chonKenh(id,kind){
+  const p=db.phieu.find(x=>x.id===id); if(!p) return; const k=kenhKH(p), mz=k==='zl', mm=k==='qk'||k==='qkl';
+  let b=document.getElementById('knBox'); if(!b){ b=document.createElement('div'); b.id='knBox'; document.body.appendChild(b); }
+  b.style.cssText='position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.65);display:flex;align-items:flex-end';
+  const st='flex:1;margin:0;padding:22px 6px;border-radius:18px;color:#fff;font-weight:900;font-size:22px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:6px;border:4px solid ';
+  const tag=on=>on?'<span style="font-size:12px;background:#fff;color:#111;border-radius:99px;padding:2px 10px">✔ Gợi ý</span>':'<span style="font-size:12px;opacity:0">.</span>';
+  b.innerHTML=`<div style="width:100%;background:#111827;border-radius:22px 22px 0 0;padding:16px 14px 26px" onclick="event.stopPropagation()">
+    <div style="font-weight:800;font-size:17px;margin-bottom:4px">${kind==='sau'?'✨ Gửi ảnh xong + hóa đơn':'📤 Gửi phiếu + bill + tin'}</div>
+    <div class="mute" style="font-size:13px;margin-bottom:12px">${esc(p.ma)} · ${esc(p.ten||'Khách')} · chọn kênh gửi</div>
+    <div style="display:flex;gap:10px">
+      <button type="button" style="${st}${mz?'#fff':'transparent'};background:#0068ff" onclick="guiQua(${p.id},'zl','${kind}')"><span style="font-size:34px">💬</span>Zalo${tag(mz)}</button>
+      <button type="button" style="${st}${mm?'#fff':'transparent'};background:linear-gradient(135deg,#0695ff,#a334fa 60%,#ff6968)" onclick="guiQua(${p.id},'mess','${kind}')"><span style="font-size:34px">⚡</span>${messTen(p)}${tag(mm)}</button>
+    </div>
+    <button type="button" style="width:100%;margin:12px 0 0;padding:12px" onclick="document.getElementById('knBox').remove()">Hủy</button></div>`;
+  b.onclick=()=>b.remove();
+}
+function guiQua(id,ep,kind){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const bx=document.getElementById('knBox'); if(bx) bx.remove(); window.EP=ep; window.MESSP=p; if(kind==='sau'||(!kind&&choLay(p)&&(p.anhSau||[]).length)) guiSauKhach(id); else guiKhach1(id); }
+function fbUser(u){ u=String(u||'').trim(); if(!u) return ''; const m=u.match(/(?:m\.me|facebook\.com|fb\.com|messenger\.com\/t)\/(?:profile\.php\?id=)?([A-Za-z0-9.\-_]+)/i); return m?m[1]:(/^[A-Za-z0-9.\-_]+$/.test(u)?u:''); }
+// Thanh toán + trả đồ nhanh ở đầu phiếu
+function quickPay(p){
+  const con=conLai(p), tra=!!p.ngayLay; const bb='margin:0;padding:12px 10px;font-size:15px;font-weight:800;border-radius:12px;border:none;color:#fff';
+  const pay=con>0?`<div style="font-size:13px;margin:8px 0 4px">💵 Tiền mặt · ai cầm</div><div style="display:flex;flex-wrap:wrap;gap:6px">${(db.nguoiCam||[]).map(n=>`<button type="button" style="${bb};background:#15803d" onclick="thuNhanh(${p.id},'tm','${esc(n)}')">${esc(n)}</button>`).join('')||'<span class="mute">Thêm ở Cài đặt</span>'}</div>
+    <div style="font-size:13px;margin:8px 0 4px">🏦 Chuyển khoản vào</div><div style="display:flex;flex-wrap:wrap;gap:6px">${(db.taiKhoan||[]).map(n=>`<button type="button" style="${bb};background:#1d4ed8" onclick="thuNhanh(${p.id},'ck','${esc(n)}')">${esc(n)}</button>`).join('')||'<span class="mute">Thêm ở Cài đặt</span>'}</div>`:'';
+  return `<div style="border:2px solid ${con>0?'#f59e0b':'#16a34a'};border-radius:14px;padding:10px 12px;margin:4px 0 10px;background:#111827">
+    <div style="display:flex;align-items:center;gap:8px;justify-content:space-between">
+      <div>${con>0?`<div class="mute" style="font-size:12px">Còn phải thu</div><b style="font-size:24px;color:#fbbf24">${fmt(con)}đ</b>`:`<b style="font-size:18px;color:#4ade80">✔ Đã thu đủ ${fmt(tongPhieu(p))}đ</b>`}</div>
+      ${tra?`<span style="color:#4ade80;font-weight:800">📦 Đã trả đồ</span>`:`<button type="button" style="${bb};background:#7c3aed" onclick="setNgay(${p.id},'lay',today())">📦 Trả đồ</button>`}
+    </div>${pay}
+    ${con>0?'<div class="mute" style="font-size:11px;margin-top:6px">Bấm là thu hết phần còn lại. Thu từng đôi thì dùng bảng bên dưới.</div>':''}</div>`;
+}
+function thuNhanh(id,hinh,noi){ const p=db.phieu.find(x=>x.id===id); if(!p) return; selTra[id]=[]; window.THU_SO=conLai(p); thuTien(id,hinh,noi); }
 // Tự điều hướng sau khi đã chép ảnh + tin: zl → Zalo, qk/qkl → Messenger
 window.EP='';
 function diKenh(p,so,fallback){
@@ -3679,8 +3709,9 @@ async function moMess(k){
   const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
   try{ if(blob) await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); }catch(e){}
   try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
-  toast(KENH_TEN[k]+': chọn khách → Dán tin, ảnh lấy trong lịch sử bàn phím');
-  location.href=/Android/i.test(navigator.userAgent)?'intent://threads#Intent;scheme=fb-messenger;package=com.facebook.orca;end':'fb-messenger://threads';
+  toast(KENH_TEN[k]+': ấn giữ ô chat → Dán tin, ảnh lấy ở 📋 bàn phím');
+  const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null;
+  location.href='https://m.me/'+(u||'');
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
@@ -4412,7 +4443,7 @@ function sauHTML(p){
     <div style="font-weight:800;margin-bottom:6px">✨ Ảnh sau khi làm xong ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
     ${l.length?`<div class="imgs">${l.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button>${TAG_ANH('SAU','#16a34a')}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
     ${photoBtns(`themAnhSau(${p.id},this)`)}${l.length?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`):''}
-    ${l.length?`<button class="primary" style="width:100%;margin:6px 0 0;padding:14px;font-size:17px;background:#16a34a" onclick="guiSauKhach(${p.id})">✨ Gửi ảnh + hóa đơn cho khách</button>`:''}
+    ${l.length?`<button class="primary" style="width:100%;margin:6px 0 0;padding:14px;font-size:17px;background:#16a34a" onclick="chonKenh(${p.id},'sau')">✨ Gửi ảnh + hóa đơn cho khách</button>`:''}
   </div>`;
 }
 function themAnhSau(id,input){
@@ -4540,7 +4571,7 @@ function xoaAnh(id, ix){
 }
 function suaPhieu(id){
   const p = db.phieu.find(x=>x.id===id); if(!p) return;
-  editP = {id, co:p.co||'vinh', ten:p.ten||'', sdt:p.sdt||'', ghichu:p.ghichu||'', nv:p.nv||'', hen:p.hen||'', items:p.items.map(i=>({...i}))};
+  editP = {id, co:p.co||'vinh', ten:p.ten||'', sdt:p.sdt||'', ghichu:p.ghichu||'', nv:p.nv||'', fb:p.fb||'', hen:p.hen||'', items:p.items.map(i=>({...i}))};
   renderEdit();
 }
 function renderEdit(){
@@ -4551,6 +4582,7 @@ function renderEdit(){
   openSheet(`
     <div class="top"><h2>Sửa phiếu ${p.ma||''}</h2><div class="row" style="gap:6px"><button class="primary" style="width:auto;margin:0;padding:8px 18px" onclick="editSave()">Lưu</button><button class="sm" onclick="openPhieu(${e.id})">Hủy</button></div></div>
     <div class="row" style="gap:8px"><label style="flex:1">Tên khách<input value="${esc(e.ten)}" oninput="editP.ten=this.value"></label><label style="flex:1">Số điện thoại<input type="tel" value="${esc(e.sdt)}" oninput="editP.sdt=this.value"></label></div>
+    <label>Link Facebook / Messenger khách (để Mess mở thẳng khách)<input value="${esc(e.fb||'')}" placeholder="Dán link trang cá nhân của khách" oninput="editP.fb=this.value"></label>
     <div class="mute" style="margin:6px 0 4px">Cơ sở nhận</div>
     <div class="nvseg" style="margin:0 0 8px">${['vinh','cualo'].map(c=>`<button type="button" class="${(e.co||'vinh')===c?'on':''}" onclick="editP.co='${c}';renderEdit()">📍 ${CO[c].replace('Cơ sở ','')}</button>`).join('')}</div>
     <label class="gcbox">📝 Ghi chú phiếu (hiện ngoài phiếu)<input value="${esc(e.ghichu)}" placeholder="VD: khách k làm nữa, đế mòn..." oninput="editP.ghichu=this.value"></label>
@@ -4566,13 +4598,13 @@ function renderEdit(){
 }
 function editSaveQuiet(){
   const p = db.phieu.find(x=>x.id===editP.id); if(!p){ editP=null; return; }
-  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.nv = editP.nv; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
+  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.fb = String(editP.fb||'').trim(); p.nv = editP.nv; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
   p.items = editP.items.map(i=>({...i})); p.hen = editP.hen || henItems(p.items, dayOf(p.ngayNhan));
   editP=null; save(); render(); toast('Đã tự lưu phiếu '+p.ma);
 }
 function editSave(){
   const p = db.phieu.find(x=>x.id===editP.id); if(!p) return;
-  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.nv = editP.nv; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
+  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.fb = String(editP.fb||'').trim(); p.nv = editP.nv; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
   p.items = editP.items.map(i=>({...i})); p.hen = editP.hen || henItems(p.items, dayOf(p.ngayNhan));
   save(); const id = p.id; editP = null; openPhieu(id); renderList(); toast('Đã lưu');
 }
