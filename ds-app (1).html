@@ -3665,8 +3665,16 @@ const KENH_TEN={qk:'Messenger Quốc Khánh',qkl:'Messenger Quốc Khánh Leathe
 function diKenh(p,so,fallback){
   const k=kenhKH(p);
   if(k==='zl'){ toast('Đã chép ảnh + tin. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(so||''); return; }
-  if(k==='qk'||k==='qkl'){ toast('Chọn Messenger ('+KENH_TEN[k]+') → chọn khách'); guiMess().catch(()=>{}); fallback(); return; }
+  if(k==='qk'||k==='qkl'){ moMess(k); return; }
   fallback();
+}
+// qk/qkl: lưu ảnh vào máy + chép tin, rồi mở thẳng app Messenger
+async function moMess(k){
+  const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
+  if(blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=S.name; document.body.appendChild(a); a.click(); a.remove(); }
+  try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
+  toast('Mở '+KENH_TEN[k]+': chọn khách → 🖼 ảnh mới nhất → ấn giữ ô chat → Dán');
+  setTimeout(()=>{ const ua=navigator.userAgent; location.href=/Android/i.test(ua)?'intent://#Intent;scheme=fb-messenger;package=com.facebook.orca;end':'fb-messenger://'; },900);
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
