@@ -3134,6 +3134,7 @@ const DV_KW = {};
 // 7 dịch vụ chủ tiệm hay làm nhất, luôn nằm đầu lưới. Các món còn lại xếp theo số lần dùng.
 const DV_HOT = ['Vệ sinh giày sneaker','Vệ sinh giày tây','Dán Vibram giày tây','Thay đế giày PIC','Phục hồi dép HM','Phục hồi giày tây','Vệ sinh túi 250k'];
 const DV_PRI = [...DV_HOT,'Combo thay đế PIC & vệ sinh giày','Thay mới đế giày','Dán dép HM','Vệ sinh Express 24h','Thay đế Pickle Ball','Vệ sinh giày cao gót','Dán bong toàn bộ đế giày'];
+function laBH(t){ return dvNorm(t).includes('bao hanh'); }
 function dvNorm(t){ return noDau(String(t||'')).toLowerCase().replace(/\s+/g,' ').trim(); }
 function dvUse(){ const m={}; db.phieu.forEach(p=>(p.items||[]).forEach(i=>{ m[i.ten]=(m[i.ten]||0)+1; })); return m; }
 function dvScore(ten,u){ const pi=DV_PRI.indexOf(ten); return (u[ten]||0)*10 + (pi>=0 ? 1000-pi*10 : 0); }
@@ -3192,16 +3193,17 @@ function grpNv(m,g,n){ const G=SELG[m][g]; if(!G) return; const it=cur(m).items;
   else G.idxs.forEach(i=>it[i].nv=n);
   rr(m); }
 function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=parseTien(v); G.idxs.forEach(i=>cur(m).items[i].gia=x); updTong(m); }
-function grpTen(m,g,v){ const G=SELG[m][g]; if(!G) return; const t=String(v||'').trim(); if(!t){ toast('Tên dịch vụ không được trống.'); rr(m); return; } G.idxs.forEach(i=>cur(m).items[i].ten=t); rr(m); }
-function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:d.gia, nv}); rr(m); }
+function grpTen(m,g,v){ const G=SELG[m][g]; if(!G) return; const t=String(v||'').trim(); if(!t){ toast('Tên dịch vụ không được trống.'); rr(m); return; } G.idxs.forEach(i=>{ cur(m).items[i].ten=t; if(laBH(t)) cur(m).items[i].gia=0; }); rr(m); }
+function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:laBH(d.ten)?0:d.gia, nv}); rr(m); }
 function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.items.push({ten:d.ten, gia:d.gia, nv:pinNvNhan('d')}); render(); }
 const TKV={}; function tkv(m){ return TKV[m]||(TKV[m]={ten:'',gia:''}); }
 function themThuKhac(m){
   m=m||'d';
   const ten=(q1(m,'.tkTen')||{}).value||''; const gia=parseTien((q1(m,'.tkGia')||{}).value)||parseTien((q1(m,'.tkGiaM')||{}).value);
   if(!ten.trim()){ toast('Nhập tên việc.'); return; }
-  if(gia<=0){ toast('Nhập giá tiền.'); return; }
-  cur(m).items.push({ten:ten.trim(), gia, khac:true, nv:pinNvNhan(m)}); TKV[m]={ten:'',gia:''}; rr(m);
+  const bh=laBH(ten);
+  if(gia<=0&&!bh){ toast('Nhập giá tiền.'); return; }
+  cur(m).items.push({ten:ten.trim(), gia:bh?0:gia, khac:true, nv:pinNvNhan(m)}); TKV[m]={ten:'',gia:''}; rr(m);
 }
 function selTableHTML(m){
   const T=cur(m); SELG[m]=selGroups(m);
@@ -3218,7 +3220,7 @@ function selTableHTML(m){
     <td class="c-tt">${fmt(g.gia*g.idxs.length)}đ<div class="m-only" style="flex-direction:column;align-items:flex-end">${giaIn(gi,g)}<span class="mute" style="font-size:10px">/đôi</span></div></td>
   </tr>`).join('')}
   <tr class="addr">
-    <td colspan="2" class="c-ten2"><textarea class="tkTen" rows="1" placeholder="Việc khác: gõ tên việc" oninput="tkv('${m}').ten=this.value;tkSugShow('${m}',this);this.style.height='auto';this.style.height=this.scrollHeight+'px'" ${enter}>${esc(tkv(m).ten)}</textarea><div class="tkSug" style="margin-top:4px"></div></td>
+    <td colspan="2" class="c-ten2"><textarea class="tkTen" rows="1" placeholder="Việc khác: gõ tên việc" oninput="tkv('${m}').ten=this.value;if(laBH(this.value)){tkv('${m}').gia='0';const g=q1('${m}','.tkGiaM');if(g)g.value='0';const g2=q1('${m}','.tkGia');if(g2)g2.value='0';}tkSugShow('${m}',this);this.style.height='auto';this.style.height=this.scrollHeight+'px'" ${enter}>${esc(tkv(m).ten)}</textarea><div class="tkSug" style="margin-top:4px"></div></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
     <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
@@ -3667,7 +3669,7 @@ const ixs=L=>String(L).split(',').map(Number);
 function botDoi(id,L){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const a=ixs(L); const k=a.slice().reverse().find(k=>!p.items[k].xong&&!p.items[k].traId); const ix=k!=null?k:a[a.length-1]; xoaItem(id,ix); }
 function xongNhom(id,L){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const a=ixs(L); const k=a.find(k=>!p.items[k].xong); if(k!=null) toggleXong(id,k); else { a.slice(1).forEach(k=>{ p.items[k].xong=false; p.items[k].xongLuc=null; }); toggleXong(id,a[0]); } }
 function suaGiaNhom(id,L){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const a=ixs(L), it=p.items[a[0]]; const v=prompt('Giá mỗi đôi "'+it.ten+'" (đ):', fmt(it.gia||0)); if(v===null) return; const g=parseTien(v); a.forEach(k=>p.items[k].gia=g); ttSync(p); save(); openPhieu(id); renderList(); toast('Đã sửa giá '+fmt(g)+'đ/đôi'); }
-function suaTenNhom(id,L){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const a=ixs(L), it=p.items[a[0]]; const v=prompt('Sửa tên dịch vụ:', it.ten||''); if(v===null||!v.trim()) return; a.forEach(k=>p.items[k].ten=v.trim()); save(); openPhieu(id); renderList(); toast('Đã sửa tên'); }
+function suaTenNhom(id,L){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const a=ixs(L), it=p.items[a[0]]; const v=prompt('Sửa tên dịch vụ:', it.ten||''); if(v===null||!v.trim()) return; a.forEach(k=>{ p.items[k].ten=v.trim(); if(laBH(v)) p.items[k].gia=0; }); if(laBH(v)) ttSync(p); save(); openPhieu(id); renderList(); toast('Đã sửa tên'); }
 function themDoi(id,ix){
   const p=db.phieu.find(x=>x.id===id); if(!p||!p.items[ix]) return; const it=p.items[ix];
   const moi={...it}; delete moi.traId; moi.xong=false; delete moi.xongLuc;
@@ -3689,7 +3691,7 @@ function suaGiaItem(id,ix){
 function suaTenItem(id,ix){
   const p=db.phieu.find(x=>x.id===id); if(!p||!p.items[ix]) return; const it=p.items[ix];
   const v=prompt('Sửa tên dịch vụ:', it.ten||''); if(v===null||!v.trim()) return;
-  it.ten=v.trim(); save(); openPhieu(id); renderList(); toast('Đã sửa tên dịch vụ');
+  it.ten=v.trim(); if(laBH(it.ten)){ it.gia=0; ttSync(p); } save(); openPhieu(id); renderList(); toast('Đã sửa tên dịch vụ');
 }
 function xoaItem(id,ix){
   const p=db.phieu.find(x=>x.id===id); if(!p||!p.items[ix]) return; const it=p.items[ix];
