@@ -3874,7 +3874,7 @@ function khachHTML(){
     return `<tr style="cursor:pointer" onclick="openKhach('${esc(k.sdt||'')}','${esc(k.ten||'')}')">
       <td><div>${cos.map(coTag).join(' ')}${isVIP(k)?' <span class="tag paid">VIP</span>':''}</div><b class="pkh">${esc(k.ten||'Khách lẻ')}</b><div class="psdt">${esc(k.sdt||'Chưa có SĐT')}</div>
         <div class="mute" style="font-size:11px">${k.n} phiếu · đến gần nhất ${d===0?'hôm nay':d+' ngày trước'}</div>
-        ${canCS(k)?`<button class="sm ok" style="margin-top:4px" onclick="event.stopPropagation();daChamSoc('${esc(k.sdt)}')">💬 Cần chăm sóc · bấm khi đã gọi</button>`:''}</td>
+        ${canCS(k)||soonCS(k)?nutCS(k):''}</td>
       <td>${dang}</td>
       <td class="c-tt">${fmt(tien)}đ${no?`<div class="tt no">Nợ ${fmt(no)}đ</div>`:'<div class="tt ok">Không nợ</div>'}</td>
     </tr>`;
@@ -3904,6 +3904,28 @@ function csLine(k){
   if(!k.sdt) return ''; const m=csMoc(k); if(!m) return '';
   const con=Math.ceil((m.han-Date.now())/864e5);
   return `<div style="margin-top:2px">${con<=0 ? `<span class="tag unpaid">Cần chăm sóc (${m.lan}, quá ${-con} ngày)</span>` : `<span class="mute">Còn ${con} ngày tới hạn chăm sóc</span>`}</div>`;
+}
+function msgCS(k){
+  const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0]||{items:[]}; const x=xungKH({ten:k.ten||(P.ten||'')});
+  const m=new Map(); (P.items||[]).forEach(i=>m.set(i.ten,(m.get(i.ten)||0)+1)); const mon=[...m].map(([t,n])=>t+(n>1?' x'+n:'')).join(', ').toLowerCase();
+  const vs=(P.items||[]).some(i=>dvNorm(i.ten).includes('ve sinh'));
+  return `Dạ em chào ${x}, em bên SPA Đồ Hiệu Tử Tế ạ. Đồ ${mon||'của mình'} bên em làm hôm trước mình dùng có ổn không ạ?${vs?' Mình nhớ để giày nơi khô thoáng, tránh phơi nắng gắt để giữ màu lâu nhé.':''} Có gì chưa ưng mình nhắn em hỗ trợ ngay ạ. Em cảm ơn ${x} đã tin tưởng SPA Đồ Hiệu Tử Tế!`;
+}
+function nutCS(k){
+  const ten=k.ten||((k.phieu[0]||{}).ten)||'', kn=kenhKH({ten}), so=sdtZalo(k.sdt), mess=kn==='qk'||kn==='qkl';
+  const st='margin:0;padding:9px 10px;border-radius:10px;border:none;color:#fff;font-weight:800;font-size:14px';
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" onclick="event.stopPropagation()">
+    <button type="button" style="${st};background:${mess?'linear-gradient(135deg,#0695ff,#a334fa)':'#0068ff'}" onclick="guiCS('${esc(k.sdt)}')">${mess?'⚡ Mess':'💬 Zalo'} chăm sóc</button>
+    <button type="button" style="${st};background:#334155" onclick="daChamSoc('${esc(k.sdt)}')">✔ Đã gọi</button></div>`;
+}
+function guiCS(sdt){
+  const k=(typeof khachGroup==='function'?khachGroup():[]).find(x=>x.sdt===sdt) || {sdt,ten:'',phieu:db.phieu.filter(p=>p.sdt===sdt)};
+  if(!k.ten) k.ten=(k.phieu[0]||{}).ten||'';
+  const t=msgCS(k), kn=kenhKH({ten:k.ten});
+  const go=()=>{ if(!db.chamSoc) db.chamSoc={}; (db.chamSoc[sdt]=db.chamSoc[sdt]||[]).push({t:Date.now()}); save();
+    if(kn==='qk'||kn==='qkl'){ toast('Đã chép tin chăm sóc. Vào Messenger: chọn khách → Dán'); location.href='https://m.me/'; }
+    else { toast('Đã chép tin chăm sóc. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(sdtZalo(sdt)); } };
+  try{ navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }); }catch(e){ fallbackCopy(t); go(); }
 }
 function daChamSoc(sdt){
   if(!db.chamSoc) db.chamSoc = {};
