@@ -3681,11 +3681,11 @@ function tienDoNhanh(p){
   const x=(fn,t)=>`<button type="button" title="${t}" style="position:absolute;top:-8px;right:-6px;margin:0;width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #111827;background:#dc2626;color:#fff;font-size:12px;font-weight:900;line-height:1" onclick="event.stopPropagation();${fn}">✕</button>`;
   const nh=['📥<br>Đã nhận','🔧<br>Đang làm','✔<br>Đã xong'];
   let seg=nh.map((b,ix)=>`<button type="button" style="${bt};${cur===ix?on:''}" onclick="${tra?`huyTraDo(${p.id});`:''}setBuoc(${p.id},${ix})">${b}</button>`).join('');
-  seg+=tra?`<span style="${bt.replace('background:#1f2937','background:#15803d')};border-color:#4ade80;color:#fff;position:relative;display:block;text-align:center">📦<br>Đã trả khách${x(`huyTraDo(${p.id})`,'Hủy trả khách')}</span>`
-          :`<button type="button" style="${bt}" onclick="traDo(${p.id})">📦<br>Trả khách</button>`;
   const L=payments(p), last=L[L.length-1], du=daTra(p)&&conLai(p)<=0;
   const ptxt=du?(last&&last.hinh==='ck'?'🏦<br>Đã chuyển khoản':last&&last.hinh==='tm'?'💵<br>Đã trả tiền mặt':'💰<br>Đã thanh toán'):L.length?'💰<br>Đã thu '+fmt(daThu(p)/1000)+'k':'⏳<br>Chưa thanh toán';
   seg+=`<span style="${bt};position:relative;display:block;text-align:center;${du?'background:#15803d;border-color:#4ade80;color:#fff':L.length?'background:#78350f;border-color:#f59e0b;color:#fde68a':'background:#3f1d1d;border-color:#f87171;color:#fecaca'}">${ptxt}${L.length?x(`huyTT(${p.id})`,'Xóa thanh toán'):''}</span>`;
+  seg+=tra?`<span style="${bt.replace('background:#1f2937','background:#15803d')};border-color:#4ade80;color:#fff;position:relative;display:block;text-align:center">📦<br>Đã trả khách${x(`huyTraDo(${p.id})`,'Hủy trả khách')}</span>`
+          :`<button type="button" style="${bt}" onclick="traDo(${p.id})">📦<br>Đã trả khách</button>`;
   const pinfo=du&&last?`<div style="font-size:13px;color:#86efac;margin:-2px 0 8px">✔ Khách đã ${last.hinh==='ck'?'chuyển khoản '+fmt(daThu(p))+'đ vào '+esc(last.noi||''):last.hinh==='tm'?'trả tiền mặt '+fmt(daThu(p))+'đ, '+esc(last.noi||'')+' cầm':'thanh toán '+fmt(daThu(p))+'đ'}</div>`:'';
   const rows=itemGroups(p).map(G=>{ const i=p.items[G[0]], n=G.length, nx=G.filter(k=>p.items[k].xong).length, ok=nx===n, L=G.join(','), paid=G.every(k=>p.items[k].traId)||daTra(p), sel=G.every(k=>(selTra[p.id]||[]).includes(k)), tien=G.reduce((t,k)=>t+Number(p.items[k].gia||0),0);
     return `<div style="border:2px solid ${ok?'#16a34a':'#475569'};background:${ok?'#052e16':'#111827'};border-radius:12px;padding:8px 10px">
