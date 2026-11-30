@@ -3433,8 +3433,9 @@ function flowHTML(base,v,cnt,total,noSum){
   </div>`;
 }
 function viewPhieu(){
-  const base=db.phieu.filter(p=>(filt.co==='all'||locOf(p)===filt.co) && (!filt.q || [p.ma,p.ten,p.sdt].some(x=>dvNorm(x).includes(dvNorm(filt.q)))));
-  const f=FST.find(x=>x[0]===filt.st)||FST[0];
+  const srch=!!filt.q; // khi tìm kiếm: bỏ lọc cơ sở & trạng thái, tìm trên toàn bộ phiếu
+  const base=db.phieu.filter(p=>(srch||filt.co==='all'||locOf(p)===filt.co) && (!srch || [p.ma,p.ten,p.sdt].some(x=>dvNorm(x).includes(dvNorm(filt.q)))));
+  const f=srch?FST[0]:(FST.find(x=>x[0]===filt.st)||FST[0]);
   const list=base.filter(f[2]).sort((a,b)=>(filt.st==='tre'||filt.st==='sap')?((ST_ORDER[stOf(a).k]-ST_ORDER[stOf(b).k])||(henCua(a)<henCua(b)?-1:henCua(a)>henCua(b)?1:0)):(b.ngayNhan-a.ngayNhan));
   const chip=([k,l,fn])=>{ const n=base.filter(fn).length; return `<button type="button" class="ft-${k} ${filt.st===k?'on':''} ${n||k==='all'?'':'zero'}" onclick="filt.st='${k}';render()">${l}<b>${n}</b></button>`; };
   const g=k=>FST.find(x=>x[0]===k);
@@ -3515,10 +3516,11 @@ function dangLam(p){ return !p.ngayLay && !xongHet(p); }
 function cntCho(){ return db.phieu.filter(choLay).length; }
 function stOK(p){ const f=FST.find(x=>x[0]===filt.st)||FST[0]; return f[2](p); }
 function renderList(){
+  const srch=!!filt.q;
   const list = db.phieu.filter(p =>
-    (filt.co==='all'||locOf(p)===filt.co) &&
-    stOK(p) &&
-    (!filt.q || [p.ma,p.ten,p.sdt].some(x=>String(x||'').toLowerCase().includes(filt.q.toLowerCase())))
+    (srch||filt.co==='all'||locOf(p)===filt.co) &&
+    (srch||stOK(p)) &&
+    (!srch || [p.ma,p.ten,p.sdt].some(x=>String(x||'').toLowerCase().includes(filt.q.toLowerCase())))
   );
   const el=$('#list'); if(el){ render(); return; } else if(!$('#sheet').classList.contains('show')) render();
 }
@@ -3640,8 +3642,8 @@ function xungKH(p){ const ten=(p.ten||'').replace(/^(A|C|a|c|Anh|Chị|anh|chị
 function msgZalo(p){
   if(choLay(p)) return msgLay(p);
   const x=xungKH(p), mon=dsMon(p.items||[]), hen=ddmm(henCua(p));
-  if(p.buoc===1) return `Dạ em chào ${x}, đồ phiếu ${p.ma} bên em đang làm ạ. Dự kiến ${hen} xong, em báo mình nhé!`;
-  return `Dạ em chào ${x}, bên em đã nhận đồ phiếu ${p.ma} ạ. Dự kiến ${hen} xong, em báo mình ngay.`;
+  if(p.buoc===1) return `Dạ em chào ${x}, đồ phiếu ${p.ma} bên em đang làm ạ. Dự kiến ${hen} xong, em báo mình nhé! Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
+  return `Dạ em chào ${x}, bên em đã nhận đồ phiếu ${p.ma} ạ. Dự kiến ${hen} xong, em báo mình ngay. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
 }
 function msgLay(p){
   const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Cạnh trường THPT Cửa Lò 2, Đ. Nguyễn Huệ, Cửa Lò)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
@@ -4011,13 +4013,14 @@ function guiKhach1(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ guiAnhKhach(id); return; }
   toast('Đang ghép phiếu, bill và ảnh...');
-  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': ghepPhieu(p), 'text/plain': new Blob([msgZalo(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
-  ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': ghepPhieu(p)})]));
+  const gp=ghepPhieu(p); setShare(gp,msgZalo(p),'phieu-'+p.ma+'.png');
+  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': gp, 'text/plain': new Blob([msgZalo(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
+  ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': gp})]));
   ok.then(()=>{
     let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
     b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #7c3aed;border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
     b.innerHTML=`<div style="font-size:15px;margin-bottom:10px">✅ Đã ghép xong 1 ảnh: <b>tin nhắn + phiếu + bill + ${Math.max(0,listAnh(p).length)} ảnh đồ</b>. Mở Zalo, ấn giữ ô chat → <b>Dán</b> → Gửi là xong.</div>
-    ${so.length>=9?`<button class="primary" style="width:100%;margin:0 0 8px;padding:14px;font-size:17px;background:#0068ff" onclick="moZalo('${so}')">💬 Mở Zalo ${esc(p.ten||'khách')}</button>`:''}
+    ${so.length>=9?`<button class="primary" style="width:100%;margin:0 0 8px;padding:14px;font-size:17px;background:#0068ff" onclick="moZalo('${so}')">💬 Mở Zalo ${esc(p.ten||'khách')}</button>`:''}${BTN_MESS}
     <div style="display:flex;gap:8px"><button style="flex:1;margin:0;font-size:13px" onclick="chepTin(${p.id},this)">📋 Chép riêng tin (nếu cần)</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
   }).catch(()=>{ toast('Máy không chép được ảnh, chuyển sang gửi ảnh rời'); guiAnhKhach(id); });
 }
@@ -4031,7 +4034,7 @@ async function ghepBlob(files){
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
 function ghepAnhZalo(){
-  if(!ANHK) return; const p=ANHK.p, so=sdtZalo(p.sdt);
+  if(!ANHK) return; const p=ANHK.p, so=sdtZalo(p.sdt); setShare(ghepPhieu(p),msgZalo(p),'anh-'+p.ma+'.png');
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': ghepPhieu(p)})]); }catch(e){ ok=Promise.reject(e); }
   toast('Đang ghép ảnh...');
   ok.then(()=>zaloBar(so, p.ten, 'Đã chép ảnh ghép '+ANHK.files.length+' ảnh. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
@@ -4370,17 +4373,20 @@ function xuatSaoLuu(){
 const BANK_BIN = {'Vietcombank':'970436','Techcombank':'970407','MB Bank':'970422','BIDV':'970418','Agribank':'970405','VPBank':'970432','ACB':'970416','TPBank':'970423','VietinBank':'970415','Sacombank':'970403'};
 let editP = null;
 
+const TAG_ANH=(t,bg)=>`<i style="position:absolute;left:4px;bottom:4px;z-index:2;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff;background:${bg};pointer-events:none">${t}</i>`;
 function galHTML(p){
   const l = listAnh(p);
-  return `<div class="imgs" style="margin-top:10px">${l.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnh(${p.id},${ix})" title="Xóa ảnh">✕</button></span>`).join('')}</div>
-    ${photoBtns(`themAnhPhieu(${p.id},this)`)}`;
+  return `<div style="margin-top:10px;padding:10px;border:2px solid #1d4ed8;border-radius:12px;background:#0f1a33">
+    <div style="font-weight:800;margin-bottom:6px">📥 Ảnh trước khi làm ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
+    <div class="imgs">${l.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnh(${p.id},${ix})" title="Xóa ảnh">✕</button>${TAG_ANH('TRƯỚC','#1d4ed8')}</span>`).join('')}</div>
+    ${photoBtns(`themAnhPhieu(${p.id},this)`)}${l.length?BTN_XOA_HET(`xoaHetAnh(${p.id})`):''}</div>`;
 }
 function sauHTML(p){
   const l=(p.anhSau||[]).map(fixImg);
-  return `<div style="margin-top:12px;padding:10px;border:1px solid #166534;border-radius:12px;background:#052e16">
+  return `<div style="margin-top:12px;padding:10px;border:2px solid #16a34a;border-radius:12px;background:#052e16">
     <div style="font-weight:800;margin-bottom:6px">✨ Ảnh sau khi làm xong ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
-    ${l.length?`<div class="imgs">${l.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button></span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
-    ${photoBtns(`themAnhSau(${p.id},this)`)}
+    ${l.length?`<div class="imgs">${l.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button>${TAG_ANH('SAU','#16a34a')}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
+    ${photoBtns(`themAnhSau(${p.id},this)`)}${l.length?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`):''}
     ${l.length?`<button class="primary" style="width:100%;margin:6px 0 0;padding:14px;font-size:17px;background:#16a34a" onclick="guiSauKhach(${p.id})">✨ Gửi ảnh + hóa đơn cho khách</button>`:''}
   </div>`;
 }
@@ -4390,6 +4396,9 @@ function themAnhSau(id,input){
   fl.reduce((pr,f)=>pr.then(()=>new Promise(res=>nenAnh(f,d=>{ p.anhSau=(p.anhSau||[]).concat([d]); res(); }))), Promise.resolve())
     .then(()=>{ save(); openPhieu(id); renderList(); toast('Đã thêm '+fl.length+' ảnh thành phẩm'); });
 }
+function xoaHetAnh(id){ ask('Xóa hết ảnh TRƯỚC khi làm?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; p.anhs=[]; p.anh=undefined; save(); openPhieu(id); }); }
+function xoaHetAnhSau(id){ ask('Xóa hết ảnh SAU khi làm?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; p.anhSau=[]; save(); openPhieu(id); }); }
+const BTN_XOA_HET=fn=>`<button type="button" onclick="${fn}" style="margin:6px 0 0;padding:8px 12px;border-radius:10px;border:1px solid #b91c1c;background:transparent;color:#f87171;font-weight:700;font-size:13px">🗑 Xóa hết</button>`;
 function xoaAnhSau(id,ix){ ask('Xóa ảnh thành phẩm này?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; p.anhSau=(p.anhSau||[]).filter((_,i)=>i!==ix); save(); openPhieu(id); }); }
 const SAU_CACHE={};
 function sauKey(p){ return JSON.stringify([p.id,p.ma,p.ten,p.sdt,p.ngayNhan,p.co,p.buoc,p.items,(p.anhSau||[]).map(u=>u.length+':'+u.slice(-24)),daThu(p),tongPhieu(p)]); }
@@ -4445,6 +4454,7 @@ function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
   toast('Đang ghép ảnh thành phẩm...');
+  setShare(sauBlob(p),msgLay(p),'xong-'+p.ma+'.png');
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([msgLay(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p)})]));
   ok.then(()=>zaloBar(so, p.ten, 'Đã ghép '+(p.anhSau||[]).length+' ảnh thành phẩm + bill tính tiền kèm tin báo xong. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
@@ -4700,18 +4710,30 @@ function hoaDonAnh(id){
   const p = db.phieu.find(x=>x.id===id); if(!p) return;
   const so = sdtZalo(p.sdt);
   if(so.length<9 || !(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)) return hoaDonShare(p);
-  const pr = hdBlob(p);
+  const pr = hdBlob(p); setShare(pr,'','hoa-don-'+p.ma+'.png');
   let ok;
   try{ ok = navigator.clipboard.write([new ClipboardItem({'image/png': pr})]); }catch(e){ ok = Promise.reject(e); }
   toast('Đang tạo hóa đơn...');
   ok.then(()=>zaloBar(so, p.ten, 'Đã chép ảnh hóa đơn. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
     .catch(async e=>{ try{ hdSave(p, await pr); }catch(x){} zaloBar(so, p.ten, 'Đã lưu ảnh hóa đơn vào máy. Trong Zalo chọn ảnh đó gửi'); });
 }
+window.SHARE=null;
+function setShare(blobP,txt,name){ window.SHARE={p:Promise.resolve(blobP).catch(()=>null),txt,name}; }
+const BTN_MESS=`<button style="width:100%;margin:0 0 8px;padding:12px;font-size:16px;background:#a033ff;color:#fff;font-weight:700" onclick="guiMess()">💬 Gửi qua Messenger / app khác</button>`;
+async function guiMess(){
+  const S=window.SHARE; if(!S){ toast('Chưa có ảnh để gửi'); return; }
+  try{ await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
+  const blob=await S.p; if(!blob){ toast('Chưa ghép được ảnh, thử lại'); return; }
+  const f=new File([blob],S.name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{ await navigator.share({files:[f],text:S.txt}); toast('Tin nhắn đã chép sẵn: trong Messenger ấn giữ ô chat → Dán'); }catch(e){}
+  } else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=S.name; document.body.appendChild(a); a.click(); a.remove(); toast('Đã lưu ảnh vào máy, tin nhắn đã chép sẵn'); }
+}
 function zaloBar(so, ten, msg){
   let b=document.getElementById('zlBar');
   if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
   b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #2563eb;border-radius:14px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
-  b.innerHTML=`<div style="font-size:14px;margin-bottom:8px">✅ ${esc(msg)}</div><div style="display:flex;gap:8px"><button class="primary" style="flex:2;margin:0;padding:14px 8px;font-size:16px;background:#0068ff" onclick="document.getElementById('zlBar').remove();moZalo('${so}')">💬 Mở Zalo ${esc(ten||'khách')}</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
+  b.innerHTML=`<div style="font-size:14px;margin-bottom:8px">✅ ${esc(msg)}</div>${window.SHARE?BTN_MESS:''}<div style="display:flex;gap:8px"><button class="primary" style="flex:2;margin:0;padding:14px 8px;font-size:16px;background:#0068ff" onclick="document.getElementById('zlBar').remove();moZalo('${so}')">💬 Mở Zalo ${esc(ten||'khách')}</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
 }
 function hdSave(p, blob){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hoa-don-'+p.ma+'.png';
