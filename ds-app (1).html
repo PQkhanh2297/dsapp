@@ -3003,6 +3003,21 @@ db.nhom.forEach(g=>{ if(NHOM_TEN[g.id]) g.ten = NHOM_TEN[g.id]; });
 if(!db.nhom){ const s = seed(); db.nhom = s.nhom; db.dv = s.dv; save(); }
 const DV_RENAME = {'Vệ sinh, khử khuẩn UV giày sneaker, thể thao':'Vệ sinh giày sneaker','Vệ sinh, dưỡng da, xi phục hồi saphir giày da thật':'Vệ sinh giày tây','Dán đế Vibram giày tây':'Dán Vibram giày tây','Thay cụm đế PIC':'Thay đế giày PIC','Phục hồi dép Hermes':'Phục hồi dép HM','Vệ sinh, dưỡng da, xi saphir túi xách, cặp da nhỏ, clutch':'Vệ sinh túi 250k','Dán bảo vệ Vibram Hermes':'Dán dép HM'};
 if(!db.dvV3){ db.dv.forEach(d=>{ if(DV_RENAME[d.ten]) d.ten=DV_RENAME[d.ten]; }); db.phieu.forEach(p=>(p.items||[]).forEach(i=>{ if(DV_RENAME[i.ten]) i.ten=DV_RENAME[i.ten]; })); db.dvV3=true; save(); }
+// Bảng giá mới 30/11/2026 (khớp bảng giá gửi khách)
+const BG_LE={'Vệ sinh giày sneaker':60000,'Vệ sinh giày thể thao pha da lộn':80000,'Vệ sinh giày full da lộn':150000,'Vệ sinh Express 24h':80000,'Vệ sinh Super Express 4-6h':100000,'Vệ sinh giày tây':100000,'Vệ sinh giày cao gót':80000,'SPA GIÀY, DÉP LUXURY':120000,'Tẩy ố đế giày sneaker':250000,'Vệ sinh túi 250k':250000,'Vệ sinh, dưỡng da, làm màu áo':320000,'Vệ sinh kim loại':300000,'Fix keo mép, viền giày':120000,'Dán bong đế dưới giày thể thao':200000,'Dán bong toàn bộ đế giày':220000,'Dán bong toàn bộ đế giày cao gót':250000,'Dán đế âm giày tây':450000,'Dán Vibram giày tây':500000,'Dán đế Vibram giày cao gót':350000,'Dán dép HM':500000,'Thay đế Pickle Ball':300000,'Combo thay đế PIC & vệ sinh giày':350000,'Thay đế giày PIC':450000,'Thay đế giày bóng đá VP15':350000,'Thay đế giày bóng đá Neo 2,3':380000,'Thay đế giày bóng đá VP16':420000,'Thay mới mặt lót dép':700000,'Thay mới đế giày':1200000};
+// Giá đối tác theo tên dịch vụ
+const BG_DT={'Vệ sinh giày sneaker':50000,'Vệ sinh giày thể thao pha da lộn':70000,'Vệ sinh giày full da lộn':140000,'Vệ sinh Express 24h':70000,'Vệ sinh Super Express 4-6h':90000,'Vệ sinh giày tây':90000,'Vệ sinh giày cao gót':70000,'SPA GIÀY, DÉP LUXURY':110000,'Tẩy ố đế giày sneaker':230000,'Vệ sinh túi 250k':230000,'Vệ sinh, dưỡng da, làm màu áo':290000,'Vệ sinh kim loại':270000,'Fix keo mép, viền giày':110000,'Dán bong đế dưới giày thể thao':180000,'Dán bong toàn bộ đế giày':200000,'Dán bong toàn bộ đế giày cao gót':230000,'Dán đế âm giày tây':400000,'Dán Vibram giày tây':450000,'Dán đế Vibram giày cao gót':310000,'Dán dép HM':450000,'Thay đế Pickle Ball':280000,'Combo thay đế PIC & vệ sinh giày':310000,'Thay đế giày PIC':400000,'Thay đế giày bóng đá VP15':310000,'Thay đế giày bóng đá Neo 2,3':340000,'Thay đế giày bóng đá VP16':380000,'Thay mới mặt lót dép':630000,'Thay mới đế giày':1070000};
+const DOI_TAC=[{ten:'Zl nguyễn hường',co:'vinh'},{ten:'Zl kim hoàn',co:'vinh'},{ten:'Zl ng quyền',co:'vinh'}];
+if(!db.bgV4){
+  const ren={'Vệ sinh giày da lộn':'Vệ sinh giày full da lộn','Dán bong mép giày':'Fix keo mép, viền giày','Vệ sinh Super Express 4-6h':'Vệ sinh Super Express 4-6h'};
+  db.dv.forEach(d=>{ if(ren[d.ten]) d.ten=ren[d.ten]; if(BG_LE[d.ten]!=null) d.gia=BG_LE[d.ten]; });
+  if(!db.dv.some(d=>d.ten==='Vệ sinh giày thể thao pha da lộn')) db.dv.push({id:Date.now(),ten:'Vệ sinh giày thể thao pha da lộn',gia:80000,nhom:'01'});
+  db.bgV4=true; save();
+}
+function laDoiTac(t){ const x=dvNorm(t); return DOI_TAC.some(d=>dvNorm(d.ten)===x); }
+function giaDT(ten,gia){ return BG_DT[ten]!=null?BG_DT[ten]:gia; }
+function giaCho(T,ten,gia){ return (T&&(T.doiTac||laDoiTac(T.ten)))?giaDT(ten,gia):gia; }
+function chonDoiTac(ix){ const d=DOI_TAC[ix]; draft.co=d.co; draft.ten=d.ten; draft.doiTac=true; draft.items.forEach(i=>{ const g=BG_DT[i.ten]; if(g!=null&&!laBH(i.ten)) i.gia=g; }); render(); toast('Đã áp giá đối tác cho '+d.ten); }
 if(!db.taiKhoan){ db.taiKhoan = ['TK Khánh','TK Quyên']; db.nguoiCam = ['Dũng','Quý','Lưu']; save(); }
 if(!db.nvV4){ db.nv=(db.nv||[]).filter(n=>n!=='Quý'&&n!=='Lưu'); db.nvV4=true; save(); }
 if(!db.nvV5){ db.nguoiCam=db.nguoiCam||[]; ['Quý','Lưu'].forEach(n=>{ if(!db.nguoiCam.includes(n)) db.nguoiCam.push(n); }); db.nvV5=true; save(); }
@@ -3109,8 +3124,9 @@ function viewNhan(){
   <div class="seg">
     ${Object.entries(CO).map(([k,v])=>`<button class="${draft.co===k?'on':''}" onclick="draft.co='${k}';render()">${v.replace('Cơ sở ','')}</button>`).join('')}
   </div>
-  <label>Tên khách</label>
-  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value" placeholder="VD: Nam">
+  ${draft.co==='vinh'?`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px"><span class="mute" style="font-size:12px">🤝 Đối tác:</span>${DOI_TAC.map((d,ix)=>d.co==='vinh'?`<button type="button" style="margin:0;padding:6px 10px;font-size:13px;border-radius:999px;font-weight:700;${dvNorm(draft.ten)===dvNorm(d.ten)?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px solid #475569'}" onclick="chonDoiTac(${ix})">${esc(d.ten.replace(/^zl\s+/i,''))}</button>`:'').join('')}</div>`:''}
+  <label>Tên khách${laDoiTac(draft.ten)?' <span style="color:#f59e0b;font-size:12px">· đang áp giá đối tác</span>':''}</label>
+  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value;draft.doiTac=laDoiTac(this.value)" placeholder="VD: Nam">
   <label>Số điện thoại<input type="tel" inputmode="tel" value="${esc(draft.sdt)}" oninput="draft.sdt=this.value" placeholder="VD: 0357020435"></label>
   <div class="mute">Ảnh đôi giày/túi</div>
   ${photoBtns('chonAnh(this)')}
@@ -3156,7 +3172,7 @@ function tkSugShow(m,el){
 }
 const BH_GOI=['Bảo hành','Bảo hành keo','Bảo hành đế','Bảo hành đường may'];
 function tkPickTen(m,ten){ const T=tkv(m); T.ten=ten; T.gia='0'; rr(m); }
-function tkPick(m,id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=tkv(m); T.ten=d.ten; T.gia=fmtTien(String(d.gia)); rr(m); }
+function tkPick(m,id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=tkv(m); T.ten=d.ten; T.gia=fmtTien(String(giaCho(cur(m),d.ten,d.gia))); rr(m); }
 const SUG_PRI=['Thay đế Pickle Ball','Combo thay đế PIC & vệ sinh giày','Thay mới mặt lót dép','Thay đế giày bóng đá VP15','Thay đế giày bóng đá VP16','Thay đế giày bóng đá Neo 2,3'];
 function dvRank(ten,q){
   if(q && q.startsWith('ve')){ const n=dvNorm(ten); if(n.includes('ve sinh')&&n.includes('sneaker')) return 0; if(n.includes('ve sinh')&&n.includes('giay tay')) return 1; }
@@ -3199,8 +3215,8 @@ function grpNv(m,g,n){ const G=SELG[m][g]; if(!G) return; const it=cur(m).items;
   rr(m); }
 function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=parseTien(v); G.idxs.forEach(i=>cur(m).items[i].gia=x); updTong(m); }
 function grpTen(m,g,v){ const G=SELG[m][g]; if(!G) return; const t=String(v||'').trim(); if(!t){ toast('Tên dịch vụ không được trống.'); rr(m); return; } G.idxs.forEach(i=>{ cur(m).items[i].ten=t; if(laBH(t)) cur(m).items[i].gia=0; }); rr(m); }
-function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:laBH(d.ten)?0:d.gia, nv}); rr(m); }
-function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.items.push({ten:d.ten, gia:d.gia, nv:pinNvNhan('d')}); render(); }
+function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:laBH(d.ten)?0:giaCho(T,d.ten,d.gia), nv}); rr(m); }
+function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.items.push({ten:d.ten, gia:giaCho(draft,d.ten,d.gia), nv:pinNvNhan('d')}); render(); }
 const TKV={}; function tkv(m){ return TKV[m]||(TKV[m]={ten:'',gia:''}); }
 function themThuKhac(m){
   m=m||'d';
@@ -3358,7 +3374,7 @@ async function luuPhieu(){
   const p = {
     id:Date.now(), co:draft.co, hienTai:draft.co, ma:await nextMaSync(draft.co),
     ten:draft.ten.trim(), sdt:draft.sdt.trim(), anhs:[...draft.anhs],
-    items:draft.items.map(i=>({...i})), nv:draft.nv, ghichu:draft.ghichu.trim(),
+    items:draft.items.map(i=>({...i})), nv:draft.nv, ghichu:draft.ghichu.trim(), doiTac:!!(draft.doiTac||laDoiTac(draft.ten)),
     buoc:0, lichSu:[{buoc:BUOC[0], t:Date.now()}],
     tt:'chua', hinh:'', daTraSo:0, ngayNhan:Date.now(), ngayTra:null, hen:draft.hen||henItems(draft.items)
   };
@@ -4706,7 +4722,8 @@ function baoHanhHD(p){
 function noteDV(ten){
   const n=dvNorm(ten);
   if(/dan bong mep|fix keo/.test(n)) return '(không bảo hành)';
-  if(/vibram|dan dep hm|dan bong toan bo de|dan bong de duoi|thay de giay pic|thay cum de|thay de giay bong da|thay de pickle|combo thay de pic/.test(n)) return '(bảo hành đế gãy vỡ 6 tháng, bảo hành keo 18 tháng)';
+  if(/thay de giay pic|thay cum de|thay de giay bong da|thay de pickle|combo thay de pic/.test(n)) return '(bảo hành đế 6 tháng, bảo hành keo 1 năm)';
+  if(/vibram|dan dep hm|dan bong toan bo de|dan bong de duoi|dan de am/.test(n)) return '(bảo hành keo 1 năm)';
   return '';
 }
 function qrHoaDon(p){ const nh=db.nganhang; return (!daTra(p) && nh && nh.bin && nh.stk) ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?amount=${tongPhieu(p)}&addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : ''; }
