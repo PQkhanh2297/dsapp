@@ -3885,22 +3885,25 @@ function setXung(sdt, x){
   db.phieu.filter(p=>p.sdt===sdt).forEach(p=>{ const t=(p.ten||'').replace(/^[AC]\s+/,''); p.ten = t ? x+' '+t : ''; });
   save(); render(); toast('Đã đặt xưng '+x);
 }
-function soonCS(k){ if(!k.sdt) return false; const d=Math.floor((Date.now()-lastCS(k))/864e5); return d>=CS_NGAY-7 && d<CS_NGAY; }
-
-const CS_NGAY = 30;
+// Chăm sóc khách: vệ sinh nhắc sau 10 ngày, dịch vụ khác 15 ngày (tính từ ngày trả đồ, chưa trả thì từ ngày nhận); đã chăm sóc thì 20 ngày sau nhắc tiếp
+const CS_VS=10, CS_KHAC=15, CS_LAP=20, CS_SAP=3;
 const VIP_MIN = 2000000;
 function isVIP(k){ return k.phieu.some(p=>tongPhieu(p) > VIP_MIN); }
-function lastCS(k){
-  const cs = (db.chamSoc||{})[k.sdt] || [];
-  const lastCare = cs.length ? cs[cs.length-1].t : 0;
-  const lastVisit = Math.max(...k.phieu.map(p=>p.ngayNhan));
-  return Math.max(lastCare, lastVisit);
+function csMoc(k){
+  const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0]; if(!P) return null;
+  const visit=P.ngayLay?new Date(P.ngayLay+'T08:00:00').getTime():P.ngayNhan;
+  const vs=(P.items||[]).some(i=>dvNorm(i.ten).includes('ve sinh'));
+  const cs=((db.chamSoc||{})[k.sdt]||[]).map(x=>x.t).filter(t=>t>visit);
+  const care=cs.length?Math.max(...cs):0;
+  return care ? {han:care+CS_LAP*864e5, tu:care, lan:'sau lần chăm sóc'} : {han:visit+(vs?CS_VS:CS_KHAC)*864e5, tu:visit, lan:vs?'sau vệ sinh':'sau dịch vụ'};
 }
-function canCS(k){ return !!k.sdt && (Date.now()-lastCS(k)) >= CS_NGAY*864e5; }
+function lastCS(k){ const m=csMoc(k); return m?m.tu:0; }
+function canCS(k){ if(!k.sdt) return false; if(k.phieu.some(p=>!p.ngayLay)) return false; const m=csMoc(k); return !!m && Date.now()>=m.han; }
+function soonCS(k){ if(!k.sdt) return false; if(k.phieu.some(p=>!p.ngayLay)) return false; const m=csMoc(k); return !!m && Date.now()<m.han && m.han-Date.now()<=CS_SAP*864e5; }
 function csLine(k){
-  if(!k.sdt) return '';
-  const d = Math.floor((Date.now()-lastCS(k))/864e5);
-  return `<div style="margin-top:2px">${d>=CS_NGAY ? `<span class="tag unpaid">Quá ${d} ngày, cần chăm sóc</span>` : `<span class="mute">Chăm sóc gần nhất ${d} ngày trước</span>`}</div>`;
+  if(!k.sdt) return ''; const m=csMoc(k); if(!m) return '';
+  const con=Math.ceil((m.han-Date.now())/864e5);
+  return `<div style="margin-top:2px">${con<=0 ? `<span class="tag unpaid">Cần chăm sóc (${m.lan}, quá ${-con} ngày)</span>` : `<span class="mute">Còn ${con} ngày tới hạn chăm sóc</span>`}</div>`;
 }
 function daChamSoc(sdt){
   if(!db.chamSoc) db.chamSoc = {};
