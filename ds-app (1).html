@@ -3915,18 +3915,16 @@ function msgCS(k){
   return `Dạ em chào ${x}, em bên SPA Đồ Hiệu Tử Tế ạ. Đồ ${mon||'của mình'} bên em làm hôm trước mình dùng có ổn không ạ?${vs?' Mình nhớ để giày nơi khô thoáng, tránh phơi nắng gắt để giữ màu lâu nhé.':''} Có gì chưa ưng mình nhắn em hỗ trợ ngay ạ. Em cảm ơn ${x} đã tin tưởng SPA Đồ Hiệu Tử Tế!`;
 }
 function nutCS(k){
-  const ten=k.ten||((k.phieu[0]||{}).ten)||'', kn=kenhKH({ten}), so=sdtZalo(k.sdt), mess=kn==='qk'||kn==='qkl';
-  const st='margin:0;padding:9px 10px;border-radius:10px;border:none;color:#fff;font-weight:800;font-size:14px';
-  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" onclick="event.stopPropagation()">
-    <button type="button" style="${st};background:${mess?'linear-gradient(135deg,#0695ff,#a334fa)':'#0068ff'}" onclick="guiCS('${esc(k.sdt)}')">${mess?'⚡ Mess':'💬 Zalo'} chăm sóc</button>
-    <button type="button" style="${st};background:#334155" onclick="daChamSoc('${esc(k.sdt)}')">✔ Đã gọi</button></div>`;
+  const ten=k.ten||((k.phieu[0]||{}).ten)||'', kn=kenhKH({ten}), mess=kn==='qk'||kn==='qkl';
+  if(!mess && !k.sdt) return '';
+  return `<button type="button" style="margin:5px 0 0;padding:6px 10px;border-radius:9px;border:none;color:#fff;font-weight:800;font-size:13px;white-space:nowrap;background:${mess?'linear-gradient(135deg,#0695ff,#a334fa)':'#0068ff'}" onclick="event.stopPropagation();guiCS('${esc(k.sdt)}')">${mess?'⚡ '+(kn==='qkl'?'Mess Leather':'Mess QKhanh'):'💬 Nhắn Zalo'}</button>`;
 }
 function guiCS(sdt){
   const k=(typeof khachGroup==='function'?khachGroup():[]).find(x=>x.sdt===sdt) || {sdt,ten:'',phieu:db.phieu.filter(p=>p.sdt===sdt)};
   if(!k.ten) k.ten=(k.phieu[0]||{}).ten||'';
   const t=msgCS(k), kn=kenhKH({ten:k.ten});
   const go=()=>{ if(!db.chamSoc) db.chamSoc={}; (db.chamSoc[sdt]=db.chamSoc[sdt]||[]).push({t:Date.now()}); save();
-    if(kn==='qk'||kn==='qkl'){ toast('Đã chép tin chăm sóc. Vào Messenger: chọn khách → Dán'); location.href='https://m.me/'; }
+    if(kn==='qk'||kn==='qkl'){ const fb=fbUser((k.phieu.find(p=>p.fb)||{}).fb); toast('Đã chép tin. '+KENH_TEN[kn]+': '+(fb?'':'chọn khách → ')+'ấn giữ ô chat → Dán'); location.href='https://m.me/'+(fb||''); }
     else { toast('Đã chép tin chăm sóc. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(sdtZalo(sdt)); } };
   try{ navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }); }catch(e){ fallbackCopy(t); go(); }
 }
