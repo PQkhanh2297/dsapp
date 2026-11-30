@@ -3581,8 +3581,7 @@ function openPhieu(id){
     <div class="top"><h2>${p.ma} · ${esc(p.ten||'Khách lẻ')}</h2></div>
     ${quickPay(p)}
     ${tienDoNhanh(p)}
-    <div style="display:flex;gap:8px;margin:6px 0 10px"><button class="sm" style="margin:0" onclick="closeSheet()">Đóng</button>${listAnh(p).length?`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="chonKenh(${p.id},'phieu')">📤 Gửi khách (1 ảnh gộp + tin)</button><button class="sm" style="margin:0" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="guiKhach1(${p.id})">📤 Gửi khách (phiếu + bill + tin)</button>`}</div>
-    <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px"><button onclick="suaPhieu(${p.id})">✏️ Sửa</button><button onclick="hoaDonAnh(${p.id})">🧾 Gửi hóa đơn</button><button style="background:#0068ff;color:#fff" onclick="guiNhomZalo(${p.id})">👥 Gửi nhóm Zalo</button></div>
+    ${nutTacVu(p)}
     <div class="mute">${esc(p.sdt)} · ${CO[p.co]} · NV: ${esc(p.nv||'-')}</div>
     ${galHTML(p)}
     ${sauHTML(p)}
@@ -3592,7 +3591,8 @@ function openPhieu(id){
     ${selTableHTML('p')}
     <button class="addv" style="width:100%;margin:6px 0;background:${PICKP?'#334155':'#0e7490'}" onclick="PICKP=!PICKP;rrP()">${PICKP?'▲ Ẩn danh sách dịch vụ':'➕ Thêm dịch vụ (chọn như Nhận đồ)'}</button>
     ${PICKP?pickerHTML('p'):''}
-    <h3>Làm xong & thu tiền <span class="mute" style="float:right">Xong ${p.items.filter(i=>i.xong).length}/${p.items.length}</span></h3>
+    <details class="chitiet" style="margin-top:14px;border:1px solid #334155;border-radius:12px;padding:8px 10px"><summary style="font-weight:800;font-size:15px;padding:6px 0;cursor:pointer">⚙️ Thu từng đôi · lịch sử thu · tin nhắn</summary>
+    <h3 style="margin-top:8px">Thu từng đôi <span class="mute" style="float:right">Xong ${p.items.filter(i=>i.xong).length}/${p.items.length}</span></h3>
     <div class="tbw"><table class="dvt kb ptb" style="width:100%"><thead><tr><th style="width:30px">#</th><th>Dịch vụ</th><th>Người làm</th><th style="text-align:center">Trạng thái</th><th style="text-align:center">Tiền</th><th style="text-align:right">Giá</th></tr></thead><tbody>
     ${itemGroups(p).map(G=>{ const i=p.items[G[0]], n=G.length, nx=G.filter(k=>p.items[k].xong).length, L=G.join(','), paid=G.every(k=>p.items[k].traId)||daTra(p), sel=G.every(k=>(selTra[p.id]||[]).includes(k));
       return `<tr class="${nx===n?'on':''}">
@@ -3605,13 +3605,6 @@ function openPhieu(id){
     </tr>`; }).join('')}
     <tr class="totr"><td colspan="4" class="totl">${p.items.some(i=>!i.xong)?`<button class="addv" onclick="setBuoc(${p.id},2)">✔ Xong tất cả</button>`:'<span style="color:#4ade80">Đã xong hết</span>'}</td><td style="text-align:right">TỔNG</td><td class="c-tt">${fmt(tong)}đ</td></tr>
     </tbody></table></div>
-    ${!p.ngayLay&&p.sdt?`<div class="row" style="gap:8px;margin:10px 0"><a class="callb" style="flex:1;margin:0" href="tel:${esc(p.sdt)}">📞 Gọi khách</a><button class="callb" style="flex:1;margin:0;background:#0068ff;border:none" onclick="zaloLay(${p.id})">💬 Zalo: ${choLay(p)?'báo đã xong':p.buoc===1?'báo đang làm':'báo đã nhận'}</button></div>`:''}
-    <h3>Thanh toán</h3>
-    <div class="kpis" style="grid-template-columns:1fr 1fr 1fr">
-      <div class="kpi"><span>Tổng phiếu</span><b class="y" style="font-size:18px">${fmt(tong)}đ</b></div>
-      <div class="kpi"><span>Đã thu</span><b class="g" style="font-size:18px">${fmt(daThu(p))}đ</b></div>
-      <div class="kpi"><span>Còn lại</span><b class="${conLai(p)?'r':'g'}" style="font-size:18px">${fmt(conLai(p))}đ</b></div>
-    </div>
     ${payments(p).length?`<div class="tbw" style="margin-top:8px"><table class="dvt kb" style="width:100%"><thead><tr><th>Lần thu</th><th>Thu cho món</th><th>Ai cầm / hình thức</th><th style="text-align:right">Số tiền</th><th style="width:36px"></th></tr></thead><tbody>
       ${payments(p).map((x,k)=>{ const mon=p.items.map((i,ix)=>String(i.traId)===String(x.id)?ix+1:0).filter(Boolean); return `<tr><td><b>Lần ${k+1}</b><div class="mute" style="font-size:11px">${new Date(x.t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</div></td><td>${mon.length?'Món '+mon.join(', '):'<span class="mute">Trả chung</span>'}</td><td>${x.hinh==='ck'?'🏦 Chuyển khoản<br><b>'+esc(x.noi||'chưa rõ')+'</b>':x.hinh==='tm'?'💵 Tiền mặt<br><b>'+esc(x.noi||'chưa rõ')+' cầm</b>':esc(x.noi||'Chưa ghi hình thức')}</td><td class="c-tt">${fmt(x.so)}đ</td><td><button class="xdel" onclick="xoaTT(${p.id},'${x.id}')">✕</button></td></tr>`; }).join('')}
     </tbody></table></div>`:''}
@@ -3629,6 +3622,7 @@ function openPhieu(id){
     <h3>Tin trả lời khách</h3>
     <pre id="rp">${esc(msgZalo(p))}</pre>
     ${p.sdt?`<button class="primary" style="background:#0068ff" onclick="zaloLay(${p.id})">💬 Chép tin, mở Zalo khách</button>`:`<button class="primary" onclick="copyEl('rp')">Sao chép tin gửi khách</button>`}
+    </details>
     <button class="primary" style="background:#3a1717;color:#fca5a5" onclick="xoaPhieu(${p.id})">Xóa phiếu</button>
   `);
 }
@@ -3687,16 +3681,27 @@ function quickPay(p){
   return `<div style="border:2px solid ${con>0?'#f59e0b':'#16a34a'};border-radius:14px;padding:10px 12px;margin:4px 0 10px;background:#111827">
     <div style="display:flex;align-items:center;gap:8px;justify-content:space-between">
       <div>${con>0?`<div class="mute" style="font-size:12px">Còn phải thu</div><b style="font-size:24px;color:#fbbf24">${fmt(con)}đ</b>`:`<b style="font-size:18px;color:#4ade80">✔ Đã thu đủ ${fmt(tongPhieu(p))}đ</b>`}</div>
-      ${tra?`<span style="display:flex;align-items:center;gap:6px"><span style="color:#4ade80;font-weight:800;font-size:15px">📦 Đã trả đồ</span><button type="button" title="Hủy trả đồ" style="margin:0;width:40px;height:40px;padding:0;border-radius:50%;border:none;background:#b91c1c;color:#fff;font-size:18px;font-weight:900" onclick="huyTraDo(${p.id})">✕</button></span>`:`<button type="button" style="${bb};background:#7c3aed" onclick="traDo(${p.id})">📦 Trả đồ</button>`}
+
     </div>${pay}
     ${con>0?'<div class="mute" style="font-size:11px;margin-top:6px">Bấm là thu hết phần còn lại. Thu từng đôi thì dùng bảng bên dưới.</div>':''}</div>`;
+}
+function nutTacVu(p){
+  const coAnh=listAnh(p).length;
+  const sm='flex:1;margin:0;padding:9px 4px;font-size:13px;border-radius:10px';
+  return `<button type="button" style="width:100%;margin:0 0 8px;padding:16px;font-size:19px;font-weight:900;border-radius:14px;border:none;color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7)" onclick="chonKenh(${p.id},'phieu')">📤 Gửi khách <span style="font-weight:600;font-size:14px;opacity:.9">ảnh + bill + tin</span></button>
+  <div style="display:flex;gap:8px;margin:0 0 8px"><button type="button" style="flex:1;margin:0;padding:14px;font-size:17px;font-weight:800;border-radius:12px" onclick="suaPhieu(${p.id})">✏️ Sửa</button><button type="button" style="flex:1;margin:0;padding:14px;font-size:17px;font-weight:800;border-radius:12px" onclick="hoaDonAnh(${p.id})">🧾 Hóa đơn</button></div>
+  <div style="display:flex;gap:6px;margin:0 0 8px;opacity:.85"><button type="button" class="sm" style="${sm}" onclick="closeSheet()">Đóng</button>${coAnh?`<button type="button" class="sm" style="${sm}" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:''}<button type="button" class="sm" style="${sm}" onclick="guiNhomZalo(${p.id})">👥 Nhóm</button>${p.sdt?`<a class="sm" style="${sm};text-align:center;text-decoration:none;color:inherit;background:#1f2937" href="tel:${esc(p.sdt)}">📞 Gọi</a>`:''}</div>`;
 }
 function traDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; p._truocTra={buoc:p.buoc,xong:(p.items||[]).map(i=>!!i.xong)}; setNgay(id,'lay',today()); }
 function huyTraDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=p._truocTra; p.ngayLay=''; if(t){ p.buoc=t.buoc; (p.items||[]).forEach((i,k)=>{ i.xong=!!t.xong[k]; if(!i.xong) i.xongLuc=null; }); delete p._truocTra; } save(); openPhieu(id); renderList(); toast('Đã hủy trả đồ'); }
 // Tiến độ + làm xong từng món, gọn ở đầu phiếu
 function tienDoNhanh(p){
-  const sb='flex:1;margin:0;padding:12px 4px;font-size:15px;font-weight:800;border-radius:12px;border:2px solid #334155;background:#1f2937;color:#cbd5e1';
-  const seg=BUOC.map((b,ix)=>`<button type="button" style="${sb};${p.buoc===ix?'background:#2563eb;border-color:#60a5fa;color:#fff':''}" onclick="setBuoc(${p.id},${ix})">${b}</button>`).join('');
+  const sb='flex:1;margin:0;padding:12px 2px;font-size:14px;font-weight:800;border-radius:12px;border:2px solid #334155;background:#1f2937;color:#cbd5e1';
+  const tra=!!p.ngayLay, cur=tra?3:p.buoc, on='background:#2563eb;border-color:#60a5fa;color:#fff';
+  const nh=['📥 Nhận','🔧 Làm','✔ Chờ trả'];
+  const seg=nh.map((b,ix)=>`<button type="button" style="${sb};${cur===ix?on:''}" onclick="${tra?`huyTraDo(${p.id});`:''}setBuoc(${p.id},${ix})">${b}</button>`).join('')
+    +(tra?`<span style="flex:1.5;display:flex;gap:3px"><button type="button" style="${sb};white-space:nowrap;background:#15803d;border-color:#4ade80;color:#fff">📦 Đã trả</button><button type="button" title="Hủy trả đồ" style="margin:0;width:32px;flex:none;border-radius:12px;border:none;background:#b91c1c;color:#fff;font-size:17px;font-weight:900" onclick="huyTraDo(${p.id})">✕</button></span>`
+         :`<button type="button" style="${sb}" onclick="traDo(${p.id})">📦 Đã trả</button>`);
   const rows=itemGroups(p).map(G=>{ const i=p.items[G[0]], n=G.length, nx=G.filter(k=>p.items[k].xong).length, ok=nx===n, L=G.join(',');
     return `<button type="button" onclick="xongNhom(${p.id},'${L}')" style="width:100%;margin:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:2px solid ${ok?'#16a34a':'#475569'};background:${ok?'#052e16':'#111827'};color:#fff;text-align:left">
       <span style="flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;background:${ok?'#16a34a':'#334155'}">${ok?'✔':''}</span>
