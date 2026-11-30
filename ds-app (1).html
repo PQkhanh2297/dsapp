@@ -3640,7 +3640,7 @@ function dsMon(items){
   const L=g.map(x=>x.n>1?`${x.n} đôi ${x.t}`:x.t);
   return L.length>1 ? L.slice(0,-1).join(', ')+' và '+L[L.length-1] : (L[0]||'');
 }
-function xungKH(p){ const ten=(p.ten||'').replace(/^(A|C|a|c|Anh|Chị|anh|chị|Zl|zl|Qkl|qkl|E|e)\s+/,'').trim(); return ten ? 'A/C '+ten : 'A/C'; }
+function xungKH(p){ const ten=String(p.ten||'').trim().replace(/^(zl|qkl|qk)\s+/i,'').replace(/^(anh|chị|a|c|e)\s+/i,'').trim(); return ten ? 'A/C '+ten : 'A/C'; }
 function msgZalo(p){
   if(choLay(p)) return msgLay(p);
   const x=xungKH(p), mon=dsMon(p.items||[]), hen=ddmm(henCua(p));
@@ -3658,6 +3658,15 @@ function zaloLay(id){
   const t=msgZalo(p), so=sdtZalo(p.sdt);
   const go=()=>{ toast('Đã chép tin, dán vào Zalo rồi gửi'); moZalo(so); };
   navigator.clipboard ? navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }) : (fallbackCopy(t), go());
+}
+function kenhKH(p){ const m=String(p.ten||'').trim().match(/^(zl|qkl|qk)\s+/i); return m?m[1].toLowerCase():''; }
+const KENH_TEN={qk:'Messenger Quốc Khánh',qkl:'Messenger Quốc Khánh Leather'};
+// Tự điều hướng sau khi đã chép ảnh + tin: zl → Zalo, qk/qkl → Messenger
+function diKenh(p,so,fallback){
+  const k=kenhKH(p);
+  if(k==='zl'){ toast('Đã chép ảnh + tin. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(so||''); return; }
+  if(k==='qk'||k==='qkl'){ toast('Chọn Messenger ('+KENH_TEN[k]+') → chọn khách'); guiMess().catch(()=>{}); fallback(); return; }
+  fallback();
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
@@ -4018,13 +4027,13 @@ function guiKhach1(id){
   const gp=ghepPhieu(p); setShare(gp,msgZalo(p),'phieu-'+p.ma+'.png');
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': gp, 'text/plain': new Blob([msgZalo(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': gp})]));
-  ok.then(()=>{
+  ok.then(()=>diKenh(p,so,()=>{
     let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
     b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #7c3aed;border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
     b.innerHTML=`<div style="font-size:15px;margin-bottom:10px">✅ Đã ghép xong 1 ảnh: <b>tin nhắn + phiếu + bill + ${Math.max(0,listAnh(p).length)} ảnh đồ</b>. Mở Zalo, ấn giữ ô chat → <b>Dán</b> → Gửi là xong.</div>
     ${so.length>=9?`<button class="primary" style="width:100%;margin:0 0 8px;padding:14px;font-size:17px;background:#0068ff" onclick="moZalo('${so}')">💬 Mở Zalo ${esc(p.ten||'khách')}</button>`:''}${BTN_MESS}
     <div style="display:flex;gap:8px"><button style="flex:1;margin:0;font-size:13px" onclick="chepTin(${p.id},this)">📋 Chép riêng tin (nếu cần)</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
-  }).catch(()=>{ toast('Máy không chép được ảnh, chuyển sang gửi ảnh rời'); guiAnhKhach(id); });
+  })).catch(()=>{ toast('Máy không chép được ảnh, chuyển sang gửi ảnh rời'); guiAnhKhach(id); });
 }
 function chepTin(id,btn){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=msgZalo(p); const done=()=>{ if(btn){ btn.textContent='✔ Đã chép tin, dán vào Zalo'; } }; try{ navigator.clipboard.writeText(t).then(done,()=>{ fallbackCopy(t); done(); }); }catch(e){ fallbackCopy(t); done(); } }
 async function ghepBlob(files){
@@ -4459,7 +4468,7 @@ function guiSauKhach(id){
   setShare(sauBlob(p),msgLay(p),'xong-'+p.ma+'.png');
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([msgLay(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p)})]));
-  ok.then(()=>zaloBar(so, p.ten, 'Đã ghép '+(p.anhSau||[]).length+' ảnh thành phẩm + bill tính tiền kèm tin báo xong. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
+  ok.then(()=>diKenh(p,so,()=>zaloBar(so, p.ten, 'Đã ghép '+(p.anhSau||[]).length+' ảnh thành phẩm + bill tính tiền kèm tin báo xong. Trong Zalo: ấn giữ ô chat → Dán → Gửi')))
     .catch(()=>toast('Không chép được ảnh, thử lại'));
 }
 function nenAnh(file, cb){
@@ -4716,7 +4725,7 @@ function hoaDonAnh(id){
   let ok;
   try{ ok = navigator.clipboard.write([new ClipboardItem({'image/png': pr})]); }catch(e){ ok = Promise.reject(e); }
   toast('Đang tạo hóa đơn...');
-  ok.then(()=>zaloBar(so, p.ten, 'Đã chép ảnh hóa đơn. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
+  ok.then(()=>diKenh(p,so,()=>zaloBar(so, p.ten, 'Đã chép ảnh hóa đơn. Trong Zalo: ấn giữ ô chat → Dán → Gửi')))
     .catch(async e=>{ try{ hdSave(p, await pr); }catch(x){} zaloBar(so, p.ten, 'Đã lưu ảnh hóa đơn vào máy. Trong Zalo chọn ảnh đó gửi'); });
 }
 window.SHARE=null;
