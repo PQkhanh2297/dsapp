@@ -3165,7 +3165,7 @@ function tkSugShow(m,el){
   const q=dvNorm(el.value); if(!q){ box.innerHTML=''; return; }
   const u=dvUse();
   const dau=t=>(' '+dvNorm(t)).includes(' '+q)?0:1; // khớp đầu từ lên trước
-  const list=db.dv.filter(d=>dvNorm(d.ten).includes(q)).sort((x,y)=>dau(x.ten)-dau(y.ten)||dvRank(x.ten,q)-dvRank(y.ten,q)||dvScore(y.ten,u)-dvScore(x.ten,u)).slice(0,6);
+  const list=db.dv.filter(d=>{ const n=dvNorm(d.ten); return ('ve sinh'.startsWith(q)||q.startsWith('ve sinh')) ? (n.includes(q)&&n.includes('ve sinh'))||VS_ORDER.some(k=>n.includes(k)) : n.includes(q); }).sort((x,y)=>(q.startsWith('ve')?0:dau(x.ten)-dau(y.ten))||dvRank(x.ten,q)-dvRank(y.ten,q)||dvScore(y.ten,u)-dvScore(x.ten,u)).slice(0,q.startsWith('ve')?14:6);
   const bh=(q.length>=2&&('bao hanh').startsWith(q))||q.startsWith('bao h')? BH_GOI.filter(t=>!list.some(d=>dvNorm(d.ten)===dvNorm(t))&&dvNorm(t).includes(q.slice(0,8))):[];
   const sty='display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 10px;margin:2px 0;background:#0b1220;border:1px solid #334155;border-radius:8px;color:inherit';
   box.innerHTML=bh.map(t=>`<button type="button" class="tkSugI" style="${sty};border-color:#16a34a" onmousedown="event.preventDefault();tkPickTen('${m}','${t}')"><span>🛡 ${t}</span><b style="color:#4ade80">0đ</b></button>`).join('')+list.map(d=>`<button type="button" class="tkSugI" style="display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 10px;margin:2px 0;background:#0b1220;border:1px solid #334155;border-radius:8px;color:inherit" onmousedown="event.preventDefault();tkPick('${m}',${d.id})"><span>${esc(d.ten)}</span><b style="color:#fbbf24">${fmt(d.gia)}đ</b></button>`).join('');
@@ -3174,8 +3174,9 @@ const BH_GOI=['Bảo hành','Bảo hành keo','Bảo hành đế','Bảo hành �
 function tkPickTen(m,ten){ const T=tkv(m); T.ten=ten; T.gia='0'; rr(m); }
 function tkPick(m,id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=tkv(m); T.ten=d.ten; T.gia=fmtTien(String(giaCho(cur(m),d.ten,d.gia))); rr(m); }
 const SUG_PRI=['Thay đế Pickle Ball','Combo thay đế PIC & vệ sinh giày','Thay mới mặt lót dép','Thay đế giày bóng đá VP15','Thay đế giày bóng đá VP16','Thay đế giày bóng đá Neo 2,3'];
+const VS_ORDER=['ve sinh giay sneaker','pha da lon','full da lon','ve sinh giay tay','express 24h','super express','ve sinh giay cao got','luxury','tay o de','ve sinh tui','lam mau ao','ve sinh kim loai'];
 function dvRank(ten,q){
-  if(q && q.startsWith('ve')){ const n=dvNorm(ten); if(n.includes('ve sinh')&&n.includes('sneaker')) return 0; if(n.includes('ve sinh')&&n.includes('giay tay')) return 1; }
+  if(q && q.startsWith('ve')){ const n=dvNorm(ten); if(n.includes('combo')) return 900; const i=VS_ORDER.findIndex(k=>n.includes(k)); if(i>=0) return i; }
   let i=SUG_PRI.indexOf(ten); if(i>=0) return 10+i; i=DV_PRI.indexOf(ten); return i>=0 ? 100+i : 999;
 }
 function dvHay(){
