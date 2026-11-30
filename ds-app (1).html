@@ -3863,26 +3863,29 @@ function khachHTML(){
     .sort((a,b)=>(khF.st==='dacs'?(csLog(b)[0]||0)-(csLog(a)[0]||0):0)||(b.phieu.some(p=>!p.ngayLay)-a.phieu.some(p=>!p.ngayLay))||(Math.max(...b.phieu.map(p=>p.ngayNhan))-Math.max(...a.phieu.map(p=>p.ngayNhan))));
   if(!list.length) return '<div class="empty">Không có khách phù hợp</div>';
   const coTag=co=>`<span class="cotag ${co}">${co==='vinh'?'Vinh':'Cửa Lò'}</span>`;
-  return `<div class="tbw"><table class="dvt kb khtb" style="width:100%"><thead><tr><th style="width:30%">Khách</th><th>Đồ đang ở tiệm · cơ sở · dịch vụ · tình trạng</th><th style="text-align:right;width:120px">Tiền</th></tr></thead><tbody>
-  ${list.map(k=>{
+  const stc={tre:'#dc2626',today:'#ea580c',sap:'#d97706',cho:'#16a34a',lam:'#2563eb',nhan:'#475569'};
+  return `<div style="display:flex;flex-direction:column;gap:5px">${list.map(k=>{
     const ps=k.phieu.filter(p=>khF.co==='all'||locOf(p)===khF.co);
     const o=ps.filter(p=>!p.ngayLay).sort((a,b)=>ST_ORDER[stOf(a).k]-ST_ORDER[stOf(b).k]);
     const no=ps.reduce((x,p)=>x+conLai(p),0), tien=ps.reduce((x,p)=>x+tongPhieu(p),0);
     const cos=[...new Set(k.phieu.map(locOf))];
     const d=Math.floor((Date.now()-Math.max(...k.phieu.map(p=>p.ngayNhan)))/864e5);
-    const dang = o.length ? o.map(p=>{ const st=stOf(p); return `<div class="kdo" onclick="event.stopPropagation();openPhieu(${p.id})">${coTag(locOf(p))}<b>${p.ma}</b><div class="kdv">${(()=>{ const m=new Map(); p.items.forEach(i=>{ const r=m.get(i.ten)||{n:0,x:0}; r.n++; if(i.xong) r.x++; m.set(i.ten,r); }); return [...m].map(([t,r],ix)=>`<div class="kdl ${r.x===r.n?'x':''}">${ix+1}. ${esc(t)}${r.n>1?` <b>×${r.n}</b>`:''}${r.x===r.n?' ✔':''}</div>`).join(''); })()}</div><span class="kst ${st.k}">${st.t}</span></div>`; }).join('')
-      : `<span class="mute">Không có đồ ở tiệm${ps.length?` · đã trả khách ${ps.length} phiếu`:''}</span>`;
-    return `<tr style="cursor:pointer" onclick="openKhach('${esc(k.sdt||'')}','${esc(k.ten||'')}')">
-      <td><div>${cos.map(coTag).join(' ')}${isVIP(k)?' <span class="tag paid">VIP</span>':''}</div><b class="pkh">${esc(k.ten||'Khách lẻ')}</b><div class="psdt">${esc(k.sdt||'Chưa có SĐT')}</div>
-        <div class="mute" style="font-size:11px">${k.n} phiếu · đến gần nhất ${d===0?'hôm nay':d+' ngày trước'}</div>
-        ${(()=>{ const L=csLog(k); return L.length?`<div style="font-size:12px;color:#86efac;margin-top:3px">✔ Đã chăm sóc ${new Date(L[0]).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})}${L.length>1?' · '+L.length+' lần':''}</div>`:''; })()}
-        ${canCS(k)||soonCS(k)?nutCS(k):''}</td>
-      <td>${dang}</td>
-      <td class="c-tt">${fmt(tien)}đ${no?`<div class="tt no">Nợ ${fmt(no)}đ</div>`:'<div class="tt ok">Không nợ</div>'}</td>
-    </tr>`;
-  }).join('')}
-  </tbody></table></div><div class="mute" style="font-size:12px;margin-top:6px">Bấm vào đơn để mở phiếu. Bấm vào tên khách để xem toàn bộ lịch sử.</div>`;
+    const L=csLog(k);
+    const chips=o.map(p=>{ const st=stOf(p); return `<span onclick="event.stopPropagation();openPhieu(${p.id})" style="display:inline-block;padding:2px 7px;border-radius:7px;font-size:12px;font-weight:700;color:#fff;background:${stc[st.k]||'#475569'};margin:2px 4px 0 0;cursor:pointer">${p.ma} · ${st.t.replace(/^\S+\s/,'')}</span>`; }).join('');
+    const cs=L.length?`<span style="color:#86efac;font-weight:700">✔ CS ${new Date(L[0]).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})}${L.length>1?' ('+L.length+')':''}</span><button type="button" title="Hủy đã chăm sóc" onclick="event.stopPropagation();huyCS('${esc(k.sdt)}')" style="margin:0 0 0 4px;width:20px;height:20px;padding:0;border-radius:50%;border:none;background:#dc2626;color:#fff;font-size:11px;font-weight:900;line-height:1">✕</button>`:'';
+    return `<div onclick="openKhach('${esc(k.sdt||'')}','${esc(k.ten||'')}')" style="cursor:pointer;border:1px solid #2a2f3a;border-radius:10px;padding:6px 9px;background:#151922">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cos.map(c=>`<span style="font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px;color:#fff;background:${c==='cualo'?'#7c3aed':'#1d4ed8'}">${c==='cualo'?'CL':'V'}</span>`).join(' ')}${isVIP(k)?' ⭐':''} <b style="font-size:15px">${esc(k.ten||'Khách lẻ')}</b> <span class="mute" style="font-size:12px">${esc(k.sdt||'')}</span></span>
+        <span style="text-align:right;white-space:nowrap;font-size:13px"><b style="color:#fbbf24">${fmt(tien)}đ</b>${no?` <b style="color:#f87171">· nợ ${fmt(no)}</b>`:''}</span>
+      </div>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;margin-top:2px">
+        <span class="mute">${k.n} phiếu · ${d===0?'hôm nay':d+' ngày'}${o.length?'':' · đã trả hết'}</span>${chips.replace(/margin:2px 4px 0 0/g,'margin:0')}${cs}
+        ${canCS(k)||soonCS(k)?`<span style="margin-left:auto">${nutCS(k).replace('margin:5px 0 0;','margin:0;')}</span>`:''}
+      </div>
+    </div>`;
+  }).join('')}</div><div class="mute" style="font-size:12px;margin-top:6px">Bấm vào dòng khách để xem lịch sử · bấm mã phiếu để mở phiếu.</div>`;
 }
+function huyCS(sdt){ const L=(db.chamSoc||{})[sdt]; if(!L||!L.length) return; L.pop(); if(!L.length) delete db.chamSoc[sdt]; save(); render(); toast('Đã hủy, khách quay về Cần chăm sóc'); }
 function setXung(sdt, x){
   db.phieu.filter(p=>p.sdt===sdt).forEach(p=>{ const t=(p.ten||'').replace(/^[AC]\s+/,''); p.ten = t ? x+' '+t : ''; });
   save(); render(); toast('Đã đặt xưng '+x);
