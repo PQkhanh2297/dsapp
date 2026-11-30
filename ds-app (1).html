@@ -3148,9 +3148,14 @@ function tkSugShow(m,el){
   const box=el.parentElement.querySelector('.tkSug'); if(!box) return;
   const q=dvNorm(el.value); if(!q){ box.innerHTML=''; return; }
   const u=dvUse();
-  const list=db.dv.filter(d=>dvNorm(d.ten).includes(q)).sort((x,y)=>dvRank(x.ten,q)-dvRank(y.ten,q)||dvScore(y.ten,u)-dvScore(x.ten,u)).slice(0,6);
-  box.innerHTML=list.map(d=>`<button type="button" class="tkSugI" style="display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 10px;margin:2px 0;background:#0b1220;border:1px solid #334155;border-radius:8px;color:inherit" onmousedown="event.preventDefault();tkPick('${m}',${d.id})"><span>${esc(d.ten)}</span><b style="color:#fbbf24">${fmt(d.gia)}đ</b></button>`).join('');
+  const dau=t=>(' '+dvNorm(t)).includes(' '+q)?0:1; // khớp đầu từ lên trước
+  const list=db.dv.filter(d=>dvNorm(d.ten).includes(q)).sort((x,y)=>dau(x.ten)-dau(y.ten)||dvRank(x.ten,q)-dvRank(y.ten,q)||dvScore(y.ten,u)-dvScore(x.ten,u)).slice(0,6);
+  const bh=(q.length>=2&&('bao hanh').startsWith(q))||q.startsWith('bao h')? BH_GOI.filter(t=>!list.some(d=>dvNorm(d.ten)===dvNorm(t))&&dvNorm(t).includes(q.slice(0,8))):[];
+  const sty='display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 10px;margin:2px 0;background:#0b1220;border:1px solid #334155;border-radius:8px;color:inherit';
+  box.innerHTML=bh.map(t=>`<button type="button" class="tkSugI" style="${sty};border-color:#16a34a" onmousedown="event.preventDefault();tkPickTen('${m}','${t}')"><span>🛡 ${t}</span><b style="color:#4ade80">0đ</b></button>`).join('')+list.map(d=>`<button type="button" class="tkSugI" style="display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 10px;margin:2px 0;background:#0b1220;border:1px solid #334155;border-radius:8px;color:inherit" onmousedown="event.preventDefault();tkPick('${m}',${d.id})"><span>${esc(d.ten)}</span><b style="color:#fbbf24">${fmt(d.gia)}đ</b></button>`).join('');
 }
+const BH_GOI=['Bảo hành','Bảo hành keo','Bảo hành đế','Bảo hành đường may'];
+function tkPickTen(m,ten){ const T=tkv(m); T.ten=ten; T.gia='0'; rr(m); }
 function tkPick(m,id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=tkv(m); T.ten=d.ten; T.gia=fmtTien(String(d.gia)); rr(m); }
 const SUG_PRI=['Thay đế Pickle Ball','Combo thay đế PIC & vệ sinh giày','Thay mới mặt lót dép','Thay đế giày bóng đá VP15','Thay đế giày bóng đá VP16','Thay đế giày bóng đá Neo 2,3'];
 function dvRank(ten,q){
@@ -3192,7 +3197,7 @@ function grpNv(m,g,n){ const G=SELG[m][g]; if(!G) return; const it=cur(m).items;
   if(G.idxs.length>1 && G.nv && G.nv!==n){ it[G.idxs[G.idxs.length-1]].nv=n; toast('Tách 1 đôi cho '+n); }
   else G.idxs.forEach(i=>it[i].nv=n);
   rr(m); }
-function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=laBH(G.ten)?0:parseTien(v); G.idxs.forEach(i=>cur(m).items[i].gia=x); updTong(m); }
+function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=parseTien(v); G.idxs.forEach(i=>cur(m).items[i].gia=x); updTong(m); }
 function grpTen(m,g,v){ const G=SELG[m][g]; if(!G) return; const t=String(v||'').trim(); if(!t){ toast('Tên dịch vụ không được trống.'); rr(m); return; } G.idxs.forEach(i=>{ cur(m).items[i].ten=t; if(laBH(t)) cur(m).items[i].gia=0; }); rr(m); }
 function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:laBH(d.ten)?0:d.gia, nv}); rr(m); }
 function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.items.push({ten:d.ten, gia:d.gia, nv:pinNvNhan('d')}); render(); }
@@ -3203,7 +3208,7 @@ function themThuKhac(m){
   if(!ten.trim()){ toast('Nhập tên việc.'); return; }
   const bh=laBH(ten);
   if(gia<=0&&!bh){ toast('Nhập giá tiền.'); return; }
-  cur(m).items.push({ten:ten.trim(), gia:bh?0:gia, khac:true, nv:pinNvNhan(m)}); TKV[m]={ten:'',gia:''}; rr(m);
+  cur(m).items.push({ten:ten.trim(), gia:gia>0?gia:0, khac:true, nv:pinNvNhan(m)}); TKV[m]={ten:'',gia:''}; rr(m);
 }
 function selTableHTML(m){
   const T=cur(m); SELG[m]=selGroups(m);
@@ -3220,7 +3225,7 @@ function selTableHTML(m){
     <td class="c-tt">${fmt(g.gia*g.idxs.length)}đ<div class="m-only" style="flex-direction:column;align-items:flex-end">${giaIn(gi,g)}<span class="mute" style="font-size:10px">/đôi</span></div></td>
   </tr>`).join('')}
   <tr class="addr">
-    <td colspan="2" class="c-ten2"><textarea class="tkTen" rows="1" placeholder="Việc khác: gõ tên việc" oninput="tkv('${m}').ten=this.value;if(laBH(this.value)){tkv('${m}').gia='0';const g=q1('${m}','.tkGiaM');if(g)g.value='0';const g2=q1('${m}','.tkGia');if(g2)g2.value='0';}tkSugShow('${m}',this);this.style.height='auto';this.style.height=this.scrollHeight+'px'" ${enter}>${esc(tkv(m).ten)}</textarea><div class="tkSug" style="margin-top:4px"></div></td>
+    <td colspan="2" class="c-ten2"><textarea class="tkTen" rows="1" placeholder="Việc khác: gõ tên việc" oninput="tkv('${m}').ten=this.value;if(laBH(this.value)&&!tkv('${m}').gia){tkv('${m}').gia='0';const g=q1('${m}','.tkGiaM');if(g&&!g.value)g.value='0';const g2=q1('${m}','.tkGia');if(g2&&!g2.value)g2.value='0';}tkSugShow('${m}',this);this.style.height='auto';this.style.height=this.scrollHeight+'px'" ${enter}>${esc(tkv(m).ten)}</textarea><div class="tkSug" style="margin-top:4px"></div></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
     <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
@@ -3575,7 +3580,7 @@ function thumbs(p){
 
 function prewarmAnh(p){ (p.anhSau||[]).forEach(u=>{ const id=driveId(u); if(id && !IMG_CACHE[id]) layAnhData(id).catch(()=>{}); }); if((p.anhSau||[]).length){ setTimeout(()=>{ try{ sauBlob(p).catch(()=>{}); }catch(e){} },300); } }
 function openPhieu(id){
-  const p = db.phieu.find(x=>x.id===id); if(!p) return; if(LIVEP!==id) PICKP=false; { let ch=0; (p.items||[]).forEach(i=>{ if(laBH(i.ten)&&Number(i.gia)>0&&!i.traId){ i.gia=0; ch=1; } }); if(ch){ ttSync(p); save(); } } LIVEP=id; prewarmAnh(p);
+  const p = db.phieu.find(x=>x.id===id); if(!p) return; if(LIVEP!==id) PICKP=false; LIVEP=id; prewarmAnh(p);
   const tong = tongPhieu(p);
   openSheet(`
     <div class="top"><h2>${p.ma} · ${esc(p.ten||'Khách lẻ')}</h2></div>
