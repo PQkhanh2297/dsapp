@@ -3192,7 +3192,7 @@ function grpNv(m,g,n){ const G=SELG[m][g]; if(!G) return; const it=cur(m).items;
   if(G.idxs.length>1 && G.nv && G.nv!==n){ it[G.idxs[G.idxs.length-1]].nv=n; toast('Tách 1 đôi cho '+n); }
   else G.idxs.forEach(i=>it[i].nv=n);
   rr(m); }
-function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=parseTien(v); G.idxs.forEach(i=>cur(m).items[i].gia=x); updTong(m); }
+function grpGia(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=laBH(G.ten)?0:parseTien(v); G.idxs.forEach(i=>cur(m).items[i].gia=x); updTong(m); }
 function grpTen(m,g,v){ const G=SELG[m][g]; if(!G) return; const t=String(v||'').trim(); if(!t){ toast('Tên dịch vụ không được trống.'); rr(m); return; } G.idxs.forEach(i=>{ cur(m).items[i].ten=t; if(laBH(t)) cur(m).items[i].gia=0; }); rr(m); }
 function themDVNv(m,id,nv){ const d=db.dv.find(x=>x.id===id); if(!d) return; const T=cur(m); T.pinNv=nv; T.items.push({ten:d.ten, gia:laBH(d.ten)?0:d.gia, nv}); rr(m); }
 function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.items.push({ten:d.ten, gia:d.gia, nv:pinNvNhan('d')}); render(); }
@@ -3575,11 +3575,12 @@ function thumbs(p){
 
 function prewarmAnh(p){ (p.anhSau||[]).forEach(u=>{ const id=driveId(u); if(id && !IMG_CACHE[id]) layAnhData(id).catch(()=>{}); }); if((p.anhSau||[]).length){ setTimeout(()=>{ try{ sauBlob(p).catch(()=>{}); }catch(e){} },300); } }
 function openPhieu(id){
-  const p = db.phieu.find(x=>x.id===id); if(!p) return; if(LIVEP!==id) PICKP=false; LIVEP=id; prewarmAnh(p);
+  const p = db.phieu.find(x=>x.id===id); if(!p) return; if(LIVEP!==id) PICKP=false; { let ch=0; (p.items||[]).forEach(i=>{ if(laBH(i.ten)&&Number(i.gia)>0&&!i.traId){ i.gia=0; ch=1; } }); if(ch){ ttSync(p); save(); } } LIVEP=id; prewarmAnh(p);
   const tong = tongPhieu(p);
   openSheet(`
     <div class="top"><h2>${p.ma} · ${esc(p.ten||'Khách lẻ')}</h2></div>
     ${quickPay(p)}
+    ${tienDoNhanh(p)}
     <div style="display:flex;gap:8px;margin:6px 0 10px"><button class="sm" style="margin:0" onclick="closeSheet()">Đóng</button>${listAnh(p).length?`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="chonKenh(${p.id},'phieu')">📤 Gửi khách (1 ảnh gộp + tin)</button><button class="sm" style="margin:0" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="guiKhach1(${p.id})">📤 Gửi khách (phiếu + bill + tin)</button>`}</div>
     <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px"><button onclick="suaPhieu(${p.id})">✏️ Sửa</button><button onclick="hoaDonAnh(${p.id})">🧾 Gửi hóa đơn</button><button style="background:#0068ff;color:#fff" onclick="guiNhomZalo(${p.id})">👥 Gửi nhóm Zalo</button></div>
     <div class="mute">${esc(p.sdt)} · ${CO[p.co]} · NV: ${esc(p.nv||'-')}</div>
@@ -3587,10 +3588,6 @@ function openPhieu(id){
     ${sauHTML(p)}
     ${ngayTableHTML(p)}
     ${p.ghichu?`<div class="gcn" style="display:block;margin:8px 0">📝 ${esc(p.ghichu)}</div>`:''}
-    <h3>Tiến độ</h3>
-    <div class="seg">
-      ${BUOC.map((b,ix)=>`<button class="${p.buoc===ix?'on':''}" onclick="setBuoc(${p.id},${ix})">${b}</button>`).join('')}
-    </div>
     <h3>Dịch vụ & người làm</h3>
     ${selTableHTML('p')}
     <button class="addv" style="width:100%;margin:6px 0;background:${PICKP?'#334155':'#0e7490'}" onclick="PICKP=!PICKP;rrP()">${PICKP?'▲ Ẩn danh sách dịch vụ':'➕ Thêm dịch vụ (chọn như Nhận đồ)'}</button>
@@ -3690,9 +3687,22 @@ function quickPay(p){
   return `<div style="border:2px solid ${con>0?'#f59e0b':'#16a34a'};border-radius:14px;padding:10px 12px;margin:4px 0 10px;background:#111827">
     <div style="display:flex;align-items:center;gap:8px;justify-content:space-between">
       <div>${con>0?`<div class="mute" style="font-size:12px">Còn phải thu</div><b style="font-size:24px;color:#fbbf24">${fmt(con)}đ</b>`:`<b style="font-size:18px;color:#4ade80">✔ Đã thu đủ ${fmt(tongPhieu(p))}đ</b>`}</div>
-      ${tra?`<span style="color:#4ade80;font-weight:800">📦 Đã trả đồ</span>`:`<button type="button" style="${bb};background:#7c3aed" onclick="setNgay(${p.id},'lay',today())">📦 Trả đồ</button>`}
+      ${tra?`<span style="display:flex;align-items:center;gap:6px"><span style="color:#4ade80;font-weight:800;font-size:15px">📦 Đã trả đồ</span><button type="button" title="Hủy trả đồ" style="margin:0;width:40px;height:40px;padding:0;border-radius:50%;border:none;background:#b91c1c;color:#fff;font-size:18px;font-weight:900" onclick="huyTraDo(${p.id})">✕</button></span>`:`<button type="button" style="${bb};background:#7c3aed" onclick="traDo(${p.id})">📦 Trả đồ</button>`}
     </div>${pay}
     ${con>0?'<div class="mute" style="font-size:11px;margin-top:6px">Bấm là thu hết phần còn lại. Thu từng đôi thì dùng bảng bên dưới.</div>':''}</div>`;
+}
+function traDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; p._truocTra={buoc:p.buoc,xong:(p.items||[]).map(i=>!!i.xong)}; setNgay(id,'lay',today()); }
+function huyTraDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=p._truocTra; p.ngayLay=''; if(t){ p.buoc=t.buoc; (p.items||[]).forEach((i,k)=>{ i.xong=!!t.xong[k]; if(!i.xong) i.xongLuc=null; }); delete p._truocTra; } save(); openPhieu(id); renderList(); toast('Đã hủy trả đồ'); }
+// Tiến độ + làm xong từng món, gọn ở đầu phiếu
+function tienDoNhanh(p){
+  const sb='flex:1;margin:0;padding:12px 4px;font-size:15px;font-weight:800;border-radius:12px;border:2px solid #334155;background:#1f2937;color:#cbd5e1';
+  const seg=BUOC.map((b,ix)=>`<button type="button" style="${sb};${p.buoc===ix?'background:#2563eb;border-color:#60a5fa;color:#fff':''}" onclick="setBuoc(${p.id},${ix})">${b}</button>`).join('');
+  const rows=itemGroups(p).map(G=>{ const i=p.items[G[0]], n=G.length, nx=G.filter(k=>p.items[k].xong).length, ok=nx===n, L=G.join(',');
+    return `<button type="button" onclick="xongNhom(${p.id},'${L}')" style="width:100%;margin:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:2px solid ${ok?'#16a34a':'#475569'};background:${ok?'#052e16':'#111827'};color:#fff;text-align:left">
+      <span style="flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;background:${ok?'#16a34a':'#334155'}">${ok?'✔':''}</span>
+      <span style="flex:1;font-size:15px;font-weight:700">${esc(i.ten)}${n>1?` <b style="color:#fbbf24">×${n}</b>`:''}</span>
+      <span style="font-size:13px;font-weight:800;color:${ok?'#4ade80':'#fbbf24'}">${ok?'Xong':n>1&&nx?nx+'/'+n:'Chưa xong'}</span></button>`; }).join('');
+  return `<div style="display:flex;gap:6px;margin:0 0 8px">${seg}</div><div style="display:flex;flex-direction:column;gap:6px;margin:0 0 12px">${rows}</div>`;
 }
 function thuNhanh(id,hinh,noi){ const p=db.phieu.find(x=>x.id===id); if(!p) return; selTra[id]=[]; window.THU_SO=conLai(p); thuTien(id,hinh,noi); }
 // Tự điều hướng sau khi đã chép ảnh + tin: zl → Zalo, qk/qkl → Messenger
