@@ -3674,7 +3674,7 @@ async function moMess(k){
   try{ if(blob) await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); }catch(e){}
   try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
   toast(KENH_TEN[k]+': chọn khách → Dán tin, ảnh lấy trong lịch sử bàn phím');
-  location.href=/Android/i.test(navigator.userAgent)?'intent://#Intent;scheme=fb-messenger;package=com.facebook.orca;end':'fb-messenger://';
+  location.href=/Android/i.test(navigator.userAgent)?'intent://threads#Intent;scheme=fb-messenger;package=com.facebook.orca;end':'fb-messenger://threads';
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
