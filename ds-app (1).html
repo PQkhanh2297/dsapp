@@ -3579,6 +3579,7 @@ function openPhieu(id){
   const tong = tongPhieu(p);
   openSheet(`
     <div class="top"><h2>${p.ma} · ${esc(p.ten||'Khách lẻ')}</h2></div>
+    ${nutKenh(p)}
     <div style="display:flex;gap:8px;margin:6px 0 10px"><button class="sm" style="margin:0" onclick="closeSheet()">Đóng</button>${listAnh(p).length?`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="guiKhach1(${p.id})">📤 Gửi khách (1 ảnh gộp + tin)</button><button class="sm" style="margin:0" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:`<button class="sm" style="margin:0;flex:1;background:#7c3aed;color:#fff;font-weight:700" onclick="guiKhach1(${p.id})">📤 Gửi khách (phiếu + bill + tin)</button>`}</div>
     <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px"><button onclick="suaPhieu(${p.id})">✏️ Sửa</button><button onclick="hoaDonAnh(${p.id})">🧾 Gửi hóa đơn</button><button style="background:#0068ff;color:#fff" onclick="guiNhomZalo(${p.id})">👥 Gửi nhóm Zalo</button></div>
     <div class="mute">${esc(p.sdt)} · ${CO[p.co]} · NV: ${esc(p.nv||'-')}</div>
@@ -3660,12 +3661,17 @@ function zaloLay(id){
   navigator.clipboard ? navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }) : (fallbackCopy(t), go());
 }
 function kenhKH(p){ const m=String(p.ten||'').trim().match(/^(zl|qkl|qk)\s+/i); return m?m[1].toLowerCase():''; }
-const KENH_TEN={qk:'Messenger Quốc Khánh',qkl:'Messenger Quốc Khánh Leather'};
+const KENH_TEN={qk:'Messenger Quốc Khánh',qkl:'Messenger Quốc Khánh Leather',mess:'Messenger'};
+// 2 nút gửi riêng: Zalo / Messenger. Đồ đã xong có ảnh thành phẩm → gửi ảnh xong + bill, còn lại → phiếu + bill + ảnh
+function guiQua(id,ep){ const p=db.phieu.find(x=>x.id===id); if(!p) return; window.EP=ep; if(choLay(p)&&(p.anhSau||[]).length) guiSauKhach(id); else guiKhach1(id); }
+function nutKenh(p){ const k=kenhKH(p), mTen=k==='qkl'?'Mess Leather':k==='qk'?'Mess Quốc Khánh':'Messenger'; const b='flex:1;margin:0;padding:16px 6px;font-size:18px;font-weight:800;color:#fff;border-radius:14px;border:3px solid transparent'; return `<div style="display:flex;gap:8px;margin:0 0 10px"><button type="button" style="${b};background:#0068ff;${k==='zl'?'border-color:#fff':''}" onclick="guiQua(${p.id},'zl')">💬 Gửi Zalo</button><button type="button" style="${b};background:linear-gradient(135deg,#0695ff,#a334fa 60%,#ff6968);${k==='qk'||k==='qkl'?'border-color:#fff':''}" onclick="guiQua(${p.id},'mess')">⚡ Gửi ${mTen}</button></div>`; }
 // Tự điều hướng sau khi đã chép ảnh + tin: zl → Zalo, qk/qkl → Messenger
+window.EP='';
 function diKenh(p,so,fallback){
-  const k=kenhKH(p);
+  let k=kenhKH(p); const ep=window.EP; window.EP='';
+  if(ep==='zl') k='zl'; else if(ep==='mess') k=(k==='qk'||k==='qkl')?k:'mess';
   if(k==='zl'){ toast('Đã chép ảnh + tin. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(so||''); return; }
-  if(k==='qk'||k==='qkl'){ moMess(k); return; }
+  if(k==='qk'||k==='qkl'||k==='mess'){ moMess(k); return; }
   fallback();
 }
 // qk/qkl: chép ảnh rồi chép tin (bàn phím giữ cả 2 trong lịch sử clipboard), mở thẳng Messenger, không lưu ảnh vào máy
