@@ -3732,14 +3732,29 @@ function diKenh(p,so,fallback){
 // qk/qkl: chép ảnh rồi chép tin (bàn phím giữ cả 2 trong lịch sử clipboard), mở thẳng Messenger, không lưu ảnh vào máy
 async function moMess(k,url){
   const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
-  const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null;
+  const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null; const zl=k==='zl', dich=url||('https://m.me/'+(u||''));
   if(S&&S.txt&&S.txt.includes(DG_LINK.fb)){ db.dgIx=(Number(db.dgIx)||0)+1; save(); }
-  try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
-  // Messenger (nhất là bản nhân bản II·Messenger) báo "Lỗi" khi nhận ảnh qua bảng chia sẻ của web,
-  // nên lưu ảnh vào máy rồi mở thẳng Messenger: máy hiện luôn bảng chọn Messenger / II·Messenger
-  if(blob){ try{ const f=await anhJpg(blob,S.name); const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
-  toast('Đã lưu ảnh + chép tin. Trong chat: bấm 🖼 chọn ảnh mới nhất (bật HD), rồi ấn giữ ô chat → Dán');
-  setTimeout(()=>{ location.href=url||('https://m.me/'+(u||'')); }, blob?900:0);
+  // Zalo dán ảnh nét từ bộ nhớ tạm, nên giữ ảnh ở đó. Messenger không dán được ảnh nên lưu ảnh vào máy.
+  if(blob && !zl){ try{ const f=await anhJpg(blob,S.name); const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+  // Trình duyệt không cho chép chữ đè lên ảnh sau khi đã chờ ghép ảnh, nên tin + link đánh giá chép ở bước 2 bằng 1 lần bấm
+  if(S&&S.txt) buoc2Bar(S.txt, dich, zl?'Zalo':'Messenger');
+  toast(zl?'Bước 1: trong Zalo ấn giữ ô chat → Dán → Gửi ảnh':'Bước 1: trong chat bấm 🖼 chọn ảnh mới nhất → Gửi');
+  setTimeout(()=>{ location.href=dich; }, blob&&!zl?900:0);
+}
+function buoc2Bar(txt,url,ten){
+  window.B2={txt,url}; let b=document.getElementById('b2Bar'); if(!b){ b=document.createElement('div'); b.id='b2Bar'; document.body.appendChild(b); }
+  b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:130;background:#111827;border-top:3px solid #fbbf24;padding:12px 12px 22px;box-shadow:0 -8px 24px rgba(0,0,0,.5)';
+  b.innerHTML=`<div style="font-weight:800;font-size:15px;margin-bottom:8px">Gửi ảnh xong rồi? Bấm để chép tin + link đánh giá ⭐</div>
+  <button type="button" style="width:100%;margin:0;padding:16px;font-size:18px;font-weight:900;border:none;border-radius:14px;color:#111;background:#fbbf24" onclick="buoc2Chep()">📋 Bước 2: Chép tin + link, mở lại ${ten}</button>
+  <button type="button" style="width:100%;margin:8px 0 0;padding:10px" onclick="document.getElementById('b2Bar').remove()">Xong, đóng</button>`;
+}
+function buoc2Chep(){
+  const B=window.B2; if(!B) return; let ok=false;
+  try{ ok=fallbackCopy(B.txt)!==false; }catch(e){}
+  try{ navigator.clipboard.writeText(B.txt).catch(()=>{}); }catch(e){}
+  const b=document.getElementById('b2Bar'); if(b) b.remove();
+  toast('Đã chép tin + link. Trong chat ấn giữ ô chat → Dán → Gửi');
+  setTimeout(()=>{ location.href=B.url; }, 300);
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
