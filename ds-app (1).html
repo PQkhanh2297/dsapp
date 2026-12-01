@@ -3030,9 +3030,11 @@ function tbTopic(){ const t=LS.getItem('dhtt_sync_token')||''; if(!t) return '';
 function tbOn(){ return LS.getItem('dhtt_tb_off')!=='1' && !!tbTopic(); }
 function tbBao(title,msg,tag){
   if(!tbOn()) return;
-  try{ fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:tbTopic(),title,message:msg,tags:tag?[tag]:[]})}).catch(()=>{}); }catch(e){}
+  const pid=window.TB_PID; window.TB_PID=null;
+  const click=pid?location.origin+location.pathname+'#phieu='+pid:undefined;
+  try{ fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:tbTopic(),title,message:msg,tags:tag?[tag]:[],click})}).catch(()=>{}); }catch(e){}
 }
-function tbTen(p){ return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
+function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
 function save(){ localSave(); queueSync(); }
 
@@ -3352,15 +3354,15 @@ var v=document.getElementById('v'),n=0,op=window.opener;
 function fin(){ try{ v.srcObject&&v.srcObject.getTracks().forEach(function(t){t.stop()}); }catch(e){} try{ op&&op.camFinish(); }catch(e){} window.close(); }
 document.getElementById('done').onclick=fin;
 window.addEventListener('pagehide',function(){ try{ op&&op.camFinish(); }catch(e){} });
-navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false}).then(function(st){
+navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false}).then(function(st){
   v.srcObject=st; document.getElementById('msg').style.display='none';
 }).catch(function(e){ document.getElementById('msg').innerHTML='Không mở được camera.<br>Hãy cho phép camera rồi thử lại, hoặc ấn Xong và dùng 🖼 Thêm nhiều ảnh.'; });
 document.getElementById('sh').onclick=function(){
   if(!v.videoWidth) return;
-  var max=1600,s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  var max=2200,s=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
   c.width=Math.round(v.videoWidth*s); c.height=Math.round(v.videoHeight*s);
   c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  var d=c.toDataURL('image/jpeg',0.85);
+  var d=c.toDataURL('image/jpeg',0.93);
   try{ op.camAdd(d); }catch(e){}
   n++; document.getElementById('n').textContent=n; document.getElementById('th').style.backgroundImage='url('+d+')';
   var f=document.getElementById('fl'); f.style.opacity=.8; setTimeout(function(){f.style.opacity=0},120);
@@ -3684,7 +3686,7 @@ function nutTacVu(p){
   const sm='flex:1;margin:0;padding:9px 4px;font-size:13px;border-radius:10px';
   return `<button type="button" style="width:100%;margin:0 0 8px;padding:16px;font-size:19px;font-weight:900;border-radius:14px;border:none;color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7)" onclick="chonKenh(${p.id},'phieu')">📤 Gửi khách <span style="font-weight:600;font-size:14px;opacity:.9">ảnh + bill + tin</span></button>
   <div style="display:flex;gap:8px;margin:0 0 8px"><button type="button" style="flex:1;margin:0;padding:14px;font-size:17px;font-weight:800;border-radius:12px" onclick="suaPhieu(${p.id})">✏️ Sửa</button><button type="button" style="flex:1;margin:0;padding:14px;font-size:17px;font-weight:800;border-radius:12px" onclick="hoaDonAnh(${p.id})">🧾 Hóa đơn</button></div>
-  <div style="display:flex;gap:6px;margin:0 0 8px;opacity:.85"><button type="button" class="sm" style="${sm}" onclick="closeSheet()">Đóng</button>${coAnh?`<button type="button" class="sm" style="${sm}" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:''}<button type="button" class="sm" style="${sm}" onclick="guiNhomZalo(${p.id})">👥 Nhóm</button></div>`;
+  <div style="display:flex;gap:6px;margin:0 0 8px;opacity:.85"><button type="button" class="sm" style="${sm}" onclick="closeSheet()">Đóng</button>${coAnh?`<button type="button" class="sm" style="${sm}" onclick="guiAnhKhach(${p.id})">Ảnh rời</button>`:''}<button type="button" class="sm" style="${sm}" onclick="guiNhomZalo(${p.id})">👥 Nhóm</button>${sdtZalo(p.sdt).length>=9?`<a href="tel:${sdtZalo(p.sdt)}" class="sm" style="${sm};display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;background:#15803d;border-radius:10px">📞 Gọi</a>`:''}</div>`;
 }
 function huyTT(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const tien=daThu(p);
   ask('Xóa thanh toán '+fmt(tien)+'đ của phiếu này?', ()=>{ p.tts=[]; p.truoc=0; (p.items||[]).forEach(i=>delete i.traId); selTra[id]=[]; ttSync(p); save(); tbBao('⚠️ Xóa thanh toán '+fmt(tien)+'đ', tbTen(p)+'\nCòn '+fmt(conLai(p))+'đ','warning'); openPhieu(id); renderList(); toast('Đã xóa thanh toán'); }); }
@@ -3727,10 +3729,16 @@ function diKenh(p,so,fallback){
 // qk/qkl: chép ảnh rồi chép tin (bàn phím giữ cả 2 trong lịch sử clipboard), mở thẳng Messenger, không lưu ảnh vào máy
 async function moMess(k){
   const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
-  try{ if(blob) await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); }catch(e){}
-  try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
-  toast(KENH_TEN[k]+': ấn giữ ô chat → Dán tin, ảnh lấy ở 📋 bàn phím');
   const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null;
+  if(blob && navigator.canShare){
+    const f=new File([blob],S.name||'anh.png',{type:'image/png'});
+    if(navigator.canShare({files:[f]})){
+      try{ await navigator.share({files:[f],text:S.txt||''}); return; }
+      catch(e){ if(e.name==='AbortError') return; }
+    }
+  }
+  try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
+  toast(KENH_TEN[k]+': ấn giữ ô chat → Dán tin');
   location.href='https://m.me/'+(u||'');
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
@@ -4530,7 +4538,7 @@ async function ghepSau(p){
   const HB=170, CH=CP*2+L1.length*LH+(L2.length?28+L2.length*LH:0), ST=140, gH=rows*th+Math.max(0,rows-1)*gap;
   const BW=1300, bh=bim?Math.round(BW*bim.height/bim.width):0, FT=150;
   const H=HB+M+CH+(n?ST+gH:0)+(bim?ST+bh+40:0)+M+FT;
-  const K=0.66; const c=document.createElement('canvas'); c.width=Math.round(W*K); c.height=Math.round(H*K); const g=c.getContext('2d'); g.scale(K,K);
+  const K=0.86; const c=document.createElement('canvas'); c.width=Math.round(W*K); c.height=Math.round(H*K); const g=c.getContext('2d'); g.scale(K,K);
   g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.textBaseline='middle';
   const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
   const bong=(on)=>{ g.shadowColor=on?'rgba(0,0,0,.22)':'transparent'; g.shadowBlur=on?30:0; g.shadowOffsetY=on?10:0; };
@@ -4570,10 +4578,11 @@ function nenAnh(file, cb){
   r.onload = e => {
     const img = new Image();
     img.onload = () => {
-      const max=1600, s=Math.min(1, max/Math.max(img.width,img.height));
-      const c=document.createElement('canvas'); c.width=img.width*s; c.height=img.height*s;
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      cb(c.toDataURL('image/jpeg',0.85));
+      const max=2200, s=Math.min(1, max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+      const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
+      g.drawImage(img,0,0,c.width,c.height);
+      cb(c.toDataURL('image/jpeg',0.93));
     };
     img.src = e.target.result;
   };
@@ -5024,6 +5033,13 @@ let NAV_GUARD=false;
 function navGuard(){ if(NAV_GUARD) return; NAV_GUARD=true; try{ if(history.state&&history.state.root) history.pushState({t:tab},''); }catch(e){} }
 ['pointerdown','touchstart','keydown'].forEach(ev=>window.addEventListener(ev,navGuard,{capture:true,passive:true}));
 render();
+function moPhieuTuHash(){
+  const m=(location.hash||'').match(/phieu=(\d+)/); if(!m) return; const id=+m[1];
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  if(db.phieu.find(x=>x.id===id)) setTimeout(()=>openPhieu(id),150); else toast('Không thấy phiếu này trên máy');
+}
+window.addEventListener('hashchange',moPhieuTuHash);
+moPhieuTuHash();
 try{ LS.removeItem(EDIT_KEY); }catch(e){}
 window.addEventListener('pagehide', flushEverything);
 window.addEventListener('blur', flushEverything);
