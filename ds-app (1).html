@@ -4595,6 +4595,8 @@ async function guiZaloShare(p,tin){
     if(navigator.canShare({files:[f]})){ try{ toast('Chọn Zalo → chọn khách → Gửi. Tin + link đã chép sẵn, thiếu thì ấn giữ ô chat → Dán'); await navigator.share({files:[f],text:tin}); return; }catch(e){ if(e.name==='AbortError') return; } } }
   window.SAU1=true; window.SHARE={p:Promise.resolve(blob),txt:tin,name:'xong-'+p.ma+'.png'}; moMess('zl','https://zalo.me/'+sdtZalo(p.sdt));
 }
+// Báo MacroDroid (qua thông báo ntfy, mức im lặng) để nó tự dán ảnh rồi dán tin + link trong Zalo
+function zl5Bao(tin){ const t=tbTopic(); if(!t) return; try{ fetch('https://ntfy.sh/',{method:'POST',keepalive:true,body:JSON.stringify({topic:t,title:'ZL5',message:tin,priority:2})}).catch(()=>{}); }catch(e){} }
 function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
@@ -4605,7 +4607,7 @@ function guiSauKhach(id){
     const item=new ClipboardItem({'image/png': sauBlob(p)});
     let w; try{ w=navigator.clipboard.writeText(tin).catch(()=>{}).then(()=>navigator.clipboard.write([item])); }catch(e){ w=Promise.reject(e); }
     toast('Đang ghép ảnh...');
-    w.then(()=>{ toast('Trong Zalo: ấn giữ ô chat → Dán ảnh → Gửi. Tin + link 5⭐: mở 📋 bàn phím, chạm vào dòng tin'); location.href='https://zalo.me/'+so; })
+    w.then(()=>{ zl5Bao(tin); toast('Đang mở Zalo, MacroDroid sẽ tự dán ảnh + tin 5⭐'); setTimeout(()=>{ location.href='https://zalo.me/'+so; },250); })
      .catch(()=>guiZaloShare(p,tin));
     return; }
   if(window.EP){ window.SAU1=true; try{ navigator.clipboard.writeText(tin).catch(()=>{ try{ fallbackCopy(tin); }catch(x){} }); }catch(e){ try{ fallbackCopy(tin); }catch(x){} } diKenh(p,so,()=>{}); return; }
