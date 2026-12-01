@@ -3036,7 +3036,8 @@ function tbBao(title,msg,tag){
 }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
-function save(){ localSave(); queueSync(); }
+function save(){ try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
+function tTouch(p){ let t=Math.max(Number(p.sua)||0, Number(p.ngayNhan)||0); (p.items||[]).forEach(i=>{ if(i.xongLuc>t) t=i.xongLuc; }); try{ payments(p).forEach(x=>{ if(Number(x.t)>t) t=Number(x.t); }); }catch(e){} return t; }
 
 let tab = 'nhan';
 let draft = {co:'vinh', ten:'', xung:'', sdt:'', anhs:[], items:[], nv:'', ghichu:''};
@@ -3462,7 +3463,7 @@ function viewPhieu(){
   const srch=!!filt.q; // khi tìm kiếm: bỏ lọc cơ sở & trạng thái, tìm trên toàn bộ phiếu
   const base=db.phieu.filter(p=>(srch||filt.co==='all'||locOf(p)===filt.co) && (!srch || [p.ma,p.ten,p.sdt].some(x=>dvNorm(x).includes(dvNorm(filt.q)))));
   const f=srch?FST[0]:(FST.find(x=>x[0]===filt.st)||FST[0]);
-  const list=base.filter(f[2]).sort((a,b)=>(filt.st==='tre'||filt.st==='sap')?((ST_ORDER[stOf(a).k]-ST_ORDER[stOf(b).k])||(henCua(a)<henCua(b)?-1:henCua(a)>henCua(b)?1:0)):(b.ngayNhan-a.ngayNhan));
+  const list=base.filter(f[2]).sort((a,b)=>(filt.st==='tre'||filt.st==='sap')?((ST_ORDER[stOf(a).k]-ST_ORDER[stOf(b).k])||(henCua(a)<henCua(b)?-1:henCua(a)>henCua(b)?1:0)):(tTouch(b)-tTouch(a)));
   const chip=([k,l,fn])=>{ const n=base.filter(fn).length; return `<button type="button" class="ft-${k} ${filt.st===k?'on':''} ${n||k==='all'?'':'zero'}" onclick="filt.st='${k}';render()">${l}<b>${n}</b></button>`; };
   const g=k=>FST.find(x=>x[0]===k);
   const coName=filt.co==='vinh'?'Vinh':filt.co==='cualo'?'Cửa Lò':'cả 2 cơ sở';
@@ -3730,10 +3731,11 @@ function diKenh(p,so,fallback){
 async function moMess(k){
   const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
   const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null;
+  try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
   if(blob && navigator.canShare){
     const f=new File([blob],S.name||'anh.png',{type:'image/png'});
     if(navigator.canShare({files:[f]})){
-      try{ await navigator.share({files:[f],text:S.txt||''}); return; }
+      try{ toast('Chọn Messenger → gửi ảnh, rồi ấn giữ ô chat → Dán tin'); await navigator.share({files:[f]}); return; }
       catch(e){ if(e.name==='AbortError') return; }
     }
   }
@@ -4842,7 +4844,7 @@ async function guiMess(){
   const blob=await S.p; if(!blob){ toast('Chưa ghép được ảnh, thử lại'); return; }
   const f=new File([blob],S.name,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){
-    try{ await navigator.share({files:[f],text:S.txt}); toast('Tin nhắn đã chép sẵn: trong Messenger ấn giữ ô chat → Dán'); }catch(e){}
+    try{ await navigator.share({files:[f]}); toast('Tin nhắn đã chép sẵn: trong Messenger ấn giữ ô chat → Dán'); }catch(e){}
   } else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=S.name; document.body.appendChild(a); a.click(); a.remove(); toast('Đã lưu ảnh vào máy, tin nhắn đã chép sẵn'); }
 }
 function zaloBar(so, ten, msg){
@@ -5038,6 +5040,19 @@ function moPhieuTuHash(){
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   if(db.phieu.find(x=>x.id===id)) setTimeout(()=>openPhieu(id),150); else toast('Không thấy phiếu này trên máy');
 }
+const UI_KEY='dhtt_ui', UI_TTL=10*60*1000;
+function luuViTri(){ try{ LS.setItem(UI_KEY, JSON.stringify({t:Date.now(), tab, filt, pid:$('#sheet').classList.contains('show')?LIVEP:null, y:window.scrollY})); }catch(e){} }
+function veTrangDau(){ closeSheet(); if(tab!=='nhan') go('nhan'); else { render(); window.scrollTo(0,0); } }
+(function khoiPhuc(){
+  if(/phieu=\d+/.test(location.hash||'')) return;
+  let u=null; try{ u=JSON.parse(LS.getItem(UI_KEY)||'null'); }catch(e){}
+  if(!u || Date.now()-u.t>UI_TTL || !TABS.some(x=>x[0]===u.tab)) return;
+  tab=u.tab; if(u.filt) Object.assign(filt,u.filt); render();
+  setTimeout(()=>{ window.scrollTo(0,u.y||0); if(u.pid!=null && db.phieu.find(x=>x.id===u.pid)) openPhieu(u.pid); },120);
+})();
+let AN_LUC=0;
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ AN_LUC=Date.now(); luuViTri(); } else if(AN_LUC && Date.now()-AN_LUC>UI_TTL){ AN_LUC=0; veTrangDau(); } });
+window.addEventListener('pagehide',luuViTri);
 window.addEventListener('hashchange',moPhieuTuHash);
 moPhieuTuHash();
 try{ LS.removeItem(EDIT_KEY); }catch(e){}
