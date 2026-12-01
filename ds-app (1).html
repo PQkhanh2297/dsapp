@@ -3733,7 +3733,7 @@ async function moMess(k){
   const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null;
   try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
   if(blob && navigator.canShare){
-    const f=new File([blob],S.name||'anh.png',{type:'image/png'});
+    const f=await anhJpg(blob,S.name);
     if(navigator.canShare({files:[f]})){
       try{ toast('Chọn Messenger → gửi ảnh, rồi ấn giữ ô chat → Dán tin'); await navigator.share({files:[f]}); return; }
       catch(e){ if(e.name==='AbortError') return; }
@@ -4835,6 +4835,17 @@ function hoaDonAnh(id){
   ok.then(()=>diKenh(p,so,()=>zaloBar(so, p.ten, 'Đã chép ảnh hóa đơn. Trong Zalo: ấn giữ ô chat → Dán → Gửi')))
     .catch(async e=>{ try{ hdSave(p, await pr); }catch(x){} zaloBar(so, p.ten, 'Đã lưu ảnh hóa đơn vào máy. Trong Zalo chọn ảnh đó gửi'); });
 }
+// Messenger báo "Lỗi" với PNG quá to: đổi sang JPEG nét, cạnh dài tối đa 3600px
+async function anhJpg(blob,name){
+  const nm=String(name||'anh').replace(/\.png$/i,'')+'.jpg';
+  try{
+    const bm=await createImageBitmap(blob), s=Math.min(1,3600/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bm.width*s); c.height=Math.round(bm.height*s);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high'; g.drawImage(bm,0,0,c.width,c.height);
+    const j=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9)); if(j) return new File([j],nm,{type:'image/jpeg'});
+  }catch(e){}
+  return new File([blob],String(name||'anh.png'),{type:'image/png'});
+}
 window.SHARE=null;
 function setShare(blobP,txt,name){ window.SHARE={p:Promise.resolve(blobP).catch(()=>null),txt,name}; }
 const BTN_MESS=`<button style="width:100%;margin:0 0 8px;padding:12px;font-size:16px;background:#a033ff;color:#fff;font-weight:700" onclick="guiMess()">💬 Gửi qua Messenger / app khác</button>`;
@@ -4842,7 +4853,7 @@ async function guiMess(){
   const S=window.SHARE; if(!S){ toast('Chưa có ảnh để gửi'); return; }
   try{ await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
   const blob=await S.p; if(!blob){ toast('Chưa ghép được ảnh, thử lại'); return; }
-  const f=new File([blob],S.name,{type:'image/png'});
+  const f=await anhJpg(blob,S.name);
   if(navigator.canShare&&navigator.canShare({files:[f]})){
     try{ await navigator.share({files:[f]}); toast('Tin nhắn đã chép sẵn: trong Messenger ấn giữ ô chat → Dán'); }catch(e){}
   } else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=S.name; document.body.appendChild(a); a.click(); a.remove(); toast('Đã lưu ảnh vào máy, tin nhắn đã chép sẵn'); }
