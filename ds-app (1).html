@@ -3062,7 +3062,7 @@ function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMon
 function dayOf(ts){ const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function hm(ts){ return new Date(ts).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}); }
 const tongPhieu = p => p.items.reduce((s,i)=>s+Number(i.gia||0),0);
-const daTra = p => p.tt==='da';
+const daTra = p => p.tt==='da' || ((p.items||[]).length>0 && tongPhieu(p)<=0); // phiếu 0đ (bảo hành) coi như đã thanh toán
 function payments(p){
   if(Array.isArray(p.tts)) return p.tts;
   const a=[];
@@ -3702,7 +3702,7 @@ function tienDoNhanh(p){
   const nh=['📥<br>Đã nhận','🔧<br>Đang làm','✔<br>Đã xong'];
   let seg=nh.map((b,ix)=>`<button type="button" style="${bt};${cur===ix?on:''}" onclick="${tra?`huyTraDo(${p.id});`:''}setBuoc(${p.id},${ix})">${b}</button>`).join('');
   const L=payments(p), last=L[L.length-1], du=daTra(p)&&conLai(p)<=0;
-  const ptxt=du?(last&&last.hinh==='ck'?'🏦<br>Đã chuyển khoản':last&&last.hinh==='tm'?'💵<br>Đã trả tiền mặt':'💰<br>Đã thanh toán'):L.length?'💰<br>Đã thu '+fmt(daThu(p)/1000)+'k':'⏳<br>Chưa thanh toán';
+  const ptxt=du&&tongPhieu(p)<=0?'🛡<br>Bảo hành 0đ':du?(last&&last.hinh==='ck'?'🏦<br>Đã chuyển khoản':last&&last.hinh==='tm'?'💵<br>Đã trả tiền mặt':'💰<br>Đã thanh toán'):L.length?'💰<br>Đã thu '+fmt(daThu(p)/1000)+'k':'⏳<br>Chưa thanh toán';
   seg+=`<span style="${bt};position:relative;display:block;text-align:center;${du?'background:#15803d;border-color:#4ade80;color:#fff':L.length?'background:#78350f;border-color:#f59e0b;color:#fde68a':'background:#3f1d1d;border-color:#f87171;color:#fecaca'}">${ptxt}${L.length?x(`huyTT(${p.id})`,'Xóa thanh toán'):''}</span>`;
   seg+=tra?`<span style="${bt.replace('background:#1f2937','background:#15803d')};border-color:#4ade80;color:#fff;position:relative;display:block;text-align:center">📦<br>Đã trả khách${x(`huyTraDo(${p.id})`,'Hủy trả khách')}</span>`
           :`<button type="button" style="${bt}" onclick="traDo(${p.id})">📦<br>Đã trả khách</button>`;
@@ -4792,7 +4792,7 @@ function drawHD(p, logo, qr){
   const vEnd=y+tblH-totH;
   [cx[1],cx[2]].forEach(vx=>{ g.beginPath(); g.moveTo(vx,y); g.lineTo(vx,vEnd); g.stroke(); });
   y+=tblH+12;
-  const tt = daTra(p) ? `Đã thanh toán đủ: ${fmt(daThu(p))}đ` : daThu(p)>0 ? `Đã trả ${fmt(daThu(p))}đ, còn lại ${fmt(conLai(p))}đ` : 'Chưa thanh toán';
+  const tt = tongPhieu(p)<=0 ? 'Bảo hành, không tính phí' : daTra(p) ? `Đã thanh toán đủ: ${fmt(daThu(p))}đ` : daThu(p)>0 ? `Đã trả ${fmt(daThu(p))}đ, còn lại ${fmt(conLai(p))}đ` : 'Chưa thanh toán';
   T(tt, pad+4, y+10, 'bold 17px Arial', daTra(p)?'#4ade80':'#f87171');
   y+=30;
   // bảo hành
@@ -4804,7 +4804,7 @@ function drawHD(p, logo, qr){
     y+=bhH+12;
   }
   // QR thanh toán
-  if(qr && db.nganhang){
+  if(qr && db.nganhang && tongPhieu(p)>0){
     T(daTra(p)?'MÃ QR':'QUÉT MÃ QR ĐỂ THANH TOÁN', W/2, y+10, 'bold 17px Arial', '#f472b6', 'center'); y+=26;
     g.fillStyle='#fff'; rr((W-250)/2,y,250,250,18); g.fill();
     g.drawImage(qr,(W-220)/2,y+15,220,220); y+=262;
