@@ -3659,7 +3659,7 @@ const KENH_TEN={qk:'Messenger Quốc Khánh',qkl:'Messenger Quốc Khánh Leathe
 function messTen(p){ const k=kenhKH(p); return k==='qkl'?'Mess Leather':k==='qk'?'Mess QKhanh':'Messenger'; }
 // Chọn kênh gửi: 2 nút to Zalo / Mess; nút đúng kênh theo tên khách (zl/qk/qkl) có viền sáng + chữ "Gợi ý"
 function chonKenh(id,kind){
-  const p=db.phieu.find(x=>x.id===id); if(!p) return; const k=kenhKH(p), mz=k==='zl', mm=k==='qk'||k==='qkl';
+  const p=db.phieu.find(x=>x.id===id); if(!p) return; try{ if(kind==='sau'||(choLay(p)&&(p.anhSau||[]).length)) sauBlob(p).catch(()=>{}); }catch(e){} const k=kenhKH(p), mz=k==='zl', mm=k==='qk'||k==='qkl';
   let b=document.getElementById('knBox'); if(!b){ b=document.createElement('div'); b.id='knBox'; document.body.appendChild(b); }
   b.style.cssText='position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.65);display:flex;align-items:flex-end';
   const st='flex:1;margin:0;padding:22px 6px;border-radius:18px;color:#fff;font-weight:900;font-size:22px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:6px;border:4px solid ';
@@ -4590,12 +4590,22 @@ function msgDanhGia(p,tang){
   const co=p.co==='cualo'?'cualo':'vinh';
   return DG_MAU[i]+'\n👉 '+DG_LINK[co];
 }
+// Zalo: chép sẵn tin + link đánh giá, rồi chia sẻ thẳng ảnh PNG gốc (nét, không lưu vào album) kèm tin sang Zalo
+async function guiZaloShare(p,tin){
+  try{ navigator.clipboard.writeText(tin).catch(()=>{}); }catch(e){}
+  db.dgIx=(Number(db.dgIx)||0)+1; save();
+  let blob=null; try{ blob=await sauBlob(p); }catch(e){}
+  if(blob){ const f=new File([blob],'xong-'+p.ma+'.png',{type:'image/png'});
+    if(navigator.canShare({files:[f]})){ try{ toast('Chọn Zalo → chọn khách → Gửi. Tin + link đã chép sẵn, thiếu thì ấn giữ ô chat → Dán'); await navigator.share({files:[f],text:tin}); return; }catch(e){ if(e.name==='AbortError') return; } } }
+  window.SAU1=true; window.SHARE={p:Promise.resolve(blob),txt:tin,name:'xong-'+p.ma+'.png'}; moMess('zl','https://zalo.me/'+sdtZalo(p.sdt));
+}
 function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
   toast('Đang ghép ảnh thành phẩm...');
   const tin=msgGui(p);
   setShare(sauBlob(p),tin,'xong-'+p.ma+'.png');
+  if(window.EP==='zl' && navigator.canShare){ window.EP=''; guiZaloShare(p,tin); return; }
   if(window.EP){ window.SAU1=true; try{ navigator.clipboard.writeText(tin).catch(()=>{ try{ fallbackCopy(tin); }catch(x){} }); }catch(e){ try{ fallbackCopy(tin); }catch(x){} } diKenh(p,so,()=>{}); return; }
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([tin],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p)})]));
