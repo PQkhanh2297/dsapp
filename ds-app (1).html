@@ -3636,12 +3636,7 @@ function msgZalo(p){
   return `Dạ em chào ${x}, bên em đã nhận đồ phiếu ${p.ma} ạ. Dự kiến ${hen} xong, em báo mình ngay. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
 }
 // tin gửi dạng chữ: khi đồ đã xong thì kèm lời xin đánh giá + link Google Maps, Facebook
-function msgGui(p){
-  if(!choLay(p)) return msgZalo(p);
-  const x=xungKH(p), it=p.items||[], con=it.filter(i=>!i.xong).length, noi=p.co==='cualo'?'cơ sở Cửa Lò (cạnh THPT Cửa Lò 2)':'cơ sở Vinh (190 Hà Huy Tập)';
-  const dau=con?`Dạ ${x}, phiếu ${p.ma} đã xong ${it.length-con}/${it.length} món ạ.`:`Dạ ${x}, đồ phiếu ${p.ma} đã xong ạ.`;
-  return `${dau} Mời mình qua ${noi} lấy, 7:30–17:00 hằng ngày.\n${msgDanhGia(p)}`;
-}
+function msgGui(p){ return choLay(p) ? msgDanhGia(p) : msgZalo(p); }
 function msgLay(p){
   const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Cạnh trường THPT Cửa Lò 2, Đ. Nguyễn Huệ, Cửa Lò)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
   const xong=p.items.filter(i=>i.xong), con=p.items.filter(i=>!i.xong), het=p.buoc===2||!con.length;
@@ -4551,9 +4546,10 @@ async function ghepSau(p){
   window.HD_SC=2; window.HD_GON=1; let bim=null; try{ bim=await createImageBitmap(await hdBlob(p)); }catch(e){} window.HD_SC=1; window.HD_GON=0;
   const FF='Roboto, "Segoe UI", Arial, sans-serif';
   // Bố cục ngang: ảnh bên trái, hóa đơn gọn bên phải, để ảnh gần vuông, Zalo/Mess không bóp nhỏ làm vỡ ảnh
-  const W=2400, M=48, gap=24, n=ims.length;
-  const BW=bim?(n?820:1000):0, PW=W-2*M-(bim&&n?BW+gap*2:0);
-  const cols=n<=1?1:n<=4?2:n<=9?3:4, rows=Math.ceil(n/cols), tw=Math.floor((PW-gap*(cols-1))/cols);
+  const W=2560, M=40, gap=20, n=ims.length;
+  const BW=bim?(n?700:1000):0, PW=W-2*M-(bim&&n?BW+gap*2:0);
+  const cols=n<=1?1:n<=4?2:n<=9?3:4;
+  const _c=cols, rows=Math.ceil(n/cols), tw=Math.floor((PW-gap*(cols-1))/cols);
   const asp=n?Math.min(1.35,Math.max(0.75,ims[0].height/ims[0].width)):1, th=Math.round(tw*asp), gH=n?rows*th+(rows-1)*gap:0;
   const bh=bim?Math.round(BW*bim.height/bim.width):0;
   const x=xungKH(p), con=(p.items||[]).filter(i=>!i.xong).length, noi=p.co==='cualo'?'Cửa Lò (cạnh THPT Cửa Lò 2)':'Vinh (190 Hà Huy Tập)';
@@ -4583,12 +4579,12 @@ async function ghepSau(p){
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
 const DG_MAU=["Hài lòng thì cho em xin 5⭐ nhé 🙏", "Mình ưng thì chấm giúp em 5⭐ ạ ❤️", "Cho thợ bên em xin 5⭐ động viên nhé 🙏", "Đồ đẹp thì mình tặng em 5⭐ nhé ✨", "30 giây chấm 5⭐ giúp tiệm em với ạ 🙏", "Mình hài lòng thì để lại 5⭐ giúp em nhé 🌟", "Em xin 1 đánh giá 5⭐ của mình ạ ❤️", "Ưng ý thì chấm 5⭐ cho tiệm em nhé 😊", "Mình giúp em 5⭐ để khách khác yên tâm nhé 🙏", "Thấy đẹp thì khen em 5⭐ một câu nhé ✨", "Cảm ơn mình, cho em xin 5⭐ nhé 🌟", "Đánh giá 5⭐ giúp tiệm em lên top nhé 🙏", "Mình chấm 5⭐ kèm ảnh đôi đồ thì tuyệt ạ 📸", "Hài lòng cho em 5⭐, chưa ưng nhắn em xử lý ngay ạ 🙏", "Một cú chạm 5⭐ là động lực lớn cho tiệm ạ ❤️", "Mình dùng ưng thì nhớ chấm 5⭐ giúp em nhé 😊", "Em cảm ơn, mình cho tiệm xin 5⭐ nhé 🌟", "Đồ mới lại rồi, mình tặng em 5⭐ nhé ✨", "Mình bấm link chấm 5⭐ giúp em với ạ 🙏", "Lần sau có đồ cứ gửi em, nhớ chấm 5⭐ nhé 😊"];
-const DG_LINK={vinh:'https://search.google.com/local/writereview?placeid=ChIJSTSPDgDPOTERGy2CoItEt_I', cualo:'https://g.page/r/CZIEtHw9w4i4EBM/review', fb:'https://www.facebook.com/profile.php?id=61554365489511&sk=reviews'};
+const DG_LINK={vinh:'https://pqkhanh2297.github.io/dsapp/v', cualo:'https://pqkhanh2297.github.io/dsapp/c', fb:'https://www.facebook.com/profile.php?id=61554365489511&sk=reviews'};
 // 20 mẫu xin đánh giá, xoay vòng theo thứ tự (đồng bộ giữa các máy qua db.dgIx)
 function msgDanhGia(p,tang){
   const n=DG_MAU.length, i=((Number(db.dgIx)||0)%n+n)%n; if(tang){ db.dgIx=i+1; }
   const co=p.co==='cualo'?'cualo':'vinh';
-  return DG_MAU[i]+'\n👉 '+DG_LINK[co];
+  return 'Em xin 1 đánh giá 5⭐ của mình ạ 👉 '+DG_LINK[co];
 }
 // Zalo: chép sẵn tin + link đánh giá, rồi chia sẻ thẳng ảnh PNG gốc (nét, không lưu vào album) kèm tin sang Zalo
 async function guiZaloShare(p,tin){
@@ -4605,7 +4601,13 @@ function guiSauKhach(id){
   toast('Đang ghép ảnh thành phẩm...');
   const tin=msgGui(p);
   setShare(sauBlob(p),tin,'xong-'+p.ma+'.png');
-  if(window.EP==='zl' && navigator.canShare){ window.EP=''; guiZaloShare(p,tin); return; }
+  if(window.EP==='zl'){ window.EP=''; db.dgIx=(Number(db.dgIx)||0)+1; save();
+    const item=new ClipboardItem({'image/png': sauBlob(p)});
+    let w; try{ w=navigator.clipboard.writeText(tin).catch(()=>{}).then(()=>navigator.clipboard.write([item])); }catch(e){ w=Promise.reject(e); }
+    toast('Đang ghép ảnh...');
+    w.then(()=>{ toast('Trong Zalo: ấn giữ ô chat → Dán ảnh → Gửi. Tin + link 5⭐: mở 📋 bàn phím, chạm vào dòng tin'); location.href='https://zalo.me/'+so; })
+     .catch(()=>guiZaloShare(p,tin));
+    return; }
   if(window.EP){ window.SAU1=true; try{ navigator.clipboard.writeText(tin).catch(()=>{ try{ fallbackCopy(tin); }catch(x){} }); }catch(e){ try{ fallbackCopy(tin); }catch(x){} } diKenh(p,so,()=>{}); return; }
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([tin],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p)})]));
