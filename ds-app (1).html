@@ -4962,6 +4962,7 @@ function closeSheet(){ const was=$('#sheet').classList.contains('show'); $('#she
 window.addEventListener('popstate', e=>{
   if(NAV_SKIP){ NAV_SKIP=false; return; }
   NAV_POP=true;
+  try{ if(editP) editSaveQuiet(); flushEverything(); }catch(x){}
   try{
     const kb=document.getElementById('knBox'), b2=document.getElementById('b2Bar'), zb=document.getElementById('zlBar');
     if(VIEWER){ closeViewer(true); }
