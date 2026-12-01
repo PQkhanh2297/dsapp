@@ -4830,14 +4830,29 @@ function hoaDonAnh(id){
   ok.then(()=>diKenh(p,so,()=>zaloBar(so, p.ten, 'Đã chép ảnh hóa đơn. Trong Zalo: ấn giữ ô chat → Dán → Gửi')))
     .catch(async e=>{ try{ hdSave(p, await pr); }catch(x){} zaloBar(so, p.ten, 'Đã lưu ảnh hóa đơn vào máy. Trong Zalo chọn ảnh đó gửi'); });
 }
+// Gắn ngày chụp = bây giờ vào ảnh để thư viện ảnh / Messenger xếp ảnh này lên đầu
+async function exifNgay(j){
+  try{
+    const d=new Date(), z=n=>String(n).padStart(2,'0');
+    const ts=d.getFullYear()+':'+z(d.getMonth()+1)+':'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds());
+    const t=new Uint8Array(64), v=new DataView(t.buffer);
+    t.set([0x49,0x49,0x2A,0,8,0,0,0]);
+    v.setUint16(8,1,true); v.setUint16(10,0x8769,true); v.setUint16(12,4,true); v.setUint32(14,1,true); v.setUint32(18,26,true); v.setUint32(22,0,true);
+    v.setUint16(26,1,true); v.setUint16(28,0x9003,true); v.setUint16(30,2,true); v.setUint32(32,20,true); v.setUint32(36,44,true); v.setUint32(40,0,true);
+    for(let i=0;i<19;i++) t[44+i]=ts.charCodeAt(i);
+    const hd=new Uint8Array([0xFF,0xE1,0,0,0x45,0x78,0x69,0x66,0,0]); new DataView(hd.buffer).setUint16(2,2+6+64);
+    const b=new Uint8Array(await j.arrayBuffer());
+    return new Blob([b.slice(0,2),hd,t,b.slice(2)],{type:'image/jpeg'});
+  }catch(e){ return j; }
+}
 // Messenger báo "Lỗi" với PNG quá to: đổi sang JPEG nét, cạnh dài tối đa 3600px
 async function anhJpg(blob,name){
-  const nm=String(name||'anh').replace(/\.png$/i,'')+'.jpg';
+  const d0=new Date(), nm=String(name||'anh').replace(/\.png$/i,'')+'-'+d0.getHours()+'h'+String(d0.getMinutes()).padStart(2,'0')+'-'+String(d0.getSeconds()).padStart(2,'0')+'.jpg';
   try{
     const bm=await createImageBitmap(blob), s=Math.min(1,3600/Math.max(bm.width,bm.height));
     const c=document.createElement('canvas'); c.width=Math.round(bm.width*s); c.height=Math.round(bm.height*s);
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high'; g.drawImage(bm,0,0,c.width,c.height);
-    const j=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9)); if(j) return new File([j],nm,{type:'image/jpeg'});
+    const j=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9)); if(j) return new File([await exifNgay(j)],nm,{type:'image/jpeg'});
   }catch(e){}
   return new File([blob],String(name||'anh.png'),{type:'image/png'});
 }
