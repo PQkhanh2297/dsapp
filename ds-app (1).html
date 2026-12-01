@@ -3635,6 +3635,8 @@ function msgZalo(p){
   if(p.buoc===1) return `Dạ em chào ${x}, đồ phiếu ${p.ma} bên em đang làm ạ. Dự kiến ${hen} xong, em báo mình nhé! Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
   return `Dạ em chào ${x}, bên em đã nhận đồ phiếu ${p.ma} ạ. Dự kiến ${hen} xong, em báo mình ngay. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
 }
+// tin gửi dạng chữ: khi đồ đã xong thì kèm lời xin đánh giá + link Google Maps, Facebook
+function msgGui(p){ return choLay(p) ? msgLay(p)+'\n\n'+msgDanhGia(p) : msgZalo(p); }
 function msgLay(p){
   const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Cạnh trường THPT Cửa Lò 2, Đ. Nguyễn Huệ, Cửa Lò)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
   const xong=p.items.filter(i=>i.xong), con=p.items.filter(i=>!i.xong), het=p.buoc===2||!con.length;
@@ -3643,7 +3645,7 @@ function msgLay(p){
 }
 function zaloLay(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
-  const t=msgZalo(p), so=sdtZalo(p.sdt);
+  const t=msgGui(p), so=sdtZalo(p.sdt);
   const go=()=>{ toast('Đã chép tin, dán vào Zalo rồi gửi'); moZalo(so); };
   navigator.clipboard ? navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }) : (fallbackCopy(t), go());
 }
@@ -3731,6 +3733,7 @@ function diKenh(p,so,fallback){
 async function moMess(k,url){
   const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
   const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null;
+  if(S&&S.txt&&S.txt.includes(DG_LINK.fb)){ db.dgIx=(Number(db.dgIx)||0)+1; save(); }
   try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
   // Messenger (nhất là bản nhân bản II·Messenger) báo "Lỗi" khi nhận ảnh qua bảng chia sẻ của web,
   // nên lưu ảnh vào máy rồi mở thẳng Messenger: máy hiện luôn bảng chọn Messenger / II·Messenger
@@ -4085,7 +4088,7 @@ async function guiAnhKhach(id){
   try{ const hb=await hdBlob(p); if(hb) head.push(new File([hb], p.ma+'-hoadon.png',{type:'image/png'})); }catch(e){}
   files=head.concat(files);
   if(!files.length){ toast('Không tải được ảnh, kiểm tra mạng rồi thử lại'); return; }
-  const tin=msgZalo(p); try{ navigator.clipboard.writeText(tin).catch(()=>{}); }catch(e){}
+  const tin=msgGui(p); try{ navigator.clipboard.writeText(tin).catch(()=>{}); }catch(e){}
   ANHK={p,files,tin};
   const so=sdtZalo(p.sdt), share=navigator.canShare && navigator.canShare({files});
   let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
@@ -4123,8 +4126,8 @@ function guiKhach1(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ guiAnhKhach(id); return; }
   toast('Đang ghép phiếu, bill và ảnh...');
-  const gp=ghepPhieu(p); setShare(gp,msgZalo(p),'phieu-'+p.ma+'.png');
-  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': gp, 'text/plain': new Blob([msgZalo(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
+  const gp=ghepPhieu(p); setShare(gp,msgGui(p),'phieu-'+p.ma+'.png');
+  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': gp, 'text/plain': new Blob([msgGui(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': gp})]));
   ok.then(()=>diKenh(p,so,()=>{
     let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
@@ -4134,7 +4137,7 @@ function guiKhach1(id){
     <div style="display:flex;gap:8px"><button style="flex:1;margin:0;font-size:13px" onclick="chepTin(${p.id},this)">📋 Chép riêng tin (nếu cần)</button><button style="flex:1;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button></div>`;
   })).catch(()=>{ toast('Máy không chép được ảnh, chuyển sang gửi ảnh rời'); guiAnhKhach(id); });
 }
-function chepTin(id,btn){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=msgZalo(p); const done=()=>{ if(btn){ btn.textContent='✔ Đã chép tin, dán vào Zalo'; } }; try{ navigator.clipboard.writeText(t).then(done,()=>{ fallbackCopy(t); done(); }); }catch(e){ fallbackCopy(t); done(); } }
+function chepTin(id,btn){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=msgGui(p); const done=()=>{ if(btn){ btn.textContent='✔ Đã chép tin, dán vào Zalo'; } }; try{ navigator.clipboard.writeText(t).then(done,()=>{ fallbackCopy(t); done(); }); }catch(e){ fallbackCopy(t); done(); } }
 async function ghepBlob(files){
   const ims=[]; for(const f of files){ try{ ims.push(await createImageBitmap(f)); }catch(e){} }
   const n=ims.length, cols=n<=1?1:n<=4?2:n<=9?3:4, rows=Math.ceil(n/cols), cw=600, ch=600, gap=6;
@@ -4144,7 +4147,7 @@ async function ghepBlob(files){
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
 function ghepAnhZalo(){
-  if(!ANHK) return; const p=ANHK.p, so=sdtZalo(p.sdt); setShare(ghepPhieu(p),msgZalo(p),'anh-'+p.ma+'.png');
+  if(!ANHK) return; const p=ANHK.p, so=sdtZalo(p.sdt); setShare(ghepPhieu(p),msgGui(p),'anh-'+p.ma+'.png');
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': ghepPhieu(p)})]); }catch(e){ ok=Promise.reject(e); }
   toast('Đang ghép ảnh...');
   ok.then(()=>zaloBar(so, p.ten, 'Đã chép ảnh ghép '+ANHK.files.length+' ảnh. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
@@ -4569,7 +4572,7 @@ function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
   toast('Đang ghép ảnh thành phẩm...');
-  const tin=msgLay(p)+'\n\n'+msgDanhGia(p,true); save();
+  const tin=msgGui(p);
   setShare(sauBlob(p),tin,'xong-'+p.ma+'.png');
   let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([tin],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p)})]));
