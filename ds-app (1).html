@@ -4560,12 +4560,21 @@ async function ghepSau(p){
   g.fillStyle='#fff'; g.font='bold 56px '+FF; g.textAlign='center'; g.fillText('SPA ĐỒ HIỆU TỬ TẾ · Hotline 0365197000',W/2,y+FT/2); g.textAlign='left';
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
+const DG_MAU=["{x} hài lòng với đôi đồ vừa làm thì cho em xin 1 đánh giá 5⭐ nhé, mất chưa tới 1 phút mà giúp tiệm em rất nhiều ạ 🙏", "Nếu {x} thấy đồ làm đẹp, mình bấm link dưới đánh giá 5⭐ giúp em với ạ. Mỗi đánh giá là động lực lớn cho thợ bên em ❤️", "Em nhờ {x} 1 việc nhỏ: bấm link đánh giá 5⭐ cho SPA Đồ Hiệu Tử Tế. Cảm nhận thật của mình giúp nhiều khách khác yên tâm gửi đồ ạ 🙏", "Đồ của {x} được thợ làm kỹ từng chi tiết ạ. Mình ưng ý thì để lại giúp em 5⭐ và vài chữ cảm nhận nhé ✨", "{x} ơi, tiệm em nhỏ nên rất cần đánh giá của khách thật. Mình dành 30 giây chấm 5⭐ giúp em nhé, em cảm ơn nhiều ạ 🌟", "Một đánh giá 5⭐ của {x} giúp tiệm em được nhiều người biết hơn ạ. Link ở ngay dưới, bấm vào là chấm được luôn 👇", "Cảm ơn {x} đã tin gửi đồ cho bên em. Nếu hài lòng, mình chấm giúp em 5⭐ trên Google và Facebook nhé 🙏", "{x} thấy đôi đồ có mới lại không ạ? Nếu ưng, mình cho em xin 5⭐ kèm 1 dòng nhận xét nhé, em đọc hết từng cái ạ 😊", "Em xin phép nhờ {x} đánh giá 5⭐ cho tiệm nếu mình hài lòng ạ. Bấm link, chọn 5 sao, viết vài chữ là xong 👇", "Thợ bên em rất vui khi nhận được lời khen của khách. {x} để lại 5⭐ giúp em để cả xưởng có thêm động lực nhé ❤️", "{x} ơi, mình giúp em 1 đánh giá 5⭐ nhé. Khách mới thường xem đánh giá trước khi gửi đồ đắt tiền, nên lời của mình rất quý ạ 🙏", "Nếu {x} có 1 phút rảnh, em nhờ mình chấm 5⭐ cho SPA Đồ Hiệu Tử Tế ạ. Có thể kèm ảnh đôi đồ thì càng tuyệt luôn 📸", "Đồ đẹp rồi thì {x} khoe giúp em 1 đánh giá 5⭐ nhé 😄 Bấm link bên dưới là vào thẳng trang chấm sao ạ", "Em cảm ơn {x} nhiều ạ. Mình hài lòng thì cho tiệm em 5⭐, chưa ưng chỗ nào thì nhắn em để em xử lý ngay nhé 🙏", "{x} giúp em lan tỏa SPA Đồ Hiệu Tử Tế bằng 1 đánh giá 5⭐ nhé. Mỗi lượt đánh giá giúp tiệm lên top tìm kiếm ở Nghệ An ạ 🌟", "Đôi đồ đã được chăm kỹ trước khi giao lại {x} ạ. Mình thấy ổn thì chấm 5⭐ cho thợ bên em một lời khen nhé ✨", "{x} ơi, em biết mình bận nên chỉ xin 30 giây thôi ạ: bấm link, chọn 5⭐, gửi. Em cảm ơn mình rất nhiều 🙏", "Lời nhận xét của {x} giúp em cải thiện dịch vụ mỗi ngày ạ. Mình đánh giá 5⭐ giúp tiệm em nếu thấy hài lòng nhé ❤️", "Cảm ơn {x} đã chọn SPA Đồ Hiệu Tử Tế. Em rất mong nhận được 5⭐ của mình trên Google Maps hoặc Facebook ạ 🌟", "{x} dùng thấy ưng thì nhớ chấm giúp em 5⭐ nhé. Lần sau có giày, túi, áo da cần làm cứ gửi em, em luôn ưu tiên khách quen ạ 😊"];
+const DG_LINK={vinh:'https://search.google.com/local/writereview?placeid=ChIJSTSPDgDPOTERGy2CoItEt_I', cualo:'https://g.page/r/CZIEtHw9w4i4EBM/review', fb:'https://www.facebook.com/profile.php?id=61554365489511&sk=reviews'};
+// 20 mẫu xin đánh giá, xoay vòng theo thứ tự (đồng bộ giữa các máy qua db.dgIx)
+function msgDanhGia(p,tang){
+  const n=DG_MAU.length, i=((Number(db.dgIx)||0)%n+n)%n; if(tang){ db.dgIx=i+1; }
+  const co=p.co==='cualo'?'cualo':'vinh';
+  return DG_MAU[i].replace(/\{x\}/g,xungKH(p))+'\n⭐ Google Maps: '+DG_LINK[co]+'\n👍 Facebook: '+DG_LINK.fb;
+}
 function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
   toast('Đang ghép ảnh thành phẩm...');
-  setShare(sauBlob(p),msgLay(p),'xong-'+p.ma+'.png');
-  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([msgLay(p)],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
+  const tin=msgLay(p)+'\n\n'+msgDanhGia(p,true); save();
+  setShare(sauBlob(p),tin,'xong-'+p.ma+'.png');
+  let ok; try{ ok=navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p), 'text/plain': new Blob([tin],{type:'text/plain'})})]); }catch(e){ ok=Promise.reject(e); }
   ok=ok.catch(()=>navigator.clipboard.write([new ClipboardItem({'image/png': sauBlob(p)})]));
   ok.then(()=>diKenh(p,so,()=>zaloBar(so, p.ten, 'Đã ghép '+(p.anhSau||[]).length+' ảnh thành phẩm + bill tính tiền kèm tin báo xong. Trong Zalo: ấn giữ ô chat → Dán → Gửi')))
     .catch(()=>toast('Không chép được ảnh, thử lại'));
