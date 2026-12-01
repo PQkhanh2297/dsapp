@@ -3723,20 +3723,20 @@ window.EP='';
 function diKenh(p,so,fallback){
   let k=kenhKH(p); const ep=window.EP; window.EP='';
   if(ep==='zl') k='zl'; else if(ep==='mess') k=(k==='qk'||k==='qkl')?k:'mess';
-  if(k==='zl'){ toast('Đã chép ảnh + tin. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(so||''); return; }
+  if(k==='zl'){ moMess('zl', 'https://zalo.me/'+(so||'')); return; }
   if(k==='qk'||k==='qkl'||k==='mess'){ moMess(k); return; }
   fallback();
 }
 // qk/qkl: chép ảnh rồi chép tin (bàn phím giữ cả 2 trong lịch sử clipboard), mở thẳng Messenger, không lưu ảnh vào máy
-async function moMess(k){
+async function moMess(k,url){
   const S=window.SHARE; let blob=null; try{ blob=S&&await S.p; }catch(e){}
   const P=window.MESSP, u=P&&fbUser(P.fb); window.MESSP=null;
   try{ if(S&&S.txt) await navigator.clipboard.writeText(S.txt); }catch(e){ try{ fallbackCopy(S.txt); }catch(x){} }
   // Messenger (nhất là bản nhân bản II·Messenger) báo "Lỗi" khi nhận ảnh qua bảng chia sẻ của web,
   // nên lưu ảnh vào máy rồi mở thẳng Messenger: máy hiện luôn bảng chọn Messenger / II·Messenger
   if(blob){ try{ const f=await anhJpg(blob,S.name); const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
-  toast('Đã lưu ảnh + chép tin. Trong chat: bấm 🖼 chọn ảnh mới nhất, ấn giữ ô chat → Dán');
-  setTimeout(()=>{ location.href='https://m.me/'+(u||''); }, blob?900:0);
+  toast('Đã lưu ảnh + chép tin. Trong chat: bấm 🖼 chọn ảnh mới nhất (bật HD), rồi ấn giữ ô chat → Dán');
+  setTimeout(()=>{ location.href=url||('https://m.me/'+(u||'')); }, blob?900:0);
 }
 function moZalo(so){ location.href='https://zalo.me/'+so; }
 function openExt(u){
@@ -4523,41 +4523,38 @@ async function ghepSau(p){
   const src=p.anhSau||[], q=src.map((u,k)=>({u,k})), datas=[];
   await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); try{ datas[k]=driveId(u)?await layAnhData(driveId(u)):u; }catch(e){} } }));
   const ims=[]; for(const d of datas.filter(Boolean)){ try{ ims.push(await loadImg(d)); }catch(e){} }
-  window.HD_SC=2; let bim=null; try{ bim=await createImageBitmap(await hdBlob(p)); }catch(e){} window.HD_SC=1;
+  window.HD_SC=2; window.HD_GON=1; let bim=null; try{ bim=await createImageBitmap(await hdBlob(p)); }catch(e){} window.HD_SC=1; window.HD_GON=0;
   const FF='Roboto, "Segoe UI", Arial, sans-serif';
-  const W=2400, M=56, gap=36, n=ims.length, cols=n<=1?1:n<=8?2:3, IW=W-2*M, tw=Math.floor((IW-gap*(cols-1))/cols);
-  const asp=n?Math.min(1.4,Math.max(0.75,ims[0].height/ims[0].width)):1, th=Math.round(tw*asp), rows=Math.ceil(n/cols);
-  const full=msgLay(p), cut=full.lastIndexOf('Em cảm ơn'), body=cut>0?full.slice(0,cut).trim():full, cam=cut>0?full.slice(cut).trim():'';
-  const m=document.createElement('canvas').getContext('2d'), FS=88, LH=Math.round(FS*1.42), CP=80, CW=IW-2*CP;
-  const wrap=(t,f)=>{ m.font=f; const out=[]; let cur=''; t.split(' ').forEach(w=>{ const x=cur?cur+' '+w:w; if(m.measureText(x).width>CW&&cur){ out.push(cur); cur=w; } else cur=x; }); if(cur) out.push(cur); return out; };
-  const fB='bold '+FS+'px '+FF, fC='bold italic '+Math.round(FS*0.92)+'px '+FF;
-  const L1=wrap(body,fB), L2=cam?wrap(cam,fC):[];
-  const HB=170, CH=CP*2+L1.length*LH+(L2.length?28+L2.length*LH:0), ST=140, gH=rows*th+Math.max(0,rows-1)*gap;
-  const BW=1300, bh=bim?Math.round(BW*bim.height/bim.width):0, FT=150;
-  const H=HB+M+CH+(n?ST+gH:0)+(bim?ST+bh+40:0)+M+FT;
-  const K=0.86; const c=document.createElement('canvas'); c.width=Math.round(W*K); c.height=Math.round(H*K); const g=c.getContext('2d'); g.scale(K,K);
+  // Bố cục ngang: ảnh bên trái, hóa đơn gọn bên phải, để ảnh gần vuông, Zalo/Mess không bóp nhỏ làm vỡ ảnh
+  const W=2400, M=48, gap=24, n=ims.length;
+  const BW=bim?(n?820:1000):0, PW=W-2*M-(bim&&n?BW+gap*2:0);
+  const cols=n<=1?1:n<=4?2:n<=9?3:4, rows=Math.ceil(n/cols), tw=Math.floor((PW-gap*(cols-1))/cols);
+  const asp=n?Math.min(1.35,Math.max(0.75,ims[0].height/ims[0].width)):1, th=Math.round(tw*asp), gH=n?rows*th+(rows-1)*gap:0;
+  const bh=bim?Math.round(BW*bim.height/bim.width):0;
+  const x=xungKH(p), con=(p.items||[]).filter(i=>!i.xong).length, noi=p.co==='cualo'?'Cửa Lò (cạnh THPT Cửa Lò 2)':'Vinh (190 Hà Huy Tập)';
+  const tb=con?`${x}: đã xong ${(p.items||[]).length-con}/${(p.items||[]).length} món, mời mình qua cơ sở ${noi} lấy trước ạ`:`${x}: đồ đã làm xong, mời mình qua cơ sở ${noi} lấy đồ ạ`;
+  const HB=150, MB=130, FT=170, bodyH=Math.max(gH,bh);
+  const H=HB+M+MB+M+bodyH+M+FT;
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
   g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.textBaseline='middle';
-  const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
-  const bong=(on)=>{ g.shadowColor=on?'rgba(0,0,0,.22)':'transparent'; g.shadowBlur=on?30:0; g.shadowOffsetY=on?10:0; };
-  const tieuDe=(t,y)=>{ g.fillStyle='#14532d'; g.font='bold 66px '+FF; g.fillText(t,M,y+ST/2+8); g.fillStyle='#16a34a'; rr(M,y+ST-16,160,10,5); g.fill(); };
-  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#ecfdf5'); bg.addColorStop(1,'#f0fdf4'); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const rr=(X,Y,w,h,r)=>{ g.beginPath(); g.moveTo(X+r,Y); g.arcTo(X+w,Y,X+w,Y+h,r); g.arcTo(X+w,Y+h,X,Y+h,r); g.arcTo(X,Y+h,X,Y,r); g.arcTo(X,Y,X+w,Y,r); g.closePath(); };
+  const fit=(t,f,mw)=>{ g.font=f; let s=t; while(g.measureText(s).width>mw&&s.length>8) s=s.slice(0,-2); return s===t?t:s+'…'; };
+  g.fillStyle='#ecfdf5'; g.fillRect(0,0,W,H);
   g.fillStyle='#14532d'; g.fillRect(0,0,W,HB);
-  g.fillStyle='#fff'; g.font='bold 74px '+FF; g.fillText('✨ ĐÃ LÀM XONG',M,HB/2);
-  g.fillStyle='#fbbf24'; g.font='bold 62px '+FF; g.textAlign='right'; g.fillText('Phiếu '+p.ma,W-M,HB/2); g.textAlign='left';
+  g.fillStyle='#fff'; g.font='bold 70px '+FF; g.fillText('✨ ĐÃ LÀM XONG',M,HB/2);
+  g.fillStyle='#fbbf24'; g.font='bold 60px '+FF; g.textAlign='right'; g.fillText('Phiếu '+p.ma+(n?' · '+n+' ảnh':''),W-M,HB/2); g.textAlign='left';
   let y=HB+M;
-  const gr=g.createLinearGradient(M,y,M+IW,y+CH); gr.addColorStop(0,'#16a34a'); gr.addColorStop(1,'#0f766e');
-  bong(true); g.fillStyle=gr; rr(M,y,IW,CH,44); g.fill(); bong(false);
-  g.fillStyle='#fff'; g.font=fB; L1.forEach((l,k)=>g.fillText(l,M+CP,y+CP+LH/2+k*LH));
-  if(L2.length){ const y2=y+CP+L1.length*LH+28; g.fillStyle='#fde047'; g.font=fC; L2.forEach((l,k)=>g.fillText(l,M+CP,y2+LH/2+k*LH)); }
-  y+=CH;
-  if(n){ tieuDe('📸 Ảnh Đồ sau khi làm xong ('+n+')',y); y+=ST;
-    ims.forEach((im,k)=>{ const x=M+(k%cols)*(tw+gap), yy=y+Math.floor(k/cols)*(th+gap);
-      bong(true); g.fillStyle='#fff'; rr(x,yy,tw,th,44); g.fill(); bong(false);
-      g.save(); rr(x+10,yy+10,tw-20,th-20,36); g.clip(); drawCover(g,im,x+10,yy+10,tw-20,th-20); g.restore(); });
-    y+=gH; }
-  if(bim){ tieuDe('🧾 Hóa đơn',y); y+=ST; const bx=(W-BW)/2; bong(true); g.fillStyle='#fff'; rr(bx-10,y-10,BW+20,bh+20,28); g.fill(); bong(false); g.drawImage(bim,bx,y,BW,bh); y+=bh+40; }
-  y+=M; g.fillStyle='#14532d'; g.fillRect(0,y,W,H-y);
-  g.fillStyle='#fff'; g.font='bold 56px '+FF; g.textAlign='center'; g.fillText('SPA ĐỒ HIỆU TỬ TẾ · Hotline 0365197000',W/2,y+FT/2); g.textAlign='left';
+  const gr=g.createLinearGradient(M,y,W-M,y+MB); gr.addColorStop(0,'#16a34a'); gr.addColorStop(1,'#0f766e');
+  g.fillStyle=gr; rr(M,y,W-2*M,MB,32); g.fill();
+  g.fillStyle='#fff'; const fM='bold 56px '+FF; g.fillText(fit(tb,fM,W-2*M-80),M+40,y+MB/2);
+  y+=MB+M;
+  ims.forEach((im,k)=>{ const X=M+(k%cols)*(tw+gap), Y=y+Math.floor(k/cols)*(th+gap);
+    g.fillStyle='#fff'; rr(X,Y,tw,th,26); g.fill();
+    g.save(); rr(X+6,Y+6,tw-12,th-12,22); g.clip(); drawCover(g,im,X+6,Y+6,tw-12,th-12); g.restore(); });
+  if(bim){ const bx=n?W-M-BW:(W-BW)/2; g.fillStyle='#0f172a'; rr(bx-8,y-8,BW+16,bh+16,24); g.fill(); g.drawImage(bim,bx,y,BW,bh); }
+  y+=bodyH+M; g.fillStyle='#14532d'; g.fillRect(0,y,W,H-y);
+  g.textAlign='center'; g.fillStyle='#fde047'; g.font='bold 54px '+FF; g.fillText('⭐⭐⭐⭐⭐ Hài lòng, mình đánh giá 5 sao giúp tiệm qua link trong tin nhắn nhé!',W/2,y+58,W-2*M);
+  g.fillStyle='#fff'; g.font='bold 46px '+FF; g.fillText('SPA ĐỒ HIỆU TỬ TẾ · Hotline 0365197000 · 7:30–17:00 hằng ngày',W/2,y+125,W-2*M); g.textAlign='left';
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
 const DG_MAU=["{x} hài lòng với đôi đồ vừa làm thì cho em xin 1 đánh giá 5⭐ nhé, mất chưa tới 1 phút mà giúp tiệm em rất nhiều ạ 🙏", "Nếu {x} thấy đồ làm đẹp, mình bấm link dưới đánh giá 5⭐ giúp em với ạ. Mỗi đánh giá là động lực lớn cho thợ bên em ❤️", "Em nhờ {x} 1 việc nhỏ: bấm link đánh giá 5⭐ cho SPA Đồ Hiệu Tử Tế. Cảm nhận thật của mình giúp nhiều khách khác yên tâm gửi đồ ạ 🙏", "Đồ của {x} được thợ làm kỹ từng chi tiết ạ. Mình ưng ý thì để lại giúp em 5⭐ và vài chữ cảm nhận nhé ✨", "{x} ơi, tiệm em nhỏ nên rất cần đánh giá của khách thật. Mình dành 30 giây chấm 5⭐ giúp em nhé, em cảm ơn nhiều ạ 🌟", "Một đánh giá 5⭐ của {x} giúp tiệm em được nhiều người biết hơn ạ. Link ở ngay dưới, bấm vào là chấm được luôn 👇", "Cảm ơn {x} đã tin gửi đồ cho bên em. Nếu hài lòng, mình chấm giúp em 5⭐ trên Google và Facebook nhé 🙏", "{x} thấy đôi đồ có mới lại không ạ? Nếu ưng, mình cho em xin 5⭐ kèm 1 dòng nhận xét nhé, em đọc hết từng cái ạ 😊", "Em xin phép nhờ {x} đánh giá 5⭐ cho tiệm nếu mình hài lòng ạ. Bấm link, chọn 5 sao, viết vài chữ là xong 👇", "Thợ bên em rất vui khi nhận được lời khen của khách. {x} để lại 5⭐ giúp em để cả xưởng có thêm động lực nhé ❤️", "{x} ơi, mình giúp em 1 đánh giá 5⭐ nhé. Khách mới thường xem đánh giá trước khi gửi đồ đắt tiền, nên lời của mình rất quý ạ 🙏", "Nếu {x} có 1 phút rảnh, em nhờ mình chấm 5⭐ cho SPA Đồ Hiệu Tử Tế ạ. Có thể kèm ảnh đôi đồ thì càng tuyệt luôn 📸", "Đồ đẹp rồi thì {x} khoe giúp em 1 đánh giá 5⭐ nhé 😄 Bấm link bên dưới là vào thẳng trang chấm sao ạ", "Em cảm ơn {x} nhiều ạ. Mình hài lòng thì cho tiệm em 5⭐, chưa ưng chỗ nào thì nhắn em để em xử lý ngay nhé 🙏", "{x} giúp em lan tỏa SPA Đồ Hiệu Tử Tế bằng 1 đánh giá 5⭐ nhé. Mỗi lượt đánh giá giúp tiệm lên top tìm kiếm ở Nghệ An ạ 🌟", "Đôi đồ đã được chăm kỹ trước khi giao lại {x} ạ. Mình thấy ổn thì chấm 5⭐ cho thợ bên em một lời khen nhé ✨", "{x} ơi, em biết mình bận nên chỉ xin 30 giây thôi ạ: bấm link, chọn 5⭐, gửi. Em cảm ơn mình rất nhiều 🙏", "Lời nhận xét của {x} giúp em cải thiện dịch vụ mỗi ngày ạ. Mình đánh giá 5⭐ giúp tiệm em nếu thấy hài lòng nhé ❤️", "Cảm ơn {x} đã chọn SPA Đồ Hiệu Tử Tế. Em rất mong nhận được 5⭐ của mình trên Google Maps hoặc Facebook ạ 🌟", "{x} dùng thấy ưng thì nhớ chấm giúp em 5⭐ nhé. Lần sau có giày, túi, áo da cần làm cứ gửi em, em luôn ưu tiên khách quen ạ 😊"];
@@ -4754,19 +4751,23 @@ function drawHD(p, logo, qr){
   const bgG=g.createLinearGradient(0,0,0,H); bgG.addColorStop(0,'#0f172a'); bgG.addColorStop(1,'#1e1b4b');
   g.fillStyle=bgG; g.fillRect(0,0,W,H);
   // đầu hóa đơn
-  let y=24; const hdH = logo ? 236 : 140;
+  const GON=!!window.HD_GON;
+  let y=24; const hdH = GON ? 84 : logo ? 236 : 140;
   const hdG=g.createLinearGradient(pad,y,W-pad,y+hdH); hdG.addColorStop(0,'#16a34a'); hdG.addColorStop(1,'#0f766e');
   g.fillStyle=hdG; rr(pad,y,W-2*pad,hdH,26); g.fill();
   let hy=y+18;
+  if(GON){ if(logo){ const lh=48, lw=lh*logo.width/logo.height; g.fillStyle='#fff'; rr(pad+16,y+12,lw+14,lh+12,12); g.fill(); g.drawImage(logo,pad+23,y+18,lw,lh); }
+    T('HÓA ĐƠN · SPA ĐỒ HIỆU TỬ TẾ',W/2+30,y+30,'bold 22px Arial','#fff','center'); T('Hotline 0365197000',W/2+30,y+58,'bold 17px Arial','#fde047','center'); }
+  else {
   if(logo){ const lh=64, lw=lh*logo.width/logo.height; g.fillStyle='#fff'; rr((W-lw-20)/2,hy,lw+20,lh+12,14); g.fill(); g.drawImage(logo,(W-lw)/2,hy+6,lw,lh); hy+=lh+12+14; }
   T('SPA ĐỒ HIỆU TỬ TẾ',W/2,hy+10,'bold 26px Arial','#fff','center'); hy+=34;
   T('CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An',W/2,hy,'16px Arial','#d1fae5','center'); hy+=22;
-  T('CS2: 58 Nguyễn Huệ, P. Cửa Lò, Nghệ An',W/2,hy,'16px Arial','#d1fae5','center'); hy+=24;
-  T('Hotline: 0365197000',W/2,hy,'bold 17px Arial','#fde047','center');
+  T('CS2: Cạnh THPT Cửa Lò 2, Nguyễn Huệ, Cửa Lò',W/2,hy,'16px Arial','#d1fae5','center'); hy+=24;
+  T('Hotline: 0365197000',W/2,hy,'bold 17px Arial','#fde047','center'); }
   y+=hdH+18;
-  T('HÓA ĐƠN',W/2,y+14,'bold 30px Arial','#fbbf24','center'); y+=38;
+  if(!GON){ T('HÓA ĐƠN',W/2,y+14,'bold 30px Arial','#fbbf24','center'); y+=38; }
   // thông tin khách
-  const colB=pad+300, tenHD=(p.ten||'').replace(/^[AC]\s+/,'');
+  const colB=pad+300, tenHD=(p.ten||'').trim().replace(/^(zl|qkl|qk)\s+/i,'').replace(/^[AC]\s+/,'');
   const kv=(lb,val,x,yy,mw)=>{ g.font='17px Arial'; g.textAlign='left'; g.fillStyle='#94a3b8'; g.fillText(lb,x,yy); const w=g.measureText(lb+' ').width; g.font='bold 18px Arial'; g.fillStyle='#fff'; g.fillText(val,x+w,yy,mw); };
   g.fillStyle='#111827'; rr(pad,y,W-2*pad,96,18); g.fill();
   kv('Khách:', tenHD?'A/C '+tenHD:'-', pad+18, y+24, colB-pad-28);
@@ -4815,8 +4816,8 @@ function drawHD(p, logo, qr){
   // QR thanh toán
   if(qr && db.nganhang && tongPhieu(p)>0){
     T(daTra(p)?'MÃ QR':'QUÉT MÃ QR ĐỂ THANH TOÁN', W/2, y+10, 'bold 17px Arial', '#f472b6', 'center'); y+=26;
-    g.fillStyle='#fff'; rr((W-250)/2,y,250,250,18); g.fill();
-    g.drawImage(qr,(W-220)/2,y+15,220,220); y+=262;
+    const QS=GON?190:250, QI=QS-30; g.fillStyle='#fff'; rr((W-QS)/2,y,QS,QS,18); g.fill();
+    g.drawImage(qr,(W-QI)/2,y+15,QI,QI); y+=QS+12;
     const nh=db.nganhang;
     T(nh.ten+' · STK '+nh.stk+' · '+(nh.chu||'-'), W/2, y+10, '16px Arial', '#e2e8f0', 'center'); y+=22;
     T('Số tiền: '+fmt(tong)+'đ · Nội dung CK: '+p.ma, W/2, y+10, '16px Arial', '#fbbf24', 'center'); y+=30;
@@ -4824,7 +4825,7 @@ function drawHD(p, logo, qr){
   // chân hóa đơn
   g.fillStyle='#334155'; g.fillRect(pad,y,W-2*pad,2); y+=16;
   T('Cảm ơn quý khách!', W/2, y+10, 'bold 19px Arial', '#fbbf24', 'center'); y+=28;
-  T('Khách đến lấy hàng vui lòng mang theo hóa đơn.', W/2, y+8, '15px Arial', '#94a3b8', 'center'); y+=20;
+  if(!GON) T('Khách đến lấy hàng vui lòng mang theo hóa đơn.', W/2, y+8, '15px Arial', '#94a3b8', 'center'); if(!GON) y+=20;
   T('Cửa hàng không chịu trách nhiệm nếu để hàng quá 30 ngày kể từ ngày thông báo đã xong hàng.', W/2, y+8, '15px Arial', '#94a3b8', 'center', W-2*pad); y+=24;
   const out=document.createElement('canvas'); out.width=W*SC; out.height=(y+24)*SC; out.getContext('2d').drawImage(c,0,0); return out;
 }
