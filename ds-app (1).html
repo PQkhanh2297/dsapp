@@ -3423,7 +3423,7 @@ const FST=[
   ['sap','🔥 Sắp đến hạn',p=>sapHan(p)],
   ['cho','✔ Chờ trả khách',p=>choLay(p)],
   ['no','💰 Còn nợ',p=>!daTra(p)],
-  ['datt','✅ Đã thanh toán',p=>daTra(p)],
+  ['datt','✅ Đã thanh toán (TM + CK)',p=>daTra(p)],
   ['chua','📥 Chưa trả khách',p=>!p.ngayLay],
   ['lay','📦 Đã trả khách',p=>!!p.ngayLay],
 ];
@@ -3847,7 +3847,6 @@ const KH_TABS=[
   ['nhan','📥 Đã nhận',k=>k.phieu.some(p=>!daTraKH(p)&&!batDau(p)&&!xongHet(p))],
   ['lam','🔧 Đang làm',k=>k.phieu.some(p=>!daTraKH(p)&&batDau(p)&&!xongHet(p))],
   ['xong','✔ Đã xong, chờ trả',k=>k.phieu.some(p=>!daTraKH(p)&&xongHet(p))],
-  ['ck','🏦 Đã chuyển khoản',k=>k.phieu.some(p=>payments(p).some(x=>x.hinh==='ck'))],
   ['tra','📦 Đã trả khách',k=>k.phieu.some(p=>daTraKH(p))],
   ['no','💰 Còn nợ',k=>k.phieu.some(p=>!daTra(p))],
   ['datt','✅ Đã thanh toán',k=>k.phieu.length&&k.phieu.every(p=>daTra(p))],
