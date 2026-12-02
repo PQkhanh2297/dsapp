@@ -3419,7 +3419,7 @@ const FST=[
   ['all','Tất cả',p=>true],
   ['nhan','📥 Đã nhận',p=>dangLam(p)&&!batDau(p)],
   ['lam','🔧 Đang làm',p=>dangLam(p)&&batDau(p)],
-  ['tre','⏰ Trễ hẹn',p=>ngayTre(p)>0],
+  ['tre','⏰ Trễ hẹn',p=>!daTraKH(p)&&ngayTre(p)>0],
   ['sap','🔥 Sắp đến hạn',p=>sapHan(p)],
   ['cho','✔ Chờ trả khách',p=>choLay(p)],
   ['no','💰 Còn nợ',p=>!daTra(p)],
@@ -3473,6 +3473,7 @@ function viewPhieu(){
   return `
   <div class="cogrid2">${coCard('vinh')}${coCard('cualo')}</div>
   <div class="cosw">${[['all','Cả 2 cơ sở'],['vinh','📍 Vinh'],['cualo','📍 Cửa Lò']].map(([k,l])=>`<button type="button" class="${filt.co===k?'on':''} co-${k}" onclick="filt.co='${k}';render()">${l}</button>`).join('')}</div>
+  <button type="button" onclick="timTheoAnh()" style="width:100%;margin:0 0 8px;padding:12px;font-weight:800;border-radius:12px;background:#0e7490;color:#fff;border:none">📷 Tìm khách theo ảnh giày</button>
   <div class="srch" style="margin-bottom:8px"><span>🔍</span><input placeholder="Tìm mã, tên, SĐT" value="${esc(filt.q)}" oninput="filt.q=this.value;clearTimeout(window._pq);window._pq=setTimeout(()=>{render();const i=document.querySelector('#app .srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)">${filt.q?`<button type="button" onclick="filt.q='';render()">✕</button>`:''}</div>
   ${flowHTML(base)}
   <div class="lhead">${(FST.find(x=>x[0]===filt.st)||FST[0])[1]} · ${coName} · <b>${list.length} phiếu</b></div>
@@ -3495,9 +3496,10 @@ function xongHet(p){ return p.buoc===2 || ((p.items||[]).length && p.items.every
 function ngayTre(p){ if(xongHet(p)) return 0; const n=Math.round((new Date(today()+'T12:00:00')-new Date(henCua(p)+'T12:00:00'))/86400000); return n>0?n:0; }
 function denHen(p){ return !xongHet(p) && henCua(p)===today(); }
 function conNgay(p){ return Math.round((new Date(henCua(p)+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000); }
-function sapHan(p){ if(p.ngayLay||xongHet(p)) return false; const n=conNgay(p); return n>=0&&n<=2; }
+function daTraKH(p){ return !!(p.ngayLay||p.lay||p.traLuc); }
+function sapHan(p){ if(daTraKH(p)||xongHet(p)) return false; const n=conNgay(p); return n>=0&&n<=2; }
 function dsSap(){ return db.phieu.filter(sapHan).sort((a,b)=>conNgay(a)-conNgay(b)); }
-function dsTre(){ return db.phieu.filter(p=>ngayTre(p)).sort((a,b)=>ngayTre(b)-ngayTre(a)); }
+function dsTre(){ return db.phieu.filter(p=>!daTraKH(p)&&ngayTre(p)).sort((a,b)=>ngayTre(b)-ngayTre(a)); }
 function setNgay(id,k,v){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
   if(k==='nhan'){ if(!v) return; const o=new Date(p.ngayNhan), d=new Date(v+'T12:00:00'); d.setHours(o.getHours(),o.getMinutes(),0,0); p.ngayNhan=d.getTime(); }
@@ -4087,6 +4089,66 @@ function guiNhomZalo(id){
   chepAnhNhom(p);
 }
 let ANHK=null;
+// ===== Tìm khách theo ảnh giày: so màu sắc/hình dáng với ảnh trước + sau của các phiếu chưa trả =====
+const SIG_KEY='dhtt_sig1'; let SIGS=null;
+function sigLoad(){ if(!SIGS){ try{ SIGS=JSON.parse(LS.getItem(SIG_KEY)||'{}'); }catch(e){ SIGS={}; } } return SIGS; }
+function sigSave(){ try{ LS.setItem(SIG_KEY,JSON.stringify(SIGS)); }catch(e){} }
+function anhLoad(src){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; }); }
+function sigOf(im){
+  // cắt giữa 70% (đôi giày thường ở giữa ảnh), thu về 32x32, lấy biểu đồ màu + bố cục sáng tối
+  const N=32, c=document.createElement('canvas'); c.width=N; c.height=N; const g=c.getContext('2d');
+  const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, cw=w*0.7, ch=h*0.7;
+  g.drawImage(im,(w-cw)/2,(h-ch)/2,cw,ch,0,0,N,N);
+  const d=g.getImageData(0,0,N,N).data, H=new Array(40).fill(0), L=new Array(16).fill(0);
+  for(let i=0,k=0;i<d.length;i+=4,k++){
+    const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255, mx=Math.max(r,gg,b), mn=Math.min(r,gg,b), v=mx, sat=mx?(mx-mn)/mx:0;
+    let bin;
+    if(sat<0.18) bin=32+Math.min(7,Math.floor(v*8));
+    else { let hu; const dd=mx-mn; if(mx===r) hu=((gg-b)/dd)%6; else if(mx===gg) hu=(b-r)/dd+2; else hu=(r-gg)/dd+4; hu=(hu*60+360)%360;
+      bin=Math.floor(hu/22.5)*2+(sat>0.5?1:0); }
+    const x=k%N, y=Math.floor(k/N), wt=1-0.6*Math.hypot(x-N/2,y-N/2)/(N*0.71); H[bin]+=wt;
+    L[Math.floor(y/8)*4+Math.floor(x/8)]+=v;
+  }
+  const sH=H.reduce((a,b)=>a+b,0)||1, mL=L.reduce((a,b)=>a+b,0)/16||1;
+  return {h:H.map(x=>Math.round(x/sH*1000)/1000), l:L.map(x=>Math.round(x/mL*100)/100)};
+}
+function sigSim(a,b){
+  let hi=0; for(let i=0;i<a.h.length;i++) hi+=Math.min(a.h[i],b.h[i]);
+  let ld=0; for(let i=0;i<16;i++) ld+=Math.abs(a.l[i]-b.l[i]); const ls=Math.max(0,1-ld/16);
+  return hi*0.8+ls*0.2;
+}
+async function sigUrl(u){
+  const S=sigLoad(); if(S[u]) return S[u];
+  const id=driveId(u); let src=u; if(id){ try{ src=await layAnhData(id); }catch(e){ return null; } }
+  const im=await anhLoad(src); if(!im) return null; const sg=sigOf(im); S[u]=sg; return sg;
+}
+function timTheoAnh(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=async()=>{
+    const f=inp.files&&inp.files[0]; if(!f) return;
+    const im=await anhLoad(URL.createObjectURL(f)); if(!im){ toast('Không đọc được ảnh'); return; }
+    const me=sigOf(im);
+    const ds=db.phieu.filter(p=>!daTraKH(p)&&((p.anhSau||[]).length||(p.anhs||[]).length||p.anh));
+    const jobs=[]; ds.forEach(p=>{ [...(p.anhSau||[]),...(p.anhs||(p.anh?[p.anh]:[]))].slice(0,6).forEach(u=>jobs.push({p,u})); });
+    const best={}; let done=0; const q=jobs.slice();
+    const tick=()=>{ const n=Object.keys(best).length; openSheet(`<h3 style="margin:0 0 8px">📷 Đang so ảnh giày…</h3><div style="opacity:.8">${done}/${jobs.length} ảnh · ${ds.length} phiếu chưa trả</div>`); };
+    tick();
+    await Promise.all([1,2,3,4,5,6].map(async()=>{ while(q.length){ const j=q.shift(); const sg=await sigUrl(j.u); done++; if(done%6===0) tick();
+      if(sg){ const sc=sigSim(me,sg); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; } } }));
+    sigSave();
+    const top=Object.values(best).sort((a,b)=>b.sc-a.sc).slice(0,6);
+    if(!top.length){ openSheet('<h3>Không tìm thấy phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
+    openSheet(`<h3 style="margin:0 0 4px">📷 Có thể là của khách:</h3><div style="opacity:.7;font-size:13px;margin-bottom:10px">Xếp theo độ giống, bấm để mở phiếu</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><img src="${URL.createObjectURL(f)}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee"><b>Ảnh anh vừa chọn</b></div>
+      ${top.map((x,i)=>`<div onclick="openPhieu(${x.p.id})" style="display:flex;gap:10px;align-items:center;padding:8px;margin-bottom:8px;border-radius:12px;background:${i?'#1b2230':'#0e3b46'};border:1px solid ${i?'#334':'#22d3ee'}">
+        <img src="${fixImg(x.u)}" style="width:72px;height:72px;object-fit:cover;border-radius:10px">
+        <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:17px">${x.p.ma} · ${esc(x.p.ten||'')}</div>
+        <div style="opacity:.8;font-size:13px">${esc((x.p.items||[]).map(t=>t.ten).join(', ')).slice(0,60)}</div>
+        <div style="font-size:13px;color:#fbbf24">${CO[x.p.co]||''} · giống ${Math.round(x.sc*100)}%</div></div></div>`).join('')}
+      <button type="button" onclick="closeSheet()" style="width:100%">Đóng</button>`);
+  };
+  inp.click();
+}
 async function layAnhData(id){
   const url=LS.getItem(SYNC_KEY), tok=LS.getItem(SYNC_TOKEN_KEY);
   if(IMG_CACHE[id]) return IMG_CACHE[id];
