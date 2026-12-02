@@ -4177,10 +4177,38 @@ let EMB_BG=false;
 async function embNgam(){
   if(EMB_BG||LS.getItem('dhtt_emb_on')==='0'||(navigator.connection&&navigator.connection.saveData)) return; EMB_BG=true;
   try{ const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>anhCuaPhieu(p).forEach(u=>q.push(u)));
-    for(const u of q){ if(document.hidden) break; if(EMB_MEM[u]||(EMB_MEM[u]=await IDB_EMB.get(u))) continue; EMB_MEM[u]=await embRec(u); await new Promise(r=>setTimeout(r,30)); } }catch(e){}
+    for(const u of q){ if(document.hidden) break; if(gemKey()) try{ await thumbUrl(u); }catch(e){} if(EMB_MEM[u]||(EMB_MEM[u]=await IDB_EMB.get(u))) continue; EMB_MEM[u]=await embRec(u); await new Promise(r=>setTimeout(r,30)); } }catch(e){}
   EMB_BG=false;
 }
 setTimeout(()=>{ if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
+// ===== Gemini (Google AI, miễn phí theo mã riêng của tiệm): nhìn như người, nhận đúng món đồ dù chụp góc khác, đã làm sạch =====
+function gemKey(){ return ((db.cfg||{}).gem||'').trim(); }
+function anhNho(im,M){ const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, k=Math.min(1,M/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.82); }
+async function thumbUrl(u){
+  const k='t:'+u, c=await IDB_EMB.get(k); if(c) return c;
+  const id=driveId(u); let src=u; if(id){ try{ src=await layAnhData(id); }catch(e){ return null; } }
+  const im=await anhLoad(src); if(!im) return null; const t=anhNho(im,448); await IDB_EMB.set(k,t); return t;
+}
+async function gemTim(im,ds,tok,qURL){
+  const set=(o)=>{ const R=window.TK_RES; if(window.TK_TOK!==tok) return; if(R&&R.tok===tok){ Object.assign(R,o); if($('#sheet').classList.contains('show')&&document.getElementById('tkRes')) tkVe(); } else window.TK_GEM_PEND=Object.assign({tok},o); };
+  try{
+    const list=ds.slice(0,70), jobs=[]; list.forEach(p=>{ const a=rawAnh(p), b=p.anhSau||[]; [a[0],a[1],b[0]].filter(Boolean).slice(0,2).forEach(u=>jobs.push({p,u})); });
+    const th={}; const q=jobs.slice(); await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const j=q.shift(); try{ th[j.u]=await thumbUrl(j.u); }catch(e){} } }));
+    const parts=[{text:'You are matching items at a designer shoe/bag repair shop. The FIRST image is the item to identify. It may be shot from a different angle, closer, on a different background, held in a hand, and it may now be cleaned or repaired. After it come photos of items customers dropped off, each preceded by its ticket code. Ignore backgrounds, hands, feet and text stickers. Compare brand, model, logos, colorway, materials, shape and small details. A ticket can hold several items; match if ANY item in its photos is the same product. Return a JSON array (max 4) sorted best first: [{"ma":"<ticket code>","pct":<0-100 confidence it is the same physical item>,"ly":"<very short reason in Vietnamese>"}]. Return [] if nothing matches.'},
+      {inline_data:{mime_type:'image/jpeg',data:anhNho(im,768).split(',')[1]}}];
+    list.forEach(p=>{ const us=jobs.filter(j=>j.p===p&&th[j.u]); if(!us.length) return; parts.push({text:'Ticket '+p.ma+':'}); us.forEach(j=>parts.push({inline_data:{mime_type:'image/jpeg',data:th[j.u].split(',')[1]}})); });
+    let out=null, err='';
+    for(const m of ['gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest']){
+      try{ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gemKey()},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
+        const j=await r.json(); if(!r.ok){ err=(j.error&&j.error.message)||('HTTP '+r.status); if(r.status===400||r.status===403) break; continue; }
+        const t=(((j.candidates||[])[0]||{}).content||{}).parts||[]; out=JSON.parse(t.map(x=>x.text||'').join('').replace(/^```json|```$/g,'').trim()); break; }catch(e){ err=e.message; }
+    }
+    if(!Array.isArray(out)){ set({gem:'loi',gemErr:err}); return; }
+    const res=out.map(x=>({p:list.find(p=>p.ma===String(x.ma||'').trim()),pct:Math.max(1,Math.min(99,Math.round(Number(x.pct)||0))),ly:String(x.ly||'')})).filter(x=>x.p);
+    const co=res[0]&&res[0].p.co; set({gem:'xong',gemRes:res,...(co?{co}:{})});
+  }catch(e){ set({gem:'loi',gemErr:e.message}); }
+}
+function luuGem(){ const v=($('#gemKey')||{}).value||''; db.cfg=db.cfg||{}; db.cfg.gem=v.trim(); save(); try{ sync(); }catch(e){} toast(v.trim()?'Đã lưu mã Gemini, tìm theo ảnh sẽ chính xác hơn':'Đã tắt Gemini'); render(); }
 function timTheoAnh(){
   CAMT=null; try{ if(CAMW&&!CAMW.closed) CAMW.close(); }catch(e){} embModel().catch(()=>{});
   openSheet(`<h3 style="margin:0 0 10px">📷 Tìm đồ của khách nào</h3>
@@ -4196,13 +4224,14 @@ async function timTheoFile(f){
   const show=(t)=>openSheet(`<h3 id="tkWait" style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div>`);
   show(EXT?'Đang so ảnh…':'Đang mở bộ nhận diện…');
   const tok=window.TK_TOK=(window.TK_TOK||0)+1;
+  if(gemKey()) gemTim(im,ds,tok,qURL);
   let Qs; try{ Qs=[await embFull(im,0.8,false,4)]; }
   catch(e){ openSheet('<h3>Không tải được bộ nhận diện</h3><div>Kiểm tra mạng rồi thử lại.</div><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const recs={}; await Promise.all(jobs.map(async j=>{ recs[j.u]=EMB_MEM[j.u]||(EMB_MEM[j.u]=await IDB_EMB.get(j.u)); }));
   const xep=(dangHoc)=>{ const best={};
     jobs.forEach(j=>{ const r=recs[j.u]; if(!r) return; const sc=Math.max(...Qs.map(Q=>cosv(Q.g,r.g))); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; });
     const all=Object.values(best).sort((a,b)=>b.sc-a.sc), R=window.TK_RES;
-    window.TK_RES={all, qURL, co:(R&&R.tok===tok&&R.co)||(all[0]||{p:{}}).p.co||'vinh', tok, hoc:dangHoc};
+    window.TK_RES={all, qURL, co:(R&&R.tok===tok&&R.co)||(all[0]||{p:{}}).p.co||'vinh', tok, hoc:dangHoc, gem:R&&R.tok===tok?R.gem:(gemKey()?'dang':''), gemRes:R&&R.tok===tok?R.gemRes:null};
     if(tok===window.TK_TOK && $('#sheet').classList.contains('show') && (document.getElementById('tkRes')||document.getElementById('tkWait'))) tkVe(); };
   const thieu=jobs.filter(j=>!recs[j.u]);
   if(jobs.length-thieu.length) xep(thieu.length); else show('Đang học ảnh các phiếu lần đầu…');
@@ -4214,17 +4243,19 @@ async function timTheoFile(f){
 // Kết quả: AI xếp phiếu giống nhất lên đầu, kèm lưới ảnh TẤT CẢ đồ chưa trả ở cơ sở đó để anh nhìn là chọn được ngay
 function tkVe(co){
   const R=window.TK_RES; if(!R) return; if(co) R.co=co;
-  const L=R.all.filter(x=>x.p.co===R.co).slice(0,4);
+  if(window.TK_GEM_PEND&&window.TK_GEM_PEND.tok===R.tok){ Object.assign(R,window.TK_GEM_PEND); window.TK_GEM_PEND=null; }
+  const G=(R.gemRes||[]).filter(x=>x.p.co===R.co).map(x=>Object.assign({},x,{gm:1,u:(rawAnh(x.p)[0]||'')}));
+  const L=[...G,...R.all.filter(x=>x.p.co===R.co&&!G.some(g=>g.p.id===x.p.id))].slice(0,4);
   const pc=x=>Math.max(1,Math.min(99,Math.round((x.sc-0.3)/0.5*100)));
   if(!R.all.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const card=(x,i)=>`<div onclick="openPhieu(${x.p.id})" style="border-radius:12px;overflow:hidden;background:${i?'#1b2230':'#0e3b46'};border:${i?'1px solid #334':'3px solid #22d3ee'}">
     <img src="${fixImg((x.p.anhs&&x.p.anhs[0])||x.u)}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
     <div style="padding:6px 8px"><div style="font-weight:900;font-size:${i?14:16}px">${i?'':'⭐ '}${x.p.ma} · ${esc(x.p.ten||'')}</div>
-    <div style="font-weight:900;color:#fbbf24;font-size:${i?14:16}px">Giống ${pc(x)}%</div>
+    <div style="font-weight:900;color:#fbbf24;font-size:${i?14:16}px">Giống ${x.gm?x.pct:pc(x)}%${x.gm?' <span style="color:#4ade80;font-size:12px">🤖 AI xác nhận</span>':''}</div>${x.gm&&x.ly?`<div style="font-size:12px;color:#a7f3d0">${esc(x.ly)}</div>`:''}
     <div style="opacity:.75;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.p.items||[]).map(t=>t.ten).join(', '))}</div></div></div>`;
   openSheet(`<h3 id="tkRes" style="margin:0 0 6px">📷 Đồ này của khách nào?</h3>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="${R.qURL}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee">
-    <div style="font-size:13px;opacity:.8">4 món giống nhất mỗi cơ sở, xếp theo % giảm dần. ⭐ là giống nhất. Bấm vào để mở phiếu.${R.hoc?`<br><b style="color:#22d3ee">⏳ Đang học thêm ${R.hoc} ảnh, kết quả tự cập nhật…</b>`:''}</div></div>
+    <div style="font-size:13px;opacity:.8">4 món giống nhất mỗi cơ sở, xếp theo % giảm dần. ⭐ là giống nhất. Bấm vào để mở phiếu.${R.hoc?`<br><b style="color:#22d3ee">⏳ Đang học thêm ${R.hoc} ảnh, kết quả tự cập nhật…</b>`:''}${R.gem==='dang'?'<br><b style="color:#4ade80">🤖 Gemini đang soi kỹ từng phiếu… (vài giây)</b>':R.gem==='loi'?`<br><b style="color:#f87171">Gemini lỗi: ${esc(R.gemErr||'')}</b>`:R.gem==='xong'&&!(R.gemRes||[]).length?'<br><b style="color:#fbbf24">🤖 Gemini không thấy phiếu nào trùng</b>':''}${!gemKey()?'<br><span style="color:#fbbf24">Muốn chính xác hơn: nhập mã Gemini miễn phí trong Cài đặt → 🤖 Nhận diện AI</span>':''}</div></div>
     <div style="display:flex;gap:6px;margin-bottom:8px">${['vinh','cualo'].map(c=>`<button type="button" onclick="tkVe('${c}')" style="flex:1;margin:0;padding:10px;font-weight:800;border-radius:10px;${R.co===c?'background:#2563eb;color:#fff':''}">${CO[c]}</button>`).join('')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${L.map(card).join('')||'<div style="opacity:.7">Không có đồ chưa trả ở cơ sở này</div>'}</div>
     <button type="button" onclick="closeSheet()" style="width:100%;margin-top:10px">Đóng</button>`);
@@ -4608,6 +4639,11 @@ function viewCD(){
     </tbody></table></div>
     <button class="primary" onclick="saveSync()">Lưu và đồng bộ ngay</button>
     <p class="mute">Máy Quyên, Dũng nhập đúng 2 ô này là thấy chung dữ liệu. Để trống để tắt.</p>`)}
+  ${cdSec('ai','🤖','Nhận diện AI (Gemini, miễn phí)', gemKey()?'<span style="color:#4ade80">● Đang bật</span>, tìm đồ theo ảnh chính xác cao':'<span style="color:#f87171">● Chưa có mã</span>, đang dùng nhận diện trên máy',`
+    <ol style="padding-left:18px;line-height:1.6"><li>Mở <b>aistudio.google.com/apikey</b> bằng tài khoản Google của tiệm.</li><li>Ấn <b>Create API key</b> → chép mã (bắt đầu bằng AIza…).</li><li>Dán vào ô dưới, ấn Lưu. Các máy Quyên, Dũng tự có theo.</li></ol>
+    <div class="tbw"><table class="dvt kb" style="width:100%"><tbody><tr><td class="mute" style="width:110px">Mã Gemini</td><td><input id="gemKey" class="cdin" value="${esc(gemKey())}" placeholder="AIza..."></td></tr></tbody></table></div>
+    <button class="primary" onclick="luuGem()">Lưu mã Gemini</button>
+    <p class="mute">Gói miễn phí, không cần thẻ. Không bật thanh toán thì không bao giờ mất tiền. Ảnh gửi qua Google để so, không lưu vào phiếu.</p>`)}
   ${cdSec('tb','🔔','Thông báo về điện thoại', tbOn()?'<span style="color:#4ade80">● Đang bật</span>, báo khi nhận đồ, thanh toán, làm xong':'<span style="color:#f87171">● Đang tắt</span>',`
     <p>Mỗi khi có người <b>nhận đồ, thu tiền, tích xong</b> trên app, điện thoại đã đăng ký nhận thông báo ngay. Thông báo chỉ có mã phiếu, số đôi, dịch vụ, số tiền, không có tên và SĐT khách.</p>
     <ol style="padding-left:18px;line-height:1.6">
