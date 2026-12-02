@@ -4194,17 +4194,18 @@ async function gemTim(im,ds,tok,qURL){
   try{
     const list=ds.slice(0,70), jobs=[]; list.forEach(p=>{ const a=rawAnh(p), b=p.anhSau||[]; [a[0],a[1],b[0]].filter(Boolean).slice(0,2).forEach(u=>jobs.push({p,u})); });
     const th={}; const q=jobs.slice(); await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const j=q.shift(); try{ th[j.u]=await thumbUrl(j.u); }catch(e){} } }));
-    const parts=[{text:'You are matching items at a designer shoe/bag repair shop. The FIRST image is the item to identify. It may be shot from a different angle, closer, on a different background, held in a hand, and it may now be cleaned or repaired. After it come photos of items customers dropped off, each preceded by its ticket code. Ignore backgrounds, hands, feet and text stickers. Compare brand, model, logos, colorway, materials, shape and small details. A ticket can hold several items; match if ANY item in its photos is the same product. Return a JSON array (max 4) sorted best first: [{"ma":"<ticket code>","pct":<0-100 confidence it is the same physical item>,"ly":"<very short reason in Vietnamese>"}]. Return [] if nothing matches.'},
+    const parts=[{text:'Shoe/bag repair shop. IMAGE A (first image) shows an item a worker is holding now (different angle/background, maybe held in a hand, maybe already cleaned or repaired). Then come photos of every item currently in the shop, each labelled with its ticket code (a ticket may hold several items, ignore text stickers). Which ticket contains the SAME product as image A (same brand, model, colorway)? Always return the 4 most likely tickets, best first, as JSON [{"ma":"code","pct":0-100,"ly":"lý do ngắn tiếng Việt"}].'},
       {inline_data:{mime_type:'image/jpeg',data:anhNho(im,768).split(',')[1]}}];
     list.forEach(p=>{ const us=jobs.filter(j=>j.p===p&&th[j.u]); if(!us.length) return; parts.push({text:'Ticket '+p.ma+':'}); us.forEach(j=>parts.push({inline_data:{mime_type:'image/jpeg',data:th[j.u].split(',')[1]}})); });
     let out=null, err='';
-    for(const m of ['gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest']){
-      try{ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gemKey()},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
-        const j=await r.json(); if(!r.ok){ err=(j.error&&j.error.message)||('HTTP '+r.status); if(r.status===400||r.status===403) break; continue; }
+    for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest','gemini-3.5-flash']){
+      const ac=new AbortController(), to=setTimeout(()=>ac.abort(),25000);
+      try{ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':gemKey()},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})}); clearTimeout(to);
+        const j=await r.json(); if(!r.ok){ err=(j.error&&j.error.message)||('HTTP '+r.status); if(r.status===400||r.status===401||r.status===403) break; continue; }
         const t=(((j.candidates||[])[0]||{}).content||{}).parts||[]; out=JSON.parse(t.map(x=>x.text||'').join('').replace(/^```json|```$/g,'').trim()); break; }catch(e){ err=e.message; }
     }
     if(!Array.isArray(out)){ set({gem:'loi',gemErr:err}); return; }
-    const res=out.map(x=>({p:list.find(p=>p.ma===String(x.ma||'').trim()),pct:Math.max(1,Math.min(99,Math.round(Number(x.pct)||0))),ly:String(x.ly||'')})).filter(x=>x.p);
+    const res=out.map(x=>({p:list.find(p=>p.ma===String(x.ma||'').replace(/^ticket\s*/i,'').trim()),pct:Math.max(1,Math.min(99,Math.round(Number(x.pct)||0))),ly:String(x.ly||'')})).filter(x=>x.p&&x.pct>=40);
     const co=res[0]&&res[0].p.co; set({gem:'xong',gemRes:res,...(co?{co}:{})});
   }catch(e){ set({gem:'loi',gemErr:e.message}); }
 }
@@ -4640,8 +4641,8 @@ function viewCD(){
     <button class="primary" onclick="saveSync()">Lưu và đồng bộ ngay</button>
     <p class="mute">Máy Quyên, Dũng nhập đúng 2 ô này là thấy chung dữ liệu. Để trống để tắt.</p>`)}
   ${cdSec('ai','🤖','Nhận diện AI (Gemini, miễn phí)', gemKey()?'<span style="color:#4ade80">● Đang bật</span>, tìm đồ theo ảnh chính xác cao':'<span style="color:#f87171">● Chưa có mã</span>, đang dùng nhận diện trên máy',`
-    <ol style="padding-left:18px;line-height:1.6"><li>Mở <b>aistudio.google.com/apikey</b> bằng tài khoản Google của tiệm.</li><li>Ấn <b>Create API key</b> → chép mã (bắt đầu bằng AIza…).</li><li>Dán vào ô dưới, ấn Lưu. Các máy Quyên, Dũng tự có theo.</li></ol>
-    <div class="tbw"><table class="dvt kb" style="width:100%"><tbody><tr><td class="mute" style="width:110px">Mã Gemini</td><td><input id="gemKey" class="cdin" value="${esc(gemKey())}" placeholder="AIza..."></td></tr></tbody></table></div>
+    <ol style="padding-left:18px;line-height:1.6"><li>Mở <b>aistudio.google.com/apikey</b> bằng tài khoản Google của tiệm.</li><li>Ấn <b>Create API key</b> → chép mã (bắt đầu bằng AQ. hoặc AIza).</li><li>Dán vào ô dưới, ấn Lưu. Các máy Quyên, Dũng tự có theo.</li></ol>
+    <div class="tbw"><table class="dvt kb" style="width:100%"><tbody><tr><td class="mute" style="width:110px">Mã Gemini</td><td><input id="gemKey" class="cdin" value="${esc(gemKey())}" placeholder="AQ.… hoặc AIza…"></td></tr></tbody></table></div>
     <button class="primary" onclick="luuGem()">Lưu mã Gemini</button>
     <p class="mute">Gói miễn phí, không cần thẻ. Không bật thanh toán thì không bao giờ mất tiền. Ảnh gửi qua Google để so, không lưu vào phiếu.</p>`)}
   ${cdSec('tb','🔔','Thông báo về điện thoại', tbOn()?'<span style="color:#4ade80">● Đang bật</span>, báo khi nhận đồ, thanh toán, làm xong':'<span style="color:#f87171">● Đang tắt</span>',`
