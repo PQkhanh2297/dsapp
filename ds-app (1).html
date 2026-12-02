@@ -4176,11 +4176,11 @@ try{ ['dhtt_emb1','dhtt_emb2','dhtt_sig1'].forEach(k=>LS.removeItem(k)); }catch(
 let EMB_BG=false;
 async function embNgam(){
   if(EMB_BG||LS.getItem('dhtt_emb_on')==='0'||(navigator.connection&&navigator.connection.saveData)) return; EMB_BG=true;
-  try{ const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>anhCuaPhieu(p).forEach(u=>q.push(u)));
-    for(const u of q){ if(document.hidden) break; if(gemKey()) try{ await thumbUrl(u); }catch(e){} if(EMB_MEM[u]||(EMB_MEM[u]=await IDB_EMB.get(u))) continue; EMB_MEM[u]=await embRec(u); await new Promise(r=>setTimeout(r,30)); } }catch(e){}
+  try{ const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>(gemKey()?[rawAnh(p)[0]||(p.anhSau||[])[0]].filter(Boolean):anhCuaPhieu(p)).forEach(u=>q.push(u)));
+    for(const u of q){ if(document.hidden) break; if(gemKey()){ try{ await thumbUrl(u); }catch(e){} continue; } if(EMB_MEM[u]||(EMB_MEM[u]=await IDB_EMB.get(u))) continue; EMB_MEM[u]=await embRec(u); await new Promise(r=>setTimeout(r,30)); } }catch(e){}
   EMB_BG=false;
 }
-setTimeout(()=>{ if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
+setTimeout(()=>{ if(gemKey()){ embNgam(); return; } if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
 // ===== Gemini (Google AI, miễn phí theo mã riêng của tiệm): nhìn như người, nhận đúng món đồ dù chụp góc khác, đã làm sạch =====
 function gemKey(){ return ((db.cfg||{}).gem||'').trim(); }
 function anhNho(im,M){ const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, k=Math.min(1,M/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.82); }
@@ -4192,10 +4192,10 @@ async function thumbUrl(u){
 async function gemTim(im,ds,tok,qURL){
   const set=(o)=>{ const R=window.TK_RES; if(window.TK_TOK!==tok) return; if(R&&R.tok===tok){ Object.assign(R,o); if($('#sheet').classList.contains('show')&&document.getElementById('tkRes')) tkVe(); } else window.TK_GEM_PEND=Object.assign({tok},o); };
   try{
-    const list=ds.slice(0,70), jobs=[]; list.forEach(p=>{ const a=rawAnh(p), b=p.anhSau||[]; [a[0],a[1],b[0]].filter(Boolean).slice(0,2).forEach(u=>jobs.push({p,u})); });
+    const list=ds.slice(0,70), jobs=[]; list.forEach(p=>{ const a=rawAnh(p), b=p.anhSau||[]; [a[0]||b[0]].filter(Boolean).forEach(u=>jobs.push({p,u})); });
     const th={}; const q=jobs.slice(); await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const j=q.shift(); try{ th[j.u]=await thumbUrl(j.u); }catch(e){} } }));
-    const parts=[{text:'Shoe/bag repair shop. IMAGE A (first image) shows an item a worker is holding now (different angle/background, maybe held in a hand, maybe already cleaned or repaired). Then come photos of every item currently in the shop, each labelled with its ticket code (a ticket may hold several items, ignore text stickers). Which ticket contains the SAME product as image A (same brand, model, colorway)? Always return the 4 most likely tickets, best first, as JSON [{"ma":"code","pct":0-100,"ly":"lý do ngắn tiếng Việt"}].'},
-      {inline_data:{mime_type:'image/jpeg',data:anhNho(im,768).split(',')[1]}}];
+    const parts=[{text:'Shoe/bag repair shop. IMAGE A (first image) shows an item a worker is holding now (different angle/background, maybe held in a hand, maybe already cleaned or repaired). Then come photos of every item currently in the shop, each labelled with its ticket code (a ticket may hold several items, ignore text stickers). Which tickets contain the SAME product as image A (same brand, same model, same colorway)? Only list real matches; skip anything with a different color, type or model. Max 4, best first, as JSON [{"ma":"code","pct":0-100,"ly":"lý do ngắn tiếng Việt"}]. Return [] if none.'},
+      {inline_data:{mime_type:'image/jpeg',data:anhNho(im,640).split(',')[1]}}];
     list.forEach(p=>{ const us=jobs.filter(j=>j.p===p&&th[j.u]); if(!us.length) return; parts.push({text:'Ticket '+p.ma+':'}); us.forEach(j=>parts.push({inline_data:{mime_type:'image/jpeg',data:th[j.u].split(',')[1]}})); });
     let out=null, err='';
     for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest','gemini-3.5-flash']){
@@ -4205,8 +4205,8 @@ async function gemTim(im,ds,tok,qURL){
         const t=(((j.candidates||[])[0]||{}).content||{}).parts||[]; out=JSON.parse(t.map(x=>x.text||'').join('').replace(/^```json|```$/g,'').trim()); break; }catch(e){ err=e.message; }
     }
     if(!Array.isArray(out)){ set({gem:'loi',gemErr:err}); return; }
-    const res=out.map(x=>({p:list.find(p=>p.ma===String(x.ma||'').replace(/^ticket\s*/i,'').trim()),pct:Math.max(1,Math.min(99,Math.round(Number(x.pct)||0))),ly:String(x.ly||'')})).filter(x=>x.p&&x.pct>=40);
-    const co=res[0]&&res[0].p.co; set({gem:'xong',gemRes:res,...(co?{co}:{})});
+    const res=out.map(x=>({p:list.find(p=>p.ma===String(x.ma||'').replace(/^ticket\s*/i,'').trim()),pct:Math.max(1,Math.min(99,Math.round(Number(x.pct)||0))),ly:String(x.ly||'')})).filter(x=>x.p&&x.pct>=60);
+    const co=res[0]&&res[0].p.co; set({gem:'xong',gemRes:res,...(co?{co}:{})}); const R2=window.TK_RES; if(R2&&R2.tok===tok&&R2.gemOnly&&window.TK_TOK===tok) tkVe();
   }catch(e){ set({gem:'loi',gemErr:e.message}); }
 }
 function luuGem(){ const v=($('#gemKey')||{}).value||''; db.cfg=db.cfg||{}; db.cfg.gem=v.trim(); save(); try{ sync(); }catch(e){} toast(v.trim()?'Đã lưu mã Gemini, tìm theo ảnh sẽ chính xác hơn':'Đã tắt Gemini'); render(); }
@@ -4218,9 +4218,16 @@ function timTheoAnh(){
     <button type="button" onclick="closeSheet()" style="width:100%">Hủy</button>`);
 }
 function tkMo(cam){ let i=document.getElementById('tkAnhIn'); if(i) i.remove(); i=document.createElement('input'); i.type='file'; i.accept='image/*'; if(cam) i.setAttribute('capture','environment'); i.id='tkAnhIn'; i.style.display='none'; i.onchange=()=>{ const f=i.files&&i.files[0]; if(f) timTheoFile(f); }; document.body.appendChild(i); i.click(); }
-async function timTheoFile(f){
+async function timTheoFile(f,khongAI){
   const qURL=URL.createObjectURL(f), im=await anhLoad(qURL); if(!im){ toast('Không đọc được ảnh'); return; }
   const ds=db.phieu.filter(p=>!daTraKH(p)&&anhCuaPhieu(p).length);
+  if(gemKey()&&!khongAI){ const tok=window.TK_TOK=(window.TK_TOK||0)+1, t0=Date.now();
+    window.TK_RES={all:[],qURL,co:'vinh',tok,gem:'dang',gemOnly:1};
+    const ve=()=>{ if(window.TK_TOK!==tok||window.TK_RES.gem!=='dang') return; if(!$('#sheet').classList.contains('show')&&document.getElementById('tkWait')===null&&Date.now()-t0>500) return;
+      openSheet(`<h3 id="tkWait" style="margin:0 0 8px">🤖 AI đang tìm đồ của khách nào…</h3><div style="display:flex;gap:10px;align-items:center"><img src="${qURL}" style="width:64px;height:64px;object-fit:cover;border-radius:10px"><div style="font-size:22px;font-weight:900;color:#4ade80">${((Date.now()-t0)/1000).toFixed(0)} giây</div></div><div style="opacity:.7;font-size:13px;margin-top:6px">Đang so với ${ds.length} phiếu chưa trả khách</div><button type="button" onclick="TK_TOK++;closeSheet()" style="width:100%;margin-top:10px">Hủy</button>`); setTimeout(ve,1000); };
+    ve(); await gemTim(im,ds,tok,qURL);
+    if(window.TK_TOK===tok&&window.TK_RES.gem==='loi'){ toast('AI bận, chuyển sang nhận diện trên máy'); return timTheoFile(f,true); }
+    return; }
   const jobs=[]; ds.forEach(p=>anhCuaPhieu(p).forEach(u=>jobs.push({p,u})));
   const show=(t)=>openSheet(`<h3 id="tkWait" style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div>`);
   show(EXT?'Đang so ảnh…':'Đang mở bộ nhận diện…');
@@ -4246,9 +4253,11 @@ function tkVe(co){
   const R=window.TK_RES; if(!R) return; if(co) R.co=co;
   if(window.TK_GEM_PEND&&window.TK_GEM_PEND.tok===R.tok){ Object.assign(R,window.TK_GEM_PEND); window.TK_GEM_PEND=null; }
   const G=(R.gemRes||[]).filter(x=>x.p.co===R.co).map(x=>Object.assign({},x,{gm:1,u:(rawAnh(x.p)[0]||'')}));
-  const L=[...G,...R.all.filter(x=>x.p.co===R.co&&!G.some(g=>g.p.id===x.p.id))].slice(0,4);
+  const L=R.gemOnly?G:[...G,...R.all.filter(x=>x.p.co===R.co&&!G.some(g=>g.p.id===x.p.id))].slice(0,4);
+  if(R.gemOnly&&R.gem==='dang') return;
+  if(R.gemOnly&&!(R.gemRes||[]).length){ openSheet(`<h3 id="tkRes" style="margin:0 0 8px">🤖 Không thấy đồ nào trùng</h3><div style="display:flex;gap:10px;align-items:center"><img src="${R.qURL}" style="width:64px;height:64px;object-fit:cover;border-radius:10px"><div style="opacity:.85">Không có phiếu chưa trả nào giống món này. Thử chụp lại rõ hơn: cả đôi, thấy logo, đủ sáng.</div></div><button type="button" onclick="closeSheet()" style="width:100%;margin-top:10px">Đóng</button>`); return; }
   const pc=x=>Math.max(1,Math.min(99,Math.round((x.sc-0.3)/0.5*100)));
-  if(!R.all.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
+  if(!R.all.length&&!R.gemOnly){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const card=(x,i)=>`<div onclick="openPhieu(${x.p.id})" style="border-radius:12px;overflow:hidden;background:${i?'#1b2230':'#0e3b46'};border:${i?'1px solid #334':'3px solid #22d3ee'}">
     <img src="${fixImg((x.p.anhs&&x.p.anhs[0])||x.u)}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
     <div style="padding:6px 8px"><div style="font-weight:900;font-size:${i?14:16}px">${i?'':'⭐ '}${x.p.ma} · ${esc(x.p.ten||'')}</div>
@@ -4256,9 +4265,9 @@ function tkVe(co){
     <div style="opacity:.75;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.p.items||[]).map(t=>t.ten).join(', '))}</div></div></div>`;
   openSheet(`<h3 id="tkRes" style="margin:0 0 6px">📷 Đồ này của khách nào?</h3>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="${R.qURL}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee">
-    <div style="font-size:13px;opacity:.8">4 món giống nhất mỗi cơ sở, xếp theo % giảm dần. ⭐ là giống nhất. Bấm vào để mở phiếu.${R.hoc?`<br><b style="color:#22d3ee">⏳ Đang học thêm ${R.hoc} ảnh, kết quả tự cập nhật…</b>`:''}${R.gem==='dang'?'<br><b style="color:#4ade80">🤖 Gemini đang soi kỹ từng phiếu… (vài giây)</b>':R.gem==='loi'?`<br><b style="color:#f87171">Gemini lỗi: ${esc(R.gemErr||'')}</b>`:R.gem==='xong'&&!(R.gemRes||[]).length?'<br><b style="color:#fbbf24">🤖 Gemini không thấy phiếu nào trùng</b>':''}${!gemKey()?'<br><span style="color:#fbbf24">Muốn chính xác hơn: nhập mã Gemini miễn phí trong Cài đặt → 🤖 Nhận diện AI</span>':''}</div></div>
-    <div style="display:flex;gap:6px;margin-bottom:8px">${['vinh','cualo'].map(c=>`<button type="button" onclick="tkVe('${c}')" style="flex:1;margin:0;padding:10px;font-weight:800;border-radius:10px;${R.co===c?'background:#2563eb;color:#fff':''}">${CO[c]}</button>`).join('')}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${L.map(card).join('')||'<div style="opacity:.7">Không có đồ chưa trả ở cơ sở này</div>'}</div>
+    <div style="font-size:13px;opacity:.8">${R.gemOnly?'🤖 AI chỉ hiện món trùng thật, xếp theo % giảm dần. Bấm vào để mở phiếu.':'4 món giống nhất mỗi cơ sở, xếp theo % giảm dần. ⭐ là giống nhất. Bấm vào để mở phiếu.'}${R.hoc?`<br><b style="color:#22d3ee">⏳ Đang học thêm ${R.hoc} ảnh, kết quả tự cập nhật…</b>`:''}${R.gem==='dang'?'<br><b style="color:#4ade80">🤖 Gemini đang soi kỹ từng phiếu… (vài giây)</b>':R.gem==='loi'?`<br><b style="color:#f87171">Gemini lỗi: ${esc(R.gemErr||'')}</b>`:R.gem==='xong'&&!(R.gemRes||[]).length?'<br><b style="color:#fbbf24">🤖 Gemini không thấy phiếu nào trùng</b>':''}${!gemKey()?'<br><span style="color:#fbbf24">Muốn chính xác hơn: nhập mã Gemini miễn phí trong Cài đặt → 🤖 Nhận diện AI</span>':''}</div></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">${['vinh','cualo'].map(c=>`<button type="button" onclick="tkVe('${c}')" style="flex:1;margin:0;padding:10px;font-weight:800;border-radius:10px;${R.co===c?'background:#2563eb;color:#fff':''}">${CO[c]}${R.gemOnly?' ('+(R.gemRes||[]).filter(x=>x.p.co===c).length+')':''}</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${L.map(card).join('')||`<div style="opacity:.7">${R.gemOnly?'Không có đồ giống ở cơ sở này':'Không có đồ chưa trả ở cơ sở này'}</div>`}</div>
     <button type="button" onclick="closeSheet()" style="width:100%;margin-top:10px">Đóng</button>`);
 }
 async function layAnhData(id){
