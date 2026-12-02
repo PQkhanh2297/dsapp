@@ -49,10 +49,10 @@
   .savebar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.55),0 0 0 2px #0e1117;font-size:17px;padding:15px 10px}
   .tenIn{width:100%;background:transparent;border:0;border-bottom:1px dashed #475569;color:inherit;font:inherit;font-weight:600;padding:4px 2px;outline:none}
   .tenIn:focus{border-bottom-color:#60a5fa;background:#0b1220}
-  nav{position:fixed;bottom:0;left:0;right:0;background:#0b0d11;border-top:1px solid var(--line);display:flex;z-index:6}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#0b0d11;border-top:1px solid var(--line);display:flex;z-index:60}
   nav button{flex:1;border-radius:0;background:none;padding:10px 2px;font-size:12px;color:var(--mute)}
   nav button.on{color:var(--blue);font-weight:600}
-  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .sheet{position:fixed;inset:0;bottom:var(--navh,64px);background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
   .sheet.show{display:flex}
   .sheet .box{background:var(--card);width:100%;max-width:760px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0}
@@ -3109,7 +3109,7 @@ const locOf = p => p.hienTai || p.co;
 
 function renderNav(){
   const nT=dsTre().length;
-  $('#nav').innerHTML = TABS.map(([k,l,i]) => `<button class="${tab===k?'on':''}" onclick="go('${k}')" style="position:relative"><div style="font-size:18px">${i}</div>${l}${k==='phieu'&&nT?`<span class="navb">${nT}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML = TABS.map(([k,l,i]) => `<button class="${tab===k?'on':''}" onclick="navTo('${k}')" style="position:relative"><div style="font-size:18px">${i}</div>${l}${k==='phieu'&&nT?`<span class="navb">${nT}</span>`:''}</button>`).join('');
 }
 let NAV_POP=false, NAV_SKIP=false, NAV_EXIT=0;
 function go(t){ if(t!==tab && !NAV_POP){ try{ history.pushState({t,g:1},''); NAV_OK=actNow(); }catch(e){} } tab=t; camDone(); render(); window.scrollTo(0,0); }
@@ -5077,6 +5077,16 @@ async function hoaDonShare(p){
 
 /* ---------- sheet ---------- */
 function openSheet(html){ const was=$('#sheet').classList.contains('show'); $('#sheetBox').innerHTML = html; $('#sheet').classList.add('show'); if(!was && !NAV_POP){ try{ history.pushState({t:tab,sheet:1,g:1},''); NAV_OK=actNow(); }catch(e){} } }
+// Thanh dưới luôn hiện: bấm tab nào cũng lưu hết, đóng phiếu/ảnh đang mở rồi chuyển tab
+function navTo(k){
+  try{ if(editP) editSaveQuiet(); flushEverything(); }catch(e){}
+  try{ if(VIEWER) closeViewer(); }catch(e){}
+  ['knBox','b2Bar'].forEach(i=>{ const e=document.getElementById(i); if(e) e.remove(); });
+  if($('#sheet').classList.contains('show')) closeSheet();
+  if(k===tab){ render(); window.scrollTo(0,0); } else go(k);
+}
+function navH(){ const n=$('#nav'); if(n) document.documentElement.style.setProperty('--navh',n.offsetHeight+'px'); }
+window.addEventListener('resize',navH); setTimeout(navH,300);
 function closeSheet(){ const was=$('#sheet').classList.contains('show'); $('#sheet').classList.remove('show'); if(was && !NAV_POP && history.state && history.state.sheet){ NAV_SKIP=true; history.back(); } }
 window.addEventListener('popstate', e=>{
   if(NAV_SKIP){ NAV_SKIP=false; return; }
