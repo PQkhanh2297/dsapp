@@ -5144,10 +5144,11 @@ function allRecs(){
   if(db.cfg) out.push(['cfg', 'cfg', db.cfg]);
   return out;
 }
+function boData(p){ if(![...(p.anhs||[]),...(p.anhSau||[])].some(a=>String(a).startsWith('data:'))) return p; const o=Object.assign({},p); ['anhs','anhSau'].forEach(k=>{ if(o[k]) o[k]=o[k].filter(a=>!String(a).startsWith('data:')); }); return o; }
 function diffPush(){
   const now = Date.now(), cur = {}, changes = [];
   allRecs().forEach(([t,id,r])=>{ cur[t+'|'+id] = true; const k=t+'|'+id, f=fp(r);
-    if(!snap[k] || snap[k].del || snap[k].f!==f){ snap[k]={u:now, f:f}; changes.push({tbl:t, id:id, u:now, rec:r}); } });
+    if(!snap[k] || snap[k].del || snap[k].f!==f){ snap[k]={u:now, f:f}; changes.push({tbl:t, id:id, u:now, rec:(t==='phieu'?boData(r):r)}); } });
   Object.keys(snap).forEach(k=>{
     if(!cur[k] && !snap[k].del){ const i=k.indexOf('|'); const t=k.slice(0,i), id=k.slice(i+1);
       snap[k]={u:now, f:'', del:true}; changes.push({tbl:t, id:id, u:now, del:true}); }
@@ -5221,14 +5222,12 @@ async function sync(){
     // 1. Ảnh mới chụp: gửi lên Drive, đổi thành link
     for(const p of db.phieu) for(const key of ['anhs','anhSau']){
       if(!(p[key]||[]).some(a=>a.startsWith('data:'))) continue;
-      const out=[];
-      for(const a of p[key]){
-        if(a.startsWith('data:')){
-          const r = await api({action:'photo', name:(key==='anhSau'?'sau-':'anh-')+p.ma+'-'+Date.now()+'.jpg', data:a});
-          out.push(r.ok ? r.url : a);
-        } else out.push(a);
+      // Tải từng ảnh lên rồi chỉ thay đúng ảnh đó bằng link (ảnh thêm trong lúc đang tải vẫn được giữ nguyên)
+      for(const a of (p[key]||[]).slice()){
+        if(!a.startsWith('data:')) continue;
+        let r=null; try{ r = await api({action:'photo', name:(key==='anhSau'?'sau-':'anh-')+p.ma+'-'+Date.now()+'.jpg', data:a}); }catch(e){}
+        if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===p.id)||p; cur[key]=(cur[key]||[]).map(x=>x===a?r.url:x); if(cur!==p) p[key]=cur[key]; localSave(); }
       }
-      p[key] = out;
     }
     localSave();
     // 2. Máy mới: kéo dữ liệu chung trước để không đẩy dữ liệu mặc định đè lên
