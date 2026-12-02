@@ -3747,7 +3747,6 @@ async function moMess(k,url){
   if(blob && (!zl||sau1)){ try{ const f=await anhJpg(blob,S.name); const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
   // Trình duyệt không cho chép chữ đè lên ảnh sau khi đã chờ ghép ảnh, nên tin + link đánh giá chép ở bước 2 bằng 1 lần bấm
   if(sau1){ toast('Đã chép tin + link đánh giá, đã lưu ảnh. Trong chat: ấn giữ → Dán tin, bấm 🖼 chọn ảnh mới nhất (bật HD) → Gửi'); setTimeout(()=>{ location.href=dich; }, blob?900:0); return; }
-  if(S&&S.txt) buoc2Bar(S.txt, dich, zl?'Zalo':'Messenger');
   toast(zl?'Bước 1: trong Zalo ấn giữ ô chat → Dán → Gửi ảnh':'Bước 1: trong chat bấm 🖼 chọn ảnh mới nhất → Gửi');
   setTimeout(()=>{ location.href=dich; }, blob&&!zl?900:0);
 }
@@ -4909,7 +4908,7 @@ function renderEdit(){
     ${pickerHTML('e')}
     <div class="mute" style="margin-top:10px">Nhân viên nhận phiếu</div>
     <div class="nvseg" style="margin:4px 0 10px">${db.nv.map(n=>`<button type="button" class="${e.nv===n?'on':''}" onclick="editP.nv='${esc(n)}';renderEdit()">${esc(n)}</button>`).join('')}</div>
-    <button class="primary savebar" style="bottom:8px" onclick="editSave()">💾 Lưu thay đổi · ${e.items.length} món · ${fmt(e.items.reduce((t,i)=>t+Number(i.gia||0),0))}đ</button>`);
+    <div style="height:64px"></div><button class="primary savebar" style="position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:728px;bottom:calc(var(--navh,64px) + 8px);padding:11px 10px;font-size:16px;z-index:12" onclick="editSave()">💾 Lưu thay đổi · ${e.items.length} món · ${fmt(e.items.reduce((t,i)=>t+Number(i.gia||0),0))}đ</button>`);
   const sh2=$('#sheet'), sb2=$('#sheetBox');
   if(sh2) sh2.scrollTop=st[0]; if(sb2) sb2.scrollTop=st[1];
 }
