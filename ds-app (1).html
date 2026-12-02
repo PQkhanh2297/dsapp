@@ -3020,6 +3020,9 @@ if(!db.bgV4){
 function laDoiTac(t){ const x=dvNorm(t); return DOI_TAC.some(d=>dvNorm(d.ten)===x); }
 function giaDT(ten,gia){ return BG_DT[ten]!=null?BG_DT[ten]:gia; }
 function giaCho(T,ten,gia){ return (T&&(T.doiTac||laDoiTac(T.ten)))?giaDT(ten,gia):gia; }
+function dtNgan(t){ const w=String(t||'').replace(/^zl\s+/i,'').trim().split(/\s+/); const x=w[w.length-1]||''; return x.charAt(0).toUpperCase()+x.slice(1); }
+// Đối tác khác: tên tự gõ, vẫn áp giá đối tác. Bấm lần nữa để bỏ, trả về giá lẻ
+function dtKhac(){ draft.dtKhac=!draft.dtKhac; draft.doiTac=draft.dtKhac||laDoiTac(draft.ten); draft.items.forEach(i=>{ if(laBH(i.ten)) return; const g=BG_DT[i.ten], le=(db.dv.find(d=>d.ten===i.ten)||{}).gia; if(draft.doiTac&&g!=null) i.gia=g; else if(!draft.doiTac&&le!=null) i.gia=le; }); render(); toast(draft.dtKhac?'Đã áp giá đối tác, gõ tên đối tác vào ô Tên khách':'Đã bỏ giá đối tác'); }
 function chonDoiTac(ix){ const d=DOI_TAC[ix]; draft.co=d.co; draft.ten=d.ten; draft.doiTac=true; draft.items.forEach(i=>{ const g=BG_DT[i.ten]; if(g!=null&&!laBH(i.ten)) i.gia=g; }); render(); toast('Đã áp giá đối tác cho '+d.ten); }
 if(!db.taiKhoan){ db.taiKhoan = ['TK Khánh','TK Quyên']; db.nguoiCam = ['Dũng','Quý','Lưu']; save(); }
 if(!db.nvV4){ db.nv=(db.nv||[]).filter(n=>n!=='Quý'&&n!=='Lưu'); db.nvV4=true; save(); }
@@ -3130,9 +3133,9 @@ function viewNhan(){
   <div class="seg">
     ${Object.entries(CO).map(([k,v])=>`<button class="${draft.co===k?'on':''}" onclick="draft.co='${k}';render()">${v.replace('Cơ sở ','')}</button>`).join('')}
   </div>
-  ${draft.co==='vinh'?`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px"><span class="mute" style="font-size:12px">🤝 Đối tác:</span>${DOI_TAC.map((d,ix)=>d.co==='vinh'?`<button type="button" style="margin:0;padding:6px 10px;font-size:13px;border-radius:999px;font-weight:700;${dvNorm(draft.ten)===dvNorm(d.ten)?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px solid #475569'}" onclick="chonDoiTac(${ix})">${esc(d.ten.replace(/^zl\s+/i,''))}</button>`:'').join('')}</div>`:''}
+  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 2px"><span class="mute" style="font-size:12px">🤝 Đối tác:</span>${DOI_TAC.map((d,ix)=>d.co===draft.co?`<button type="button" style="margin:0;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:700;${dvNorm(draft.ten)===dvNorm(d.ten)?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px solid #475569'}" onclick="chonDoiTac(${ix})">${esc(dtNgan(d.ten))}</button>`:'').join('')}<button type="button" style="margin:0;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:700;${draft.dtKhac?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px dashed #64748b'}" onclick="dtKhac()">${draft.dtKhac?'✓ ':'+ '}Khác</button></div>
   <label>Tên khách${laDoiTac(draft.ten)?' <span style="color:#f59e0b;font-size:12px">· đang áp giá đối tác</span>':''}</label>
-  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value;draft.doiTac=laDoiTac(this.value)" placeholder="VD: Nam">
+  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value;draft.doiTac=!!draft.dtKhac||laDoiTac(this.value)" placeholder="VD: Nam">
   <label>Số điện thoại<input type="tel" inputmode="tel" value="${esc(draft.sdt)}" oninput="draft.sdt=this.value" placeholder="VD: 0357020435"></label>
   <div class="mute">Ảnh đôi giày/túi</div>
   ${photoBtns('chonAnh(this)')}
