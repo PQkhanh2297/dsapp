@@ -3036,7 +3036,7 @@ function tbBao(title,msg,tag){
 }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
-function save(){ try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
+function save(){ clearTimeout(window._vtT); window._vtT=setTimeout(()=>{ try{ embNgam(); }catch(e){} },6000); try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
 function tTouch(p){ let t=Math.max(Number(p.sua)||0, Number(p.ngayNhan)||0); (p.items||[]).forEach(i=>{ if(i.xongLuc>t) t=i.xongLuc; }); try{ payments(p).forEach(x=>{ if(Number(x.t)>t) t=Number(x.t); }); }catch(e){} return t; }
 
 let tab = 'nhan';
@@ -3473,7 +3473,7 @@ function viewPhieu(){
   return `
   <div class="cogrid2">${coCard('vinh')}${coCard('cualo')}</div>
   <div class="cosw">${[['all','Cả 2 cơ sở'],['vinh','📍 Vinh'],['cualo','📍 Cửa Lò']].map(([k,l])=>`<button type="button" class="${filt.co===k?'on':''} co-${k}" onclick="filt.co='${k}';render()">${l}</button>`).join('')}</div>
-  <button type="button" onclick="timTheoAnh()" style="width:100%;margin:0 0 8px;padding:12px;font-weight:800;border-radius:12px;background:#0e7490;color:#fff;border:none">📷 Tìm khách theo ảnh giày</button>
+  <button type="button" onclick="timTheoAnh()" style="width:100%;margin:0 0 8px;padding:14px;font-weight:900;font-size:17px;border-radius:12px;background:#0e7490;color:#fff;border:none">📷 Chụp giày làm xong → tự tìm phiếu</button>
   <div class="srch" style="margin-bottom:8px"><span>🔍</span><input placeholder="Tìm mã, tên, SĐT" value="${esc(filt.q)}" oninput="filt.q=this.value;clearTimeout(window._pq);window._pq=setTimeout(()=>{render();const i=document.querySelector('#app .srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)">${filt.q?`<button type="button" onclick="filt.q='';render()">✕</button>`:''}</div>
   ${flowHTML(base)}
   <div class="lhead">${(FST.find(x=>x[0]===filt.st)||FST[0])[1]} · ${coName} · <b>${list.length} phiếu</b></div>
@@ -4152,18 +4152,34 @@ async function embUrl(u){
 }
 function cosv(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s; }
 function anhCuaPhieu(p){ return [...(p.anhSau||[]),...(p.anhs||(p.anh?[p.anh]:[]))].slice(0,5); }
+// "Mã nhận diện" riêng của mỗi phiếu: AI tạo từ ảnh lúc nhận đồ, lưu vào phiếu (đồng bộ mọi máy)
+function vtKey(p){ return (p.anhs||(p.anh?[p.anh]:[])).slice(0,4).join('|').length+':'+(p.anhs||[]).length; }
+async function taoMaNhanDien(p){
+  const src=(p.anhs||(p.anh?[p.anh]:[])).slice(0,4); if(!src.length) return false;
+  const vs=[]; for(const u of src){ const v=await embUrl(u); if(v) vs.push(v); } if(!vs.length) return false;
+  const m=new Float32Array(vs[0].length); vs.forEach(v=>v.forEach((x,i)=>m[i]+=x)); let n=0; m.forEach(x=>n+=x*x); n=Math.sqrt(n)||1; m.forEach((x,i)=>m[i]=x/n);
+  p.vt=vecToB64(m); p.vtK=vtKey(p); return true;
+}
 // Lập chỉ mục ảnh ngầm khi app rảnh (sau lần dùng đầu tiên), để lần tìm sau ra ngay
 let EMB_BG=false;
 async function embNgam(){
-  if(EMB_BG||LS.getItem('dhtt_emb_on')!=='1') return; EMB_BG=true;
-  try{ const E=embLoad(); const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>anhCuaPhieu(p).forEach(u=>{ if(!E[u]) q.push(u); }));
+  if(EMB_BG||LS.getItem('dhtt_emb_on')==='0'||(navigator.connection&&navigator.connection.saveData)) return; EMB_BG=true;
+  try{ let doi=0; for(const p of db.phieu.filter(p=>!daTraKH(p)&&(p.anhs||p.anh)&&(!p.vt||p.vtK!==vtKey(p)))){ if(document.hidden) break; if(await taoMaNhanDien(p)) doi++; if(doi&&doi%5===0){ embSave(); save(); } }
+    if(doi){ embSave(); save(); }
+    const E=embLoad(); const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>anhCuaPhieu(p).forEach(u=>{ if(!E[u]) q.push(u); }));
     let k=0; for(const u of q){ if(document.hidden) break; await embUrl(u); if(++k%5===0) embSave(); await new Promise(r=>setTimeout(r,300)); }
     embSave(); }catch(e){} EMB_BG=false;
 }
 setTimeout(embNgam,8000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
 function timTheoAnh(){ let i=document.getElementById('tkAnhIn'); if(!i){ i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.id='tkAnhIn'; i.style.display='none'; i.onchange=()=>{ const f=i.files&&i.files[0]; i.value=''; if(f) timTheoFile(f); }; document.body.appendChild(i); } i.click(); }
+function nhanDungPhieu(id){
+  const p=db.phieu.find(x=>x.id===id), f=window.TK_FILE; if(!p||!f) return;
+  nenAnh(f,d=>{ p.anhSau=(p.anhSau||[]).concat([d]); save(); openPhieu(id); renderList();
+    if(!xongHet(p)) ask(`Đã thêm ảnh SAU cho ${p.ma}. Đánh dấu cả phiếu là ĐÃ XONG luôn?`, ()=>setBuoc(id,2));
+    else toast('Đã thêm ảnh SAU. Bấm "Gửi ảnh + hóa đơn" để báo khách'); });
+}
 async function timTheoFile(f){
-  const qURL=URL.createObjectURL(f), im=await anhLoad(qURL); if(!im){ toast('Không đọc được ảnh'); return; }
+  window.TK_FILE=f; const qURL=URL.createObjectURL(f), im=await anhLoad(qURL); if(!im){ toast('Không đọc được ảnh'); return; }
   const ds=db.phieu.filter(p=>!daTraKH(p)&&anhCuaPhieu(p).length);
   const jobs=[]; ds.forEach(p=>anhCuaPhieu(p).forEach(u=>jobs.push({p,u})));
   const E=embLoad(); const can=jobs.filter(j=>!E[j.u]).length;
@@ -4175,17 +4191,19 @@ async function timTheoFile(f){
   await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); let v=null; try{ v=await embUrl(j.u); }catch(e){} done++;
     if(done%3===0) show(`Đã so ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả${can?` · ${can} ảnh mới cần học`:''}`);
     if(v){ const sc=cosv(me,v); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; } } }));
+  ds.forEach(p=>{ if(p.vt){ const sc=cosv(me,b64ToVec(p.vt))+0.02; if(!best[p.id]) best[p.id]={p,sc,u:anhCuaPhieu(p)[0]}; else if(sc>best[p.id].sc) best[p.id].sc=sc; } });
   embSave();
   const top=Object.values(best).sort((a,b)=>b.sc-a.sc).slice(0,5);
   if(!top.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const pc=x=>Math.max(1,Math.min(99,Math.round((x-0.35)/0.5*100)));
   openSheet(`<h3 style="margin:0 0 4px">📷 Có thể là của khách:</h3><div style="opacity:.7;font-size:13px;margin-bottom:10px">Xếp theo độ giống, bấm để mở phiếu</div>
     <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><img src="${qURL}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee"><b>Ảnh anh vừa chọn</b></div>
-    ${top.map((x,i)=>`<div onclick="openPhieu(${x.p.id})" style="display:flex;gap:10px;align-items:center;padding:8px;margin-bottom:8px;border-radius:12px;background:${i?'#1b2230':'#0e3b46'};border:1px solid ${i?'#334':'#22d3ee'}">
+    ${top.map((x,i)=>`<div style="padding:8px;margin-bottom:8px;border-radius:12px;background:${i?'#1b2230':'#0e3b46'};border:1px solid ${i?'#334':'#22d3ee'}"><div onclick="openPhieu(${x.p.id})" style="display:flex;gap:10px;align-items:center">
       <img src="${fixImg(x.u)}" style="width:72px;height:72px;object-fit:cover;border-radius:10px">
       <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:17px">${x.p.ma} · ${esc(x.p.ten||'')}</div>
       <div style="opacity:.8;font-size:13px">${esc((x.p.items||[]).map(t=>t.ten).join(', ')).slice(0,60)}</div>
-      <div style="font-size:13px;color:#fbbf24">${CO[x.p.co]||''} · giống ${pc(x.sc)}%</div></div></div>`).join('')}
+      <div style="font-size:13px;color:#fbbf24">${CO[x.p.co]||''} · giống ${pc(x.sc)}%</div></div></div>
+      <button type="button" onclick="nhanDungPhieu(${x.p.id})" style="width:100%;margin:8px 0 0;padding:12px;font-weight:900;border:none;border-radius:10px;background:${i?'#334155':'#16a34a'};color:#fff">✅ Đúng của ${esc(xungKH(x.p))}: thêm ảnh SAU & mở phiếu</button></div>`).join('')}
     <button type="button" onclick="closeSheet()" style="width:100%">Đóng</button>`);
 }
 async function layAnhData(id){
