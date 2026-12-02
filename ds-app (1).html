@@ -3473,7 +3473,7 @@ function viewPhieu(){
   return `
   <div class="cogrid2">${coCard('vinh')}${coCard('cualo')}</div>
   <div class="cosw">${[['all','Cả 2 cơ sở'],['vinh','📍 Vinh'],['cualo','📍 Cửa Lò']].map(([k,l])=>`<button type="button" class="${filt.co===k?'on':''} co-${k}" onclick="filt.co='${k}';render()">${l}</button>`).join('')}</div>
-  <button type="button" onclick="timTheoAnh()" style="width:100%;margin:0 0 8px;padding:14px;font-weight:900;font-size:17px;border-radius:12px;background:#0e7490;color:#fff;border:none">📷 Chụp giày làm xong → tự tìm phiếu</button>
+  <button type="button" onclick="timTheoAnh()" style="width:100%;margin:0 0 8px;padding:14px;font-weight:900;font-size:17px;border-radius:12px;background:#0e7490;color:#fff;border:none">📷 Chụp ảnh giày/túi → tìm của khách nào</button>
   <div class="srch" style="margin-bottom:8px"><span>🔍</span><input placeholder="Tìm mã, tên, SĐT" value="${esc(filt.q)}" oninput="filt.q=this.value;clearTimeout(window._pq);window._pq=setTimeout(()=>{render();const i=document.querySelector('#app .srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)">${filt.q?`<button type="button" onclick="filt.q='';render()">✕</button>`:''}</div>
   ${flowHTML(base)}
   <div class="lhead">${(FST.find(x=>x[0]===filt.st)||FST[0])[1]} · ${coName} · <b>${list.length} phiếu</b></div>
@@ -4134,76 +4134,84 @@ function embModel(){
 }
 function b64ToVec(s){ const b=atob(s), v=new Float32Array(b.length); for(let i=0;i<b.length;i++){ let x=b.charCodeAt(i); if(x>127) x-=256; v[i]=x/127; } return v; }
 function vecToB64(v){ let s=''; for(let i=0;i<v.length;i++){ let x=Math.max(-127,Math.min(127,Math.round(v[i]*127))); s+=String.fromCharCode(x<0?x+256:x); } return btoa(s); }
-async function embImg(im){
-  // cắt giữa 75% để bớt nền bàn, đồ đạc xung quanh; AI tập trung vào đôi giày
-  const ext=await embModel(), S=224, c=document.createElement('canvas'), w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, cw=w*0.75, ch=h*0.75, k=S/Math.max(cw,ch);
-  c.width=Math.round(cw*k); c.height=Math.round(ch*k); c.getContext('2d').drawImage(im,(w-cw)/2,(h-ch)/2,cw,ch,0,0,c.width,c.height);
-  const out=await ext(c.toDataURL('image/jpeg',0.9)), D=out.dims[2], d=out.data, T=out.dims[1];
-  const v=new Float32Array(D*2); for(let j=0;j<D;j++) v[j]=d[j];               // CLS: tổng thể đôi giày
-  for(let t=1;t<T;t++) for(let j=0;j<D;j++) v[D+j]+=d[t*D+j];                    // trung bình các mảnh: chi tiết
-  let n1=0,n2=0; for(let j=0;j<D;j++){ n1+=v[j]*v[j]; n2+=v[D+j]*v[D+j]; } n1=Math.sqrt(n1)||1; n2=Math.sqrt(n2)||1;
-  for(let j=0;j<D;j++){ v[j]/=n1*Math.SQRT2; v[D+j]/=n2*Math.SQRT2; }
-  return v;
+// ===== AI tìm khách theo ảnh: so tổng thể + so từng chi tiết (mảnh ảnh) để lọc đúng đôi giày/túi =====
+const IDB_EMB=(()=>{ let dbp=null; const open=()=>dbp||(dbp=new Promise((res,rej)=>{ const r=indexedDB.open('dhtt_ai',1); r.onupgradeneeded=()=>r.result.createObjectStore('e'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }));
+  return { get:async k=>{ try{ const d=await open(); return await new Promise(r=>{ const q=d.transaction('e').objectStore('e').get(k); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }); }catch(e){ return null; } },
+           set:async (k,v)=>{ try{ const d=await open(); await new Promise(r=>{ const t=d.transaction('e','readwrite'); t.objectStore('e').put(v,k); t.oncomplete=r; t.onerror=r; }); }catch(e){} } }; })();
+function cropCanvas(im,crop,flip){
+  const S=224, w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, cw=w*crop, ch=h*crop, c=document.createElement('canvas'); c.width=S; c.height=S;
+  const g=c.getContext('2d'); g.fillStyle='#808080'; g.fillRect(0,0,S,S); const k=S/Math.max(cw,ch), dw=cw*k, dh=ch*k;
+  if(flip){ g.translate(S,0); g.scale(-1,1); } g.drawImage(im,(w-cw)/2,(h-ch)/2,cw,ch,(S-dw)/2,(S-dh)/2,dw,dh); return c;
 }
-async function embUrl(u){
-  const E=embLoad(); if(E[u]) return b64ToVec(E[u]);
+// Trả về: g = vector tổng thể, p = các mảnh chi tiết ở giữa ảnh (nơi có đôi giày/túi)
+async function embFull(im,crop,flip,keep){
+  const ext=await embModel(), out=await ext(cropCanvas(im,crop,flip).toDataURL('image/jpeg',0.92)), D=out.dims[2], T=out.dims[1], d=out.data, G=Math.round(Math.sqrt(T-1));
+  const g=new Float32Array(D*2); for(let j=0;j<D;j++) g[j]=d[j]; for(let t=1;t<T;t++) for(let j=0;j<D;j++) g[D+j]+=d[t*D+j];
+  let n1=0,n2=0; for(let j=0;j<D;j++){ n1+=g[j]*g[j]; n2+=g[D+j]*g[D+j]; } n1=Math.sqrt(n1)||1; n2=Math.sqrt(n2)||1; for(let j=0;j<D;j++){ g[j]/=n1*Math.SQRT2; g[D+j]/=n2*Math.SQRT2; }
+  const m=Math.floor((G-keep)/2), P=new Int8Array(keep*keep*D); let r=0;
+  for(let y=m;y<m+keep;y++) for(let x=m;x<m+keep;x++){ const o=(1+y*G+x)*D; let n=0; for(let j=0;j<D;j++) n+=d[o+j]*d[o+j]; n=Math.sqrt(n)||1; for(let j=0;j<D;j++) P[r*D+j]=Math.round(d[o+j]/n*127); r++; }
+  return {g,p:P,D};
+}
+async function embImg(im){ return (await embFull(im,0.8,false,12)).g; }
+async function embRec(u){
+  const c=await IDB_EMB.get(u); if(c) return c;
   const id=driveId(u); let src=u; if(id){ try{ src=await layAnhData(id); }catch(e){ return null; } }
-  const im=await anhLoad(src); if(!im) return null; const v=await embImg(im); E[u]=vecToB64(v); return v;
+  const im=await anhLoad(src); if(!im) return null; const e=await embFull(im,0.8,false,12); const rec={g:e.g,p:e.p,D:e.D}; await IDB_EMB.set(u,rec); return rec;
 }
+async function embUrl(u){ const r=await embRec(u); return r&&r.g; }
 function cosv(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s; }
-function anhCuaPhieu(p){ return [...(p.anhSau||[]),...(p.anhs||(p.anh?[p.anh]:[]))].slice(0,5); }
-// "Mã nhận diện" riêng của mỗi phiếu: AI tạo từ ảnh lúc nhận đồ, lưu vào phiếu (đồng bộ mọi máy)
-function vtKey(p){ return (p.anhs||(p.anh?[p.anh]:[])).slice(0,4).join('|').length+':'+(p.anhs||[]).length; }
-async function taoMaNhanDien(p){
-  const src=(p.anhs||(p.anh?[p.anh]:[])).slice(0,4); if(!src.length) return false;
-  const vs=[]; for(const u of src){ const v=await embUrl(u); if(v) vs.push(v); } if(!vs.length) return false;
-  const m=new Float32Array(vs[0].length); vs.forEach(v=>v.forEach((x,i)=>m[i]+=x)); let n=0; m.forEach(x=>n+=x*x); n=Math.sqrt(n)||1; m.forEach((x,i)=>m[i]=x/n);
-  p.vt=vecToB64(m); p.vtK=vtKey(p); return true;
+// so từng mảnh: mỗi mảnh của ảnh vừa chụp tìm mảnh giống nhất trong ảnh phiếu, lấy trung bình nửa tốt nhất
+function patchScore(Q,P,D){
+  const nq=Q.length/D, np=P.length/D, best=new Float32Array(nq);
+  for(let i=0;i<nq;i++){ let mx=-1; const oi=i*D; for(let k=0;k<np;k++){ const ok=k*D; let s=0; for(let j=0;j<D;j++) s+=Q[oi+j]*P[ok+j]; if(s>mx) mx=s; } best[i]=mx/16129; }
+  best.sort(); let t=0; const h=Math.floor(nq/2); for(let i=nq-h;i<nq;i++) t+=best[i]; return t/h;
 }
-// Lập chỉ mục ảnh ngầm khi app rảnh (sau lần dùng đầu tiên), để lần tìm sau ra ngay
+function anhCuaPhieu(p){ return [...(p.anhs||(p.anh?[p.anh]:[])),...(p.anhSau||[])].slice(0,8); }
+// Lập chỉ mục ngầm khi app rảnh: học trước ảnh của các phiếu chưa trả, để lúc tìm ra ngay
+try{ ['dhtt_emb1','dhtt_emb2','dhtt_sig1'].forEach(k=>LS.removeItem(k)); }catch(e){}
 let EMB_BG=false;
 async function embNgam(){
   if(EMB_BG||LS.getItem('dhtt_emb_on')==='0'||(navigator.connection&&navigator.connection.saveData)) return; EMB_BG=true;
-  try{ let doi=0; for(const p of db.phieu.filter(p=>!daTraKH(p)&&(p.anhs||p.anh)&&(!p.vt||p.vtK!==vtKey(p)))){ if(document.hidden) break; if(await taoMaNhanDien(p)) doi++; if(doi&&doi%5===0){ embSave(); save(); } }
-    if(doi){ embSave(); save(); }
-    const E=embLoad(); const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>anhCuaPhieu(p).forEach(u=>{ if(!E[u]) q.push(u); }));
-    let k=0; for(const u of q){ if(document.hidden) break; await embUrl(u); if(++k%5===0) embSave(); await new Promise(r=>setTimeout(r,300)); }
-    embSave(); }catch(e){} EMB_BG=false;
+  try{ const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>anhCuaPhieu(p).forEach(u=>q.push(u)));
+    for(const u of q){ if(document.hidden) break; if(await IDB_EMB.get(u)) continue; await embRec(u); await new Promise(r=>setTimeout(r,250)); } }catch(e){}
+  EMB_BG=false;
 }
 setTimeout(embNgam,8000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
 function timTheoAnh(){ let i=document.getElementById('tkAnhIn'); if(!i){ i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.id='tkAnhIn'; i.style.display='none'; i.onchange=()=>{ const f=i.files&&i.files[0]; i.value=''; if(f) timTheoFile(f); }; document.body.appendChild(i); } i.click(); }
-function nhanDungPhieu(id){
-  const p=db.phieu.find(x=>x.id===id), f=window.TK_FILE; if(!p||!f) return;
-  nenAnh(f,d=>{ p.anhSau=(p.anhSau||[]).concat([d]); save(); openPhieu(id); renderList();
-    if(!xongHet(p)) ask(`Đã thêm ảnh SAU cho ${p.ma}. Đánh dấu cả phiếu là ĐÃ XONG luôn?`, ()=>setBuoc(id,2));
-    else toast('Đã thêm ảnh SAU. Bấm "Gửi ảnh + hóa đơn" để báo khách'); });
-}
 async function timTheoFile(f){
-  window.TK_FILE=f; const qURL=URL.createObjectURL(f), im=await anhLoad(qURL); if(!im){ toast('Không đọc được ảnh'); return; }
+  const qURL=URL.createObjectURL(f), im=await anhLoad(qURL); if(!im){ toast('Không đọc được ảnh'); return; }
   const ds=db.phieu.filter(p=>!daTraKH(p)&&anhCuaPhieu(p).length);
   const jobs=[]; ds.forEach(p=>anhCuaPhieu(p).forEach(u=>jobs.push({p,u})));
-  const E=embLoad(); const can=jobs.filter(j=>!E[j.u]).length;
-  const show=(t)=>openSheet(`<h3 style="margin:0 0 8px">📷 Đang nhận diện đôi giày…</h3><div style="opacity:.85">${t}</div><div style="opacity:.6;font-size:13px;margin-top:8px">Lần đầu phải tải bộ nhận diện (~25MB) và học ảnh các phiếu, mất 1 đến 3 phút. Từ lần sau ra ngay.</div>`);
+  const show=(t)=>openSheet(`<h3 style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div><div style="opacity:.6;font-size:13px;margin-top:8px">Lần đầu phải tải bộ nhận diện (~25MB) và học ảnh các phiếu. Từ lần sau nhanh hơn nhiều.</div>`);
   show('Đang tải bộ nhận diện…');
-  let me; try{ me=await embImg(im); }catch(e){ openSheet('<h3>Không tải được bộ nhận diện</h3><div>Kiểm tra mạng rồi thử lại.</div><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
-  LS.setItem('dhtt_emb_on','1');
-  const best={}; let done=0; const q=jobs.slice();
-  await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); let v=null; try{ v=await embUrl(j.u); }catch(e){} done++;
-    if(done%3===0) show(`Đã so ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả${can?` · ${can} ảnh mới cần học`:''}`);
-    if(v){ const sc=cosv(me,v); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; } } }));
-  ds.forEach(p=>{ if(p.vt){ const sc=cosv(me,b64ToVec(p.vt))+0.02; if(!best[p.id]) best[p.id]={p,sc,u:anhCuaPhieu(p)[0]}; else if(sc>best[p.id].sc) best[p.id].sc=sc; } });
-  embSave();
-  const top=Object.values(best).sort((a,b)=>b.sc-a.sc).slice(0,5);
+  let Qs;
+  try{ Qs=[await embFull(im,0.8,false,10), await embFull(im,1,false,12), await embFull(im,0.6,false,10), await embFull(im,0.8,true,10)]; }
+  catch(e){ openSheet('<h3>Không tải được bộ nhận diện</h3><div>Kiểm tra mạng rồi thử lại.</div><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
+  // Bước 1: so tổng thể với mọi ảnh phiếu chưa trả
+  const recs={}; let done=0; const q=jobs.slice();
+  await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); try{ recs[j.u]=await embRec(j.u); }catch(e){} done++; if(done%3===0) show(`Bước 1: đã xem ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả`); } }));
+  const best={};
+  jobs.forEach(j=>{ const r=recs[j.u]; if(!r) return; const sc=Math.max(...Qs.map(Q=>cosv(Q.g,r.g))); if(!best[j.p.id]||sc>best[j.p.id].g) best[j.p.id]={p:j.p,g:sc,u:j.u}; });
+  // Bước 2: 12 phiếu giống nhất được so kỹ từng chi tiết (đường may, logo, đế, khóa…)
+  const short=Object.values(best).sort((a,b)=>b.g-a.g).slice(0,12);
+  show('Bước 2: đang so kỹ từng chi tiết của '+short.length+' phiếu giống nhất…'); await new Promise(r=>setTimeout(r,30));
+  for(const x of short){ let pm=0, pu=x.u;
+    for(const u of anhCuaPhieu(x.p)){ const r=recs[u]; if(!r) continue; const ps=Math.max(patchScore(Qs[0].p,r.p,r.D), patchScore(Qs[3].p,r.p,r.D)); if(ps>pm){ pm=ps; pu=u; } }
+    x.pt=pm; x.u=pu; x.sc=0.45*x.g+0.55*pm; }
+  short.sort((a,b)=>b.sc-a.sc);
+  const top=short.slice(0,4);
   if(!top.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
-  const pc=x=>Math.max(1,Math.min(99,Math.round((x-0.35)/0.5*100)));
-  openSheet(`<h3 style="margin:0 0 4px">📷 Có thể là của khách:</h3><div style="opacity:.7;font-size:13px;margin-bottom:10px">Xếp theo độ giống, bấm để mở phiếu</div>
-    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><img src="${qURL}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee"><b>Ảnh anh vừa chọn</b></div>
-    ${top.map((x,i)=>`<div style="padding:8px;margin-bottom:8px;border-radius:12px;background:${i?'#1b2230':'#0e3b46'};border:1px solid ${i?'#334':'#22d3ee'}"><div onclick="openPhieu(${x.p.id})" style="display:flex;gap:10px;align-items:center">
-      <img src="${fixImg(x.u)}" style="width:72px;height:72px;object-fit:cover;border-radius:10px">
-      <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:17px">${x.p.ma} · ${esc(x.p.ten||'')}</div>
+  const gap=top.length>1?top[0].sc-top[1].sc:1, chac=gap>0.04;
+  const pc=x=>Math.max(1,Math.min(99,Math.round((x-0.35)/0.45*100)));
+  openSheet(`<h3 style="margin:0 0 4px">📷 ${chac?'Đây là đồ của:':'Có thể là đồ của:'}</h3><div style="opacity:.7;font-size:13px;margin-bottom:10px">${chac?'AI khá chắc chắn. Bấm để mở phiếu.':'Mấy phiếu khá giống nhau, anh nhìn ảnh để chọn.'}</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><img src="${qURL}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee"><b>Ảnh anh vừa chụp</b></div>
+    ${top.map((x,i)=>`<div onclick="openPhieu(${x.p.id})" style="padding:8px;margin-bottom:8px;border-radius:12px;background:${i?'#1b2230':'#0e3b46'};border:${i?'1px solid #334':'2px solid #22d3ee'}">
+      <div style="display:flex;gap:10px;align-items:center">
+      <img src="${fixImg(x.u)}" style="width:${i?72:96}px;height:${i?72:96}px;object-fit:cover;border-radius:10px">
+      <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:${i?16:19}px">${x.p.ma} · ${esc(x.p.ten||'')}</div>
       <div style="opacity:.8;font-size:13px">${esc((x.p.items||[]).map(t=>t.ten).join(', ')).slice(0,60)}</div>
       <div style="font-size:13px;color:#fbbf24">${CO[x.p.co]||''} · giống ${pc(x.sc)}%</div></div></div>
-      <button type="button" onclick="nhanDungPhieu(${x.p.id})" style="width:100%;margin:8px 0 0;padding:12px;font-weight:900;border:none;border-radius:10px;background:${i?'#334155':'#16a34a'};color:#fff">✅ Đúng của ${esc(xungKH(x.p))}: thêm ảnh SAU & mở phiếu</button></div>`).join('')}
+      ${i?'':'<div style="margin-top:8px;padding:10px;text-align:center;font-weight:900;border-radius:10px;background:#16a34a">👉 Mở phiếu này</div>'}</div>`).join('')}
     <button type="button" onclick="closeSheet()" style="width:100%">Đóng</button>`);
 }
 async function layAnhData(id){
