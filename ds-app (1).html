@@ -2961,6 +2961,9 @@ const SYNC_OFF='dhtt_sync_off', DEF_SYNC_URL='https://script.google.com/macros/s
 const DEF_SYNC_TOK=(()=>{ try{ const m=(location.hash||'').match(/[#&]k=([^&]+)/); if(m){ const t=decodeURIComponent(m[1]); LS.setItem('dhtt_sync_token',t); LS.setItem('dhtt_sync_url',DEF_SYNC_URL); LS.removeItem('dhtt_sync_off'); return t; } }catch(e){} return LS.getItem('dhtt_sync_token')||''; })();
 if(DEF_SYNC_TOK && !LS.getItem(SYNC_KEY) && !LS.getItem(SYNC_OFF)){ LS.setItem(SYNC_KEY, DEF_SYNC_URL); LS.setItem(SYNC_TOKEN_KEY, DEF_SYNC_TOK); }
 let snap = JSON.parse(LS.getItem(SNAP_KEY) || '{}');
+// Dấu vân tay bản ghi rút gọn thành mã băm ngắn: bộ nhớ đồng bộ nhẹ hơn ~500KB, so sánh nhanh hơn
+function hsh(str){ let h1=0xdeadbeef, h2=0x41c6ce57; for(let i=0;i<str.length;i++){ const c=str.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); } h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (4294967296*(2097151&h2)+(h1>>>0)).toString(36); }
+try{ let mig=0; Object.values(snap).forEach(o=>{ if(o&&o.f&&o.f.length>16){ o.f=hsh(o.f); mig++; } }); if(mig) LS.setItem(SNAP_KEY, JSON.stringify(snap)); }catch(e){}
 let syncTimer = null, syncing = false;
 const TABS = [['nhan','Nhận đồ','＋'],['phieu','Phiếu','📋'],['khach','Khách','👤'],['bc','Báo cáo','📊'],['cd','Cài đặt','⚙️']];
 const CO = {vinh:'Cơ sở Vinh', cualo:'Cơ sở Cửa Lò'};
@@ -3036,7 +3039,7 @@ function tbBao(title,msg,tag){
 }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
-function save(){ clearTimeout(window._vtT); window._vtT=setTimeout(()=>{ try{ if(gemKey()) thNgam(); else embNgam(); }catch(e){} },6000); try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
+function save(){ clearTimeout(window._vtT); window._vtT=setTimeout(()=>{ try{ thNgam(); if(!gemKey()) embNgam(); }catch(e){} },6000); try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
 function tTouch(p){ let t=Math.max(Number(p.sua)||0, Number(p.ngayNhan)||0); (p.items||[]).forEach(i=>{ if(i.xongLuc>t) t=i.xongLuc; }); try{ payments(p).forEach(x=>{ if(Number(x.t)>t) t=Number(x.t); }); }catch(e){} return t; }
 
 let tab = 'nhan';
@@ -3554,7 +3557,7 @@ function renderList(){
   const el=$('#list'); if(el){ render(); return; } else if(!$('#sheet').classList.contains('show')) render();
 }
 function tbThumbs(p){
-  const l = listAnh(p).slice(0,1);
+  const l = [anhNhoDS(p)].filter(Boolean);
   if(!l.length) return '';
   return `<div class="anhs one"><img src="${l[0]}"></div>`;
 }
@@ -3581,7 +3584,7 @@ function dvGon(p){
   return it.slice(0,max).map(i=>`<div class="dg ${i.xong?'x':''}"><span>${i.xong?'✔ ':''}${esc(i.ten)}</span><b>${fmt(i.gia)}</b></div>`).join('')+(it.length>max?`<div class="mute" style="font-size:12px">+ ${it.length-max} món khác</div>`:'');
 }
 function rowHTML(p,showKh){
-  const st=stOf(p), anh=listAnh(p)[0];
+  const st=stOf(p), anh=anhNhoDS(p);
   const tien = daTra(p) ? '<span class="tt ok">Đã trả đủ</span>' : `<span class="tt no">Nợ ${fmt(conLai(p))}đ</span>`;
   return `<tr class="prow r-${st.k}" onclick="openPhieu(${p.id})">
     <td class="c-p"><div class="cpw">${anh?`<img class="pthumb" src="${anh}">`:'<div class="pthumb none">📷</div>'}<div><b class="pma">${p.ma}</b>${showKh?`<div class="pkh">${esc(p.ten||'Khách lẻ')}</div><div class="psdt">${esc(p.sdt||'')}</div>`:''}</div></div></td>
@@ -3991,6 +3994,8 @@ function tinChamSoc(ten){
   return `Chào a/c ${ten||''}, em Khánh bên Spa Đồ Hiệu Tử Tế ạ. Đồ mình dùng vẫn ổn chứ ạ, có vấn đề gì a/c nhắn em hỗ trợ ạ. Em cảm ơn a/c ạ`.replace('Chào a/c ,','Chào a/c,');
 }
 function listAnh(p){ return (p.anhs || (p.anh ? [p.anh] : [])).map(fixImg); }
+// Ảnh nhỏ cho danh sách: ảnh 256px có sẵn trong phiếu, hoặc ảnh thu nhỏ của Drive (~10KB) thay cho ảnh gốc 1MB
+function anhNhoDS(p,w){ const u=anhDau(p); if(!u) return ''; if(p.th&&p.thu===u) return p.th; const id=driveId(u); return id?(IMG_CACHE[id]||'https://drive.google.com/thumbnail?id='+id+'&sz=w'+(w||240)):u; }
 function listAnhData(p){ return (p.anhs || (p.anh ? [p.anh] : [])).map(u=>{ const id=driveId(u); return id ? (IMG_CACHE[id]||IMG_BLANK) : u; }); }
 /* Ảnh Drive: tải qua máy chủ (đổi sang data URL) để hiện được trên mọi máy */
 const IMG_CACHE = {};
@@ -3998,19 +4003,23 @@ const IMG_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAA
 function driveId(u){ const m = String(u).match(/drive\.google\.com\/uc\?export=view&id=([\w-]+)/); return m ? m[1] : null; }
 function fixImg(u){ const id = driveId(u); if(!id) return u; return IMG_CACHE[id] || ('https://drive.google.com/thumbnail?id='+id+'&sz=w800'); }
 const IMGK='dsapp-img-v1';
-(async()=>{ try{ const c=await caches.open(IMGK); for(const r of await c.keys()){ const id=new URL(r.url).searchParams.get('id'); if(id && !IMG_CACHE[id]){ const res=await c.match(r); IMG_CACHE[id]=await res.text(); } } }catch(e){} })();
+// Ảnh gốc không nạp hết vào RAM nữa (trước đây ~85MB). Chỉ giữ 30 ảnh gần nhất, còn lại đọc từ bộ nhớ đệm khi cần. Dọn ảnh của phiếu đã trả quá 14 ngày.
+function imgNho(id,d){ IMG_CACHE[id]=d; const ks=Object.keys(IMG_CACHE); if(ks.length>30) ks.slice(0,ks.length-30).forEach(k=>delete IMG_CACHE[k]); }
+setTimeout(async()=>{ try{ const c=await caches.open(IMGK), giu=new Set(), cu=Date.now()-14*864e5;
+  db.phieu.forEach(p=>{ const t=p.ngayLay||p.traLuc||0; if(daTraKH(p)&&t&&t<cu) return; [...rawAnh(p),...(p.anhSau||[])].forEach(u=>{ const id=driveId(u); if(id) giu.add(id); }); });
+  for(const r of await c.keys()){ const id=new URL(r.url).searchParams.get('id'); if(id&&!giu.has(id)) await c.delete(r); } }catch(e){} },20000);
 let WARM_RUN=false;
 async function warmImgs(){
   if(WARM_RUN) return; const url = LS.getItem(SYNC_KEY), tok = LS.getItem(SYNC_TOKEN_KEY);
   if(!url) return;
   const ids = [];
-  db.phieu.filter(p=>!p.ngayLay).concat(db.phieu.filter(p=>p.ngayLay)).forEach(p=>(p.anhs||[]).slice(0,1).forEach(a=>{ const id=driveId(a); if(id && !IMG_CACHE[id] && !ids.includes(id)) ids.push(id); }));
+  db.phieu.filter(p=>!daTraKH(p)&&choLay(p)).forEach(p=>(p.anhSau||[]).forEach(a=>{ const id=driveId(a); if(id && !IMG_CACHE[id] && !ids.includes(id)) ids.push(id); }));
   if(!ids.length) return;
   WARM_RUN=true; let c=null; try{ c=await caches.open(IMGK); }catch(e){}
   const one=async id=>{ try{
       const r = await fetch(url+'?page=img&id='+encodeURIComponent(id)+'&token='+encodeURIComponent(tok));
       const j = await r.json();
-      if(j.ok){ IMG_CACHE[id] = j.data; if(c) c.put('https://img.local/?id='+id, new Response(j.data)); }
+      if(j.ok){ imgNho(id,j.data); if(c) c.put('https://img.local/?id='+id, new Response(j.data)); }
     }catch(e){} };
   const q=ids.slice(); await Promise.all([1,2,3].map(async()=>{ while(q.length) await one(q.shift()); }));
   WARM_RUN=false;
@@ -4089,7 +4098,7 @@ function dataToFile(d,name){
 }
 function guiNhomZalo(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
-  if(listAnhData(p).slice(0,1).some(d=>d===IMG_BLANK)){ warmImgs(); toast('Ảnh đang tải về máy, chờ 5 giây rồi ấn lại'); return; }
+  if(listAnhData(p).slice(0,1).some(d=>d===IMG_BLANK)){ const id=driveId(rawAnh(p)[0]); if(id) layAnhData(id).catch(()=>{}); toast('Ảnh đang tải về máy, chờ 5 giây rồi ấn lại'); return; }
   chepAnhNhom(p);
 }
 let ANHK=null;
@@ -4180,7 +4189,7 @@ async function embNgam(){
     for(const u of q){ if(document.hidden) break; if(gemKey()){ try{ await thumbUrl(u); }catch(e){} continue; } if(EMB_MEM[u]||(EMB_MEM[u]=await IDB_EMB.get(u))) continue; EMB_MEM[u]=await embRec(u); await new Promise(r=>setTimeout(r,30)); } }catch(e){}
   EMB_BG=false;
 }
-setTimeout(()=>{ if(gemKey()){ thNgam(); return; } if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(()=>{ if(gemKey()) thNgam(); else embNgam(); },4000); });
+setTimeout(()=>{ thNgam(); if(gemKey()) return; if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(()=>{ thNgam(); if(!gemKey()) embNgam(); },4000); });
 // ===== Gemini (Google AI, miễn phí theo mã riêng của tiệm): nhìn như người, nhận đúng món đồ dù chụp góc khác, đã làm sạch =====
 function gemKey(){ return ((db.cfg||{}).gem||'').trim(); }
 function anhNho(im,M){ const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, k=Math.min(1,M/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.82); }
@@ -4194,9 +4203,9 @@ function anhDau(p){ return rawAnh(p)[0]||(p.anhSau||[])[0]||''; }
 async function thPhieu(p){ const u=anhDau(p); if(!u) return null; if(p.th&&p.thu===u) return p.th;
   let src=u; if(!u.startsWith('data:')){ const t=await IDB_EMB.get('t:'+u); if(t) src=t; else { const id=driveId(u); if(id){ try{ src=await layAnhData(id); }catch(e){ return null; } } } }
   const im=await anhLoad(src); if(!im) return null; const c=document.createElement('canvas'), w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, k=Math.min(1,256/Math.max(w,h)); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const cur=db.phieu.find(x=>x.id===p.id)||p; cur.th=c.toDataURL('image/jpeg',0.72); cur.thu=u; return cur.th; }
+  const cur=db.phieu.find(x=>x.id===p.id)||p; cur.th=c.toDataURL('image/jpeg',0.66); cur.thu=u; return cur.th; }
 let TH_BG=false;
-async function thNgam(){ if(TH_BG||!gemKey()) return; TH_BG=true; let doi=0;
+async function thNgam(){ if(TH_BG) return; TH_BG=true; let doi=0;
   try{ for(const p of db.phieu){ if(daTraKH(p)){ if(p.th){ delete p.th; delete p.thu; doi++; } continue; }
       if(document.hidden) break; const u=anhDau(p); if(!u||(p.th&&p.thu===u)) continue; if(await thPhieu(p)) doi++; } }catch(e){}
   TH_BG=false; if(doi){ localSave(); queueSync(); } }
@@ -4272,7 +4281,7 @@ function tkVe(co){
   const pc=x=>Math.max(1,Math.min(99,Math.round((x.sc-0.3)/0.5*100)));
   if(!R.all.length&&!R.gemOnly){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const card=(x,i)=>`<div onclick="openPhieu(${x.p.id})" style="border-radius:12px;overflow:hidden;background:${i?'#1b2230':'#0e3b46'};border:${i?'1px solid #334':'3px solid #22d3ee'}">
-    <img src="${fixImg((x.p.anhs&&x.p.anhs[0])||x.u)}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
+    <img src="${anhNhoDS(x.p,400)||fixImg(x.u)}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
     <div style="padding:6px 8px"><div style="font-weight:900;font-size:${i?14:16}px">${i?'':'⭐ '}${x.p.ma} · ${esc(x.p.ten||'')}</div>
     <div style="font-weight:900;color:#fbbf24;font-size:${i?14:16}px">Giống ${x.gm?x.pct:pc(x)}%${x.gm?' <span style="color:#4ade80;font-size:12px">🤖 AI xác nhận</span>':''}</div>${x.gm&&x.ly?`<div style="font-size:12px;color:#a7f3d0">${esc(x.ly)}</div>`:''}
     <div style="opacity:.75;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.p.items||[]).map(t=>t.ten).join(', '))}</div></div></div>`;
@@ -4286,8 +4295,9 @@ function tkVe(co){
 async function layAnhData(id){
   const url=LS.getItem(SYNC_KEY), tok=LS.getItem(SYNC_TOKEN_KEY);
   if(IMG_CACHE[id]) return IMG_CACHE[id];
+  try{ const m=await (await caches.open(IMGK)).match('https://img.local/?id='+id); if(m){ const d=await m.text(); imgNho(id,d); return d; } }catch(e){}
   const r=await fetch(url+'?page=img&id='+encodeURIComponent(id)+'&token='+encodeURIComponent(tok)); const j=await r.json();
-  if(j.ok){ IMG_CACHE[id]=j.data; try{ (await caches.open(IMGK)).put('https://img.local/?id='+id, new Response(j.data)); }catch(e){} return j.data; }
+  if(j.ok){ imgNho(id,j.data); try{ (await caches.open(IMGK)).put('https://img.local/?id='+id, new Response(j.data)); }catch(e){} return j.data; }
   throw new Error('img');
 }
 async function guiAnhKhach(id){
@@ -5187,7 +5197,7 @@ window.addEventListener('popstate', e=>{
 });
 
 /* ---------- đồng bộ online ---------- */
-function fp(r){ return JSON.stringify(r, (k,v)=> (k==='anhs'||k==='anhSau') ? (v||[]).map(a=>a.length+':'+a.slice(-24)) : v); }
+function fp(r){ return hsh(JSON.stringify(r, (k,v)=> (k==='anhs'||k==='anhSau') ? (v||[]).map(a=>a.length+':'+a.slice(-24)) : v)); }
 function setSyncMsg(t){ const el=$('#co-now'); if(el) el.textContent=t; }
 function saveSnap(){ try{ LS.setItem(SNAP_KEY, JSON.stringify(snap)); }catch(e){} }
 function allRecs(){
@@ -5357,7 +5367,7 @@ window.addEventListener('blur', flushEverything);
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushEverything(); });
 setInterval(flushAll, 2000);
 if(LS.getItem(SYNC_KEY)) sync();
-warmImgs(); setInterval(warmImgs, 6000);
+setTimeout(warmImgs,8000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(warmImgs,5000); });
 </script>
 </body>
 </html>
