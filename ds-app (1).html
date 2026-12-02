@@ -4184,35 +4184,32 @@ async function timTheoFile(f){
   const jobs=[]; ds.forEach(p=>anhCuaPhieu(p).forEach(u=>jobs.push({p,u})));
   const show=(t)=>openSheet(`<h3 style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div><div style="opacity:.6;font-size:13px;margin-top:8px">Lần đầu phải tải bộ nhận diện (~25MB) và học ảnh các phiếu. Từ lần sau nhanh hơn nhiều.</div>`);
   show('Đang tải bộ nhận diện…');
-  let Qs;
-  try{ Qs=[await embFull(im,0.8,false,10), await embFull(im,1,false,12), await embFull(im,0.6,false,10), await embFull(im,0.8,true,10)]; }
+  let Qs; try{ Qs=[await embFull(im,1,false,4), await embFull(im,0.8,false,4), await embFull(im,0.6,false,4)]; }
   catch(e){ openSheet('<h3>Không tải được bộ nhận diện</h3><div>Kiểm tra mạng rồi thử lại.</div><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
-  // Bước 1: so tổng thể với mọi ảnh phiếu chưa trả
   const recs={}; let done=0; const q=jobs.slice();
-  await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); try{ recs[j.u]=await embRec(j.u); }catch(e){} done++; if(done%3===0) show(`Bước 1: đã xem ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả`); } }));
+  await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); try{ recs[j.u]=await embRec(j.u); }catch(e){} done++; if(done%3===0) show(`Đã xem ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả`); } }));
   const best={};
-  jobs.forEach(j=>{ const r=recs[j.u]; if(!r) return; const sc=Math.max(...Qs.map(Q=>cosv(Q.g,r.g))); if(!best[j.p.id]||sc>best[j.p.id].g) best[j.p.id]={p:j.p,g:sc,u:j.u}; });
-  // Bước 2: 12 phiếu giống nhất được so kỹ từng chi tiết (đường may, logo, đế, khóa…)
-  const short=Object.values(best).sort((a,b)=>b.g-a.g).slice(0,12);
-  show('Bước 2: đang so kỹ từng chi tiết của '+short.length+' phiếu giống nhất…'); await new Promise(r=>setTimeout(r,30));
-  for(const x of short){ let pm=0, pu=x.u;
-    for(const u of anhCuaPhieu(x.p)){ const r=recs[u]; if(!r) continue; const ps=Math.max(patchScore(Qs[0].p,r.p,r.D), patchScore(Qs[3].p,r.p,r.D)); if(ps>pm){ pm=ps; pu=u; } }
-    x.pt=pm; x.u=pu; x.sc=0.45*x.g+0.55*pm; }
-  short.sort((a,b)=>b.sc-a.sc);
-  const top=short.slice(0,4);
-  if(!top.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
-  const gap=top.length>1?top[0].sc-top[1].sc:1, chac=gap>0.04;
-  const pc=x=>Math.max(1,Math.min(99,Math.round((x-0.35)/0.45*100)));
-  openSheet(`<h3 style="margin:0 0 4px">📷 ${chac?'Đây là đồ của:':'Có thể là đồ của:'}</h3><div style="opacity:.7;font-size:13px;margin-bottom:10px">${chac?'AI khá chắc chắn. Bấm để mở phiếu.':'Mấy phiếu khá giống nhau, anh nhìn ảnh để chọn.'}</div>
-    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><img src="${qURL}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee"><b>Ảnh anh vừa chụp</b></div>
-    ${top.map((x,i)=>`<div onclick="openPhieu(${x.p.id})" style="padding:8px;margin-bottom:8px;border-radius:12px;background:${i?'#1b2230':'#0e3b46'};border:${i?'1px solid #334':'2px solid #22d3ee'}">
-      <div style="display:flex;gap:10px;align-items:center">
-      <img src="${fixImg(x.u)}" style="width:${i?72:96}px;height:${i?72:96}px;object-fit:cover;border-radius:10px">
-      <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:${i?16:19}px">${x.p.ma} · ${esc(x.p.ten||'')}</div>
-      <div style="opacity:.8;font-size:13px">${esc((x.p.items||[]).map(t=>t.ten).join(', ')).slice(0,60)}</div>
-      <div style="font-size:13px;color:#fbbf24">${CO[x.p.co]||''} · giống ${pc(x.sc)}%</div></div></div>
-      ${i?'':'<div style="margin-top:8px;padding:10px;text-align:center;font-weight:900;border-radius:10px;background:#16a34a">👉 Mở phiếu này</div>'}</div>`).join('')}
-    <button type="button" onclick="closeSheet()" style="width:100%">Đóng</button>`);
+  jobs.forEach(j=>{ const r=recs[j.u]; if(!r) return; const sc=Math.max(...Qs.map(Q=>cosv(Q.g,r.g))); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; });
+  // Ưu tiên phiếu chưa làm xong / chưa có ảnh sau (đồ vừa làm xong thường thuộc nhóm này)
+  Object.values(best).forEach(x=>{ if(!xongHet(x.p)) x.sc+=0.02; if(!(x.p.anhSau||[]).length) x.sc+=0.02; });
+  window.TK_RES={all:Object.values(best).sort((a,b)=>b.sc-a.sc), qURL, co:(Object.values(best).sort((a,b)=>b.sc-a.sc)[0]||{p:{}}).p.co||'vinh'};
+  tkVe();
+}
+// Kết quả: AI xếp phiếu giống nhất lên đầu, kèm lưới ảnh TẤT CẢ đồ chưa trả ở cơ sở đó để anh nhìn là chọn được ngay
+function tkVe(co){
+  const R=window.TK_RES; if(!R) return; if(co) R.co=co;
+  const L=R.all.filter(x=>x.p.co===R.co);
+  if(!R.all.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
+  const card=(x,i)=>`<div onclick="openPhieu(${x.p.id})" style="border-radius:12px;overflow:hidden;background:${i?'#1b2230':'#0e3b46'};border:${i?'1px solid #334':'3px solid #22d3ee'}">
+    <img src="${fixImg((x.p.anhs&&x.p.anhs[0])||x.u)}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
+    <div style="padding:6px 8px"><div style="font-weight:900;font-size:${i?14:16}px">${i?'':'⭐ '}${x.p.ma} · ${esc(x.p.ten||'')}</div>
+    <div style="opacity:.75;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.p.items||[]).map(t=>t.ten).join(', '))}</div></div></div>`;
+  openSheet(`<h3 style="margin:0 0 6px">📷 Đồ này của khách nào?</h3>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="${R.qURL}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee">
+    <div style="font-size:13px;opacity:.8">AI xếp đồ giống nhất lên đầu (⭐). Nhìn ảnh rồi bấm đúng phiếu để mở.</div></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">${['vinh','cualo'].map(c=>`<button type="button" onclick="tkVe('${c}')" style="flex:1;margin:0;padding:10px;font-weight:800;border-radius:10px;${R.co===c?'background:#2563eb;color:#fff':''}">${CO[c]} (${R.all.filter(x=>x.p.co===c).length})</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${L.map(card).join('')||'<div style="opacity:.7">Không có đồ chưa trả ở cơ sở này</div>'}</div>
+    <button type="button" onclick="closeSheet()" style="width:100%;margin-top:10px">Đóng</button>`);
 }
 async function layAnhData(id){
   const url=LS.getItem(SYNC_KEY), tok=LS.getItem(SYNC_TOKEN_KEY);
