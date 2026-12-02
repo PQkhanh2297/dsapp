@@ -3036,7 +3036,7 @@ function tbBao(title,msg,tag){
 }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
-function save(){ clearTimeout(window._vtT); window._vtT=setTimeout(()=>{ try{ embNgam(); }catch(e){} },6000); try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
+function save(){ clearTimeout(window._vtT); window._vtT=setTimeout(()=>{ try{ if(gemKey()) thNgam(); else embNgam(); }catch(e){} },6000); try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
 function tTouch(p){ let t=Math.max(Number(p.sua)||0, Number(p.ngayNhan)||0); (p.items||[]).forEach(i=>{ if(i.xongLuc>t) t=i.xongLuc; }); try{ payments(p).forEach(x=>{ if(Number(x.t)>t) t=Number(x.t); }); }catch(e){} return t; }
 
 let tab = 'nhan';
@@ -4180,7 +4180,7 @@ async function embNgam(){
     for(const u of q){ if(document.hidden) break; if(gemKey()){ try{ await thumbUrl(u); }catch(e){} continue; } if(EMB_MEM[u]||(EMB_MEM[u]=await IDB_EMB.get(u))) continue; EMB_MEM[u]=await embRec(u); await new Promise(r=>setTimeout(r,30)); } }catch(e){}
   EMB_BG=false;
 }
-setTimeout(()=>{ if(gemKey()){ embNgam(); return; } if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
+setTimeout(()=>{ if(gemKey()){ thNgam(); return; } if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(()=>{ if(gemKey()) thNgam(); else embNgam(); },4000); });
 // ===== Gemini (Google AI, miễn phí theo mã riêng của tiệm): nhìn như người, nhận đúng món đồ dù chụp góc khác, đã làm sạch =====
 function gemKey(){ return ((db.cfg||{}).gem||'').trim(); }
 function anhNho(im,M){ const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, k=Math.min(1,M/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.82); }
@@ -4189,13 +4189,25 @@ async function thumbUrl(u){
   const id=driveId(u); let src=u; if(id){ try{ src=await layAnhData(id); }catch(e){ return null; } }
   const im=await anhLoad(src); if(!im) return null; const t=anhNho(im,448); await IDB_EMB.set(k,t); return t;
 }
+// Ảnh nhỏ 256px của mỗi phiếu chưa trả, lưu trong phiếu và đồng bộ: máy nào cũng có sẵn, tìm theo ảnh không phải tải ảnh gốc 1MB
+function anhDau(p){ return rawAnh(p)[0]||(p.anhSau||[])[0]||''; }
+async function thPhieu(p){ const u=anhDau(p); if(!u) return null; if(p.th&&p.thu===u) return p.th;
+  let src=u; if(!u.startsWith('data:')){ const t=await IDB_EMB.get('t:'+u); if(t) src=t; else { const id=driveId(u); if(id){ try{ src=await layAnhData(id); }catch(e){ return null; } } } }
+  const im=await anhLoad(src); if(!im) return null; const c=document.createElement('canvas'), w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, k=Math.min(1,256/Math.max(w,h)); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const cur=db.phieu.find(x=>x.id===p.id)||p; cur.th=c.toDataURL('image/jpeg',0.72); cur.thu=u; return cur.th; }
+let TH_BG=false;
+async function thNgam(){ if(TH_BG||!gemKey()) return; TH_BG=true; let doi=0;
+  try{ for(const p of db.phieu){ if(daTraKH(p)){ if(p.th){ delete p.th; delete p.thu; doi++; } continue; }
+      if(document.hidden) break; const u=anhDau(p); if(!u||(p.th&&p.thu===u)) continue; if(await thPhieu(p)) doi++; } }catch(e){}
+  TH_BG=false; if(doi){ localSave(); queueSync(); } }
 async function gemTim(im,ds,tok,qURL){
   const set=(o)=>{ const R=window.TK_RES; if(window.TK_TOK!==tok) return; if(R&&R.tok===tok){ Object.assign(R,o); if($('#sheet').classList.contains('show')&&document.getElementById('tkRes')) tkVe(); } else window.TK_GEM_PEND=Object.assign({tok},o); };
   try{
-    const list=ds.slice(0,70), jobs=[]; list.forEach(p=>{ const a=rawAnh(p), b=p.anhSau||[]; [a[0]||b[0]].filter(Boolean).forEach(u=>jobs.push({p,u})); });
-    const th={}; const q=jobs.slice(); await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const j=q.shift(); try{ th[j.u]=await thumbUrl(j.u); }catch(e){} } }));
+    const list=ds.slice(0,70), jobs=[]; list.forEach(p=>{ const u=anhDau(p); if(u) jobs.push({p,u}); });
+    const th={}; const q=jobs.slice(); await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const j=q.shift(); try{ th[j.u]=await thPhieu(j.p); }catch(e){} } }));
+    try{ localSave(); }catch(e){}
     const parts=[{text:'Shoe/bag repair shop. IMAGE A (first image) shows an item a worker is holding now (different angle/background, maybe held in a hand, maybe already cleaned or repaired). Then come photos of every item currently in the shop, each labelled with its ticket code (a ticket may hold several items, ignore text stickers). Which tickets contain the SAME product as image A (same brand, same model, same colorway)? Only list real matches; skip anything with a different color, type or model. Max 4, best first, as JSON [{"ma":"code","pct":0-100,"ly":"lý do ngắn tiếng Việt"}]. Return [] if none.'},
-      {inline_data:{mime_type:'image/jpeg',data:anhNho(im,640).split(',')[1]}}];
+      {inline_data:{mime_type:'image/jpeg',data:anhNho(im,512).split(',')[1]}}];
     list.forEach(p=>{ const us=jobs.filter(j=>j.p===p&&th[j.u]); if(!us.length) return; parts.push({text:'Ticket '+p.ma+':'}); us.forEach(j=>parts.push({inline_data:{mime_type:'image/jpeg',data:th[j.u].split(',')[1]}})); });
     let out=null, err='';
     for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest','gemini-3.5-flash']){
@@ -4211,6 +4223,7 @@ async function gemTim(im,ds,tok,qURL){
 }
 function luuGem(){ const v=($('#gemKey')||{}).value||''; db.cfg=db.cfg||{}; db.cfg.gem=v.trim(); save(); try{ sync(); }catch(e){} toast(v.trim()?'Đã lưu mã Gemini, tìm theo ảnh sẽ chính xác hơn':'Đã tắt Gemini'); render(); }
 function timTheoAnh(){
+  if(gemKey()){ try{ fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite',{headers:{'x-goog-api-key':gemKey()}}).catch(()=>{}); }catch(e){} thNgam(); }
   CAMT=null; try{ if(CAMW&&!CAMW.closed) CAMW.close(); }catch(e){} embModel().catch(()=>{});
   openSheet(`<h3 style="margin:0 0 10px">📷 Tìm đồ của khách nào</h3>
     <button type="button" onclick="tkMo(true)" style="width:100%;margin:0 0 10px;padding:18px;font-size:18px;font-weight:900;border:none;border-radius:14px;background:#0e7490;color:#fff">📷 Chụp ảnh</button>
@@ -5272,7 +5285,7 @@ async function sync(){
       for(const a of (p[key]||[]).slice()){
         if(!a.startsWith('data:')) continue;
         let r=null; try{ r = await api({action:'photo', name:(key==='anhSau'?'sau-':'anh-')+p.ma+'-'+Date.now()+'.jpg', data:a}); }catch(e){}
-        if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===p.id)||p; cur[key]=(cur[key]||[]).map(x=>x===a?r.url:x); if(cur!==p) p[key]=cur[key]; localSave(); }
+        if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===p.id)||p; cur[key]=(cur[key]||[]).map(x=>x===a?r.url:x); if(cur.thu===a) cur.thu=r.url; if(cur!==p) p[key]=cur[key]; localSave(); }
       }
     }
     localSave();
