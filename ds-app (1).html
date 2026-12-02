@@ -4177,7 +4177,13 @@ async function embNgam(){
   EMB_BG=false;
 }
 setTimeout(embNgam,8000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
-function timTheoAnh(){ let i=document.getElementById('tkAnhIn'); if(!i){ i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.id='tkAnhIn'; i.style.display='none'; i.onchange=()=>{ const f=i.files&&i.files[0]; i.value=''; if(f) timTheoFile(f); }; document.body.appendChild(i); } i.click(); }
+function timTheoAnh(){
+  openSheet(`<h3 style="margin:0 0 10px">📷 Tìm đồ của khách nào</h3>
+    <button type="button" onclick="tkMo(true)" style="width:100%;margin:0 0 10px;padding:18px;font-size:18px;font-weight:900;border:none;border-radius:14px;background:#0e7490;color:#fff">📷 Chụp ảnh</button>
+    <button type="button" onclick="tkMo(false)" style="width:100%;margin:0 0 10px;padding:18px;font-size:18px;font-weight:900;border:none;border-radius:14px;background:#334155;color:#fff">🖼 Chọn ảnh có sẵn</button>
+    <button type="button" onclick="closeSheet()" style="width:100%">Hủy</button>`);
+}
+function tkMo(cam){ let i=document.getElementById('tkAnhIn'); if(i) i.remove(); i=document.createElement('input'); i.type='file'; i.accept='image/*'; if(cam) i.setAttribute('capture','environment'); i.id='tkAnhIn'; i.style.display='none'; i.onchange=()=>{ const f=i.files&&i.files[0]; if(f) timTheoFile(f); }; document.body.appendChild(i); i.click(); }
 async function timTheoFile(f){
   const qURL=URL.createObjectURL(f), im=await anhLoad(qURL); if(!im){ toast('Không đọc được ảnh'); return; }
   const ds=db.phieu.filter(p=>!daTraKH(p)&&anhCuaPhieu(p).length);
@@ -4198,16 +4204,18 @@ async function timTheoFile(f){
 // Kết quả: AI xếp phiếu giống nhất lên đầu, kèm lưới ảnh TẤT CẢ đồ chưa trả ở cơ sở đó để anh nhìn là chọn được ngay
 function tkVe(co){
   const R=window.TK_RES; if(!R) return; if(co) R.co=co;
-  const L=R.all.filter(x=>x.p.co===R.co);
+  const L=R.all.filter(x=>x.p.co===R.co).slice(0,4);
+  const pc=x=>Math.max(1,Math.min(99,Math.round((x.sc-0.3)/0.5*100)));
   if(!R.all.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const card=(x,i)=>`<div onclick="openPhieu(${x.p.id})" style="border-radius:12px;overflow:hidden;background:${i?'#1b2230':'#0e3b46'};border:${i?'1px solid #334':'3px solid #22d3ee'}">
     <img src="${fixImg((x.p.anhs&&x.p.anhs[0])||x.u)}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
     <div style="padding:6px 8px"><div style="font-weight:900;font-size:${i?14:16}px">${i?'':'⭐ '}${x.p.ma} · ${esc(x.p.ten||'')}</div>
+    <div style="font-weight:900;color:#fbbf24;font-size:${i?14:16}px">Giống ${pc(x)}%</div>
     <div style="opacity:.75;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.p.items||[]).map(t=>t.ten).join(', '))}</div></div></div>`;
   openSheet(`<h3 style="margin:0 0 6px">📷 Đồ này của khách nào?</h3>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="${R.qURL}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee">
-    <div style="font-size:13px;opacity:.8">AI xếp đồ giống nhất lên đầu (⭐). Nhìn ảnh rồi bấm đúng phiếu để mở.</div></div>
-    <div style="display:flex;gap:6px;margin-bottom:8px">${['vinh','cualo'].map(c=>`<button type="button" onclick="tkVe('${c}')" style="flex:1;margin:0;padding:10px;font-weight:800;border-radius:10px;${R.co===c?'background:#2563eb;color:#fff':''}">${CO[c]} (${R.all.filter(x=>x.p.co===c).length})</button>`).join('')}</div>
+    <div style="font-size:13px;opacity:.8">4 món giống nhất mỗi cơ sở, xếp theo % giảm dần. ⭐ là giống nhất. Bấm vào để mở phiếu.</div></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">${['vinh','cualo'].map(c=>`<button type="button" onclick="tkVe('${c}')" style="flex:1;margin:0;padding:10px;font-weight:800;border-radius:10px;${R.co===c?'background:#2563eb;color:#fff':''}">${CO[c]}</button>`).join('')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${L.map(card).join('')||'<div style="opacity:.7">Không có đồ chưa trả ở cơ sở này</div>'}</div>
     <button type="button" onclick="closeSheet()" style="width:100%;margin-top:10px">Đóng</button>`);
 }
