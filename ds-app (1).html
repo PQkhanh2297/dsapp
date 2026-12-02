@@ -3647,7 +3647,8 @@ function msgZalo(p){
   return `Dạ em chào ${x}, bên em đã nhận đồ phiếu ${p.ma} ạ. Dự kiến ${hen} xong, em báo mình ngay. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
 }
 // tin gửi dạng chữ: khi đồ đã xong thì kèm lời xin đánh giá + link Google Maps, Facebook
-function msgGui(p){ return choLay(p) ? msgDanhGia(p) : msgZalo(p); }
+// Đồ đã làm xong (kể cả đã trả khách) → tin xin đánh giá 5⭐ kèm link; đồ mới nhận → tin báo đã nhận
+function msgGui(p){ return (choLay(p)||(daTraKH(p)&&(p.anhSau||[]).length)||(p.items||[]).length&&(p.items||[]).every(i=>i.xong)) ? msgDanhGia(p) : msgZalo(p); }
 function msgLay(p){
   const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Cạnh trường THPT Cửa Lò 2, Đ. Nguyễn Huệ, Cửa Lò)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
   const xong=p.items.filter(i=>i.xong), con=p.items.filter(i=>!i.xong), het=p.buoc===2||!con.length;
@@ -4819,7 +4820,7 @@ function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
   toast('Đang ghép ảnh thành phẩm...');
-  const tin=msgGui(p);
+  const tin=msgDanhGia(p);
   setShare(sauBlob(p),tin,'xong-'+p.ma+'.png');
   if(window.EP==='zl'){ window.EP=''; db.dgIx=(Number(db.dgIx)||0)+1; save();
     const item=new ClipboardItem({'image/png': sauBlob(p)});
