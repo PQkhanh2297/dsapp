@@ -4123,19 +4123,21 @@ async function sigUrl(u){
   const im=await anhLoad(src); if(!im) return null; const sg=sigOf(im); S[u]=sg; return sg;
 }
 // AI nhận diện đôi giày (DINOv2, chạy ngay trên máy, miễn phí): nhận theo hình dáng, đường may, logo, không chỉ theo màu
-const EMB_KEY='dhtt_emb1'; let EMBS=null, EXT=null, EXT_P=null;
+const EMB_KEY='dhtt_emb2'; let EMBS=null, EXT=null, EXT_P=null;
 function embLoad(){ if(!EMBS){ try{ EMBS=JSON.parse(LS.getItem(EMB_KEY)||'{}'); }catch(e){ EMBS={}; } } return EMBS; }
 function embSave(){ try{ LS.setItem(EMB_KEY,JSON.stringify(EMBS)); }catch(e){} }
 function embModel(){
-  if(!EXT_P) EXT_P=(async()=>{ const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2'); T.env.allowLocalModels=false;
-    EXT=await T.pipeline('image-feature-extraction','Xenova/dinov2-small',{dtype:'q8'}); return EXT; })().catch(e=>{ EXT_P=null; throw e; });
+  const tai=async()=>{ const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2'); T.env.allowLocalModels=false;
+    return await T.pipeline('image-feature-extraction','Xenova/dinov2-small',{dtype:'q8'}); };
+  if(!EXT_P) EXT_P=(async()=>{ try{ EXT=await tai(); }catch(e){ await new Promise(r=>setTimeout(r,1500)); EXT=await tai(); } return EXT; })().catch(e=>{ EXT_P=null; throw e; });
   return EXT_P;
 }
 function b64ToVec(s){ const b=atob(s), v=new Float32Array(b.length); for(let i=0;i<b.length;i++){ let x=b.charCodeAt(i); if(x>127) x-=256; v[i]=x/127; } return v; }
 function vecToB64(v){ let s=''; for(let i=0;i<v.length;i++){ let x=Math.max(-127,Math.min(127,Math.round(v[i]*127))); s+=String.fromCharCode(x<0?x+256:x); } return btoa(s); }
 async function embImg(im){
-  const ext=await embModel(), S=256, c=document.createElement('canvas'), w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, k=S/Math.max(w,h);
-  c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  // cắt giữa 75% để bớt nền bàn, đồ đạc xung quanh; AI tập trung vào đôi giày
+  const ext=await embModel(), S=224, c=document.createElement('canvas'), w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, cw=w*0.75, ch=h*0.75, k=S/Math.max(cw,ch);
+  c.width=Math.round(cw*k); c.height=Math.round(ch*k); c.getContext('2d').drawImage(im,(w-cw)/2,(h-ch)/2,cw,ch,0,0,c.width,c.height);
   const out=await ext(c.toDataURL('image/jpeg',0.9)), D=out.dims[2], d=out.data, T=out.dims[1];
   const v=new Float32Array(D*2); for(let j=0;j<D;j++) v[j]=d[j];               // CLS: tổng thể đôi giày
   for(let t=1;t<T;t++) for(let j=0;j<D;j++) v[D+j]+=d[t*D+j];                    // trung bình các mảnh: chi tiết
@@ -4176,7 +4178,7 @@ async function timTheoFile(f){
   embSave();
   const top=Object.values(best).sort((a,b)=>b.sc-a.sc).slice(0,5);
   if(!top.length){ openSheet('<h3>Không có phiếu nào có ảnh để so</h3><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
-  const pc=x=>Math.max(0,Math.min(99,Math.round((x-0.3)/0.65*100)));
+  const pc=x=>Math.max(1,Math.min(99,Math.round((x-0.35)/0.5*100)));
   openSheet(`<h3 style="margin:0 0 4px">📷 Có thể là của khách:</h3><div style="opacity:.7;font-size:13px;margin-bottom:10px">Xếp theo độ giống, bấm để mở phiếu</div>
     <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><img src="${qURL}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee"><b>Ảnh anh vừa chọn</b></div>
     ${top.map((x,i)=>`<div onclick="openPhieu(${x.p.id})" style="display:flex;gap:10px;align-items:center;padding:8px;margin-bottom:8px;border-radius:12px;background:${i?'#1b2230':'#0e3b46'};border:1px solid ${i?'#334':'#22d3ee'}">
