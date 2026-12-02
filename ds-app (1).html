@@ -4123,7 +4123,7 @@ async function sigUrl(u){
   const im=await anhLoad(src); if(!im) return null; const sg=sigOf(im); S[u]=sg; return sg;
 }
 // AI nhận diện đôi giày (DINOv2, chạy ngay trên máy, miễn phí): nhận theo hình dáng, đường may, logo, không chỉ theo màu
-const EMB_KEY='dhtt_emb2'; let EMBS=null, EXT=null, EXT_P=null;
+const EMB_KEY='dhtt_emb2'; let EMBS=null, EXT=null, EXT_P=null; const EMB_MEM={};
 function embLoad(){ if(!EMBS){ try{ EMBS=JSON.parse(LS.getItem(EMB_KEY)||'{}'); }catch(e){ EMBS={}; } } return EMBS; }
 function embSave(){ try{ LS.setItem(EMB_KEY,JSON.stringify(EMBS)); }catch(e){} }
 function embModel(){
@@ -4173,10 +4173,10 @@ let EMB_BG=false;
 async function embNgam(){
   if(EMB_BG||LS.getItem('dhtt_emb_on')==='0'||(navigator.connection&&navigator.connection.saveData)) return; EMB_BG=true;
   try{ const q=[]; db.phieu.filter(p=>!daTraKH(p)).forEach(p=>anhCuaPhieu(p).forEach(u=>q.push(u)));
-    for(const u of q){ if(document.hidden) break; if(await IDB_EMB.get(u)) continue; await embRec(u); await new Promise(r=>setTimeout(r,250)); } }catch(e){}
+    for(const u of q){ if(document.hidden) break; if(EMB_MEM[u]||(EMB_MEM[u]=await IDB_EMB.get(u))) continue; EMB_MEM[u]=await embRec(u); await new Promise(r=>setTimeout(r,30)); } }catch(e){}
   EMB_BG=false;
 }
-setTimeout(()=>{ if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(embNgam).catch(()=>{}); },5000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
+setTimeout(()=>{ if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(()=>{ embNgam(); try{ const c=document.createElement('canvas'); c.width=c.height=32; EXT(cropCanvas(c,1,false).toDataURL()).catch(()=>{}); }catch(e){} }).catch(()=>{}); },2500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
 function timTheoAnh(){
   CAMT=null; try{ if(CAMW&&!CAMW.closed) CAMW.close(); }catch(e){} embModel().catch(()=>{});
   openSheet(`<h3 style="margin:0 0 10px">📷 Tìm đồ của khách nào</h3>
@@ -4189,17 +4189,23 @@ async function timTheoFile(f){
   const qURL=URL.createObjectURL(f), im=await anhLoad(qURL); if(!im){ toast('Không đọc được ảnh'); return; }
   const ds=db.phieu.filter(p=>!daTraKH(p)&&anhCuaPhieu(p).length);
   const jobs=[]; ds.forEach(p=>anhCuaPhieu(p).forEach(u=>jobs.push({p,u})));
-  const show=(t)=>openSheet(`<h3 style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div><div style="opacity:.6;font-size:13px;margin-top:8px">Lần đầu phải tải bộ nhận diện (~25MB) và học ảnh các phiếu. Từ lần sau nhanh hơn nhiều.</div>`);
-  show('Đang tải bộ nhận diện…');
-  let Qs; try{ await embModel(); show('Đang so ảnh…'); Qs=[await embFull(im,1,false,4), await embFull(im,0.8,false,4), await embFull(im,0.6,false,4)]; }
+  const show=(t)=>openSheet(`<h3 id="tkWait" style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div>`);
+  show(EXT?'Đang so ảnh…':'Đang mở bộ nhận diện…');
+  const tok=window.TK_TOK=(window.TK_TOK||0)+1;
+  let Qs; try{ Qs=[await embFull(im,0.8,false,4)]; }
   catch(e){ openSheet('<h3>Không tải được bộ nhận diện</h3><div>Kiểm tra mạng rồi thử lại.</div><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
-  const recs={}; let done=0; const q=jobs.slice();
-  await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); try{ recs[j.u]=await embRec(j.u); }catch(e){} done++; if(done%3===0) show(`Đã xem ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả`); } }));
-  const best={};
-  jobs.forEach(j=>{ const r=recs[j.u]; if(!r) return; const sc=Math.max(...Qs.map(Q=>cosv(Q.g,r.g))); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; });
-  // Ưu tiên phiếu chưa làm xong / chưa có ảnh sau (đồ vừa làm xong thường thuộc nhóm này)
-  window.TK_RES={all:Object.values(best).sort((a,b)=>b.sc-a.sc), qURL, co:(Object.values(best).sort((a,b)=>b.sc-a.sc)[0]||{p:{}}).p.co||'vinh'};
-  tkVe();
+  const recs={}; await Promise.all(jobs.map(async j=>{ recs[j.u]=EMB_MEM[j.u]||(EMB_MEM[j.u]=await IDB_EMB.get(j.u)); }));
+  const xep=(dangHoc)=>{ const best={};
+    jobs.forEach(j=>{ const r=recs[j.u]; if(!r) return; const sc=Math.max(...Qs.map(Q=>cosv(Q.g,r.g))); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; });
+    const all=Object.values(best).sort((a,b)=>b.sc-a.sc), R=window.TK_RES;
+    window.TK_RES={all, qURL, co:(R&&R.tok===tok&&R.co)||(all[0]||{p:{}}).p.co||'vinh', tok, hoc:dangHoc};
+    if(tok===window.TK_TOK && $('#sheet').classList.contains('show') && (document.getElementById('tkRes')||document.getElementById('tkWait'))) tkVe(); };
+  const thieu=jobs.filter(j=>!recs[j.u]);
+  if(jobs.length-thieu.length) xep(thieu.length); else show('Đang học ảnh các phiếu lần đầu…');
+  // Tinh chỉnh ngầm: thêm 2 góc cắt + học nốt ảnh chưa có, rồi cập nhật kết quả
+  (async()=>{ try{ Qs.push(await embFull(im,1,false,4)); const q=thieu.slice(); let n=0;
+    await Promise.all([1,2,3].map(async()=>{ while(q.length){ const j=q.shift(); try{ recs[j.u]=EMB_MEM[j.u]=await embRec(j.u); }catch(e){} n++; if(tok===window.TK_TOK && n%4===0) xep(thieu.length-n); } }));
+    Qs.push(await embFull(im,0.6,false,4)); if(tok===window.TK_TOK) xep(0); }catch(e){} })();
 }
 // Kết quả: AI xếp phiếu giống nhất lên đầu, kèm lưới ảnh TẤT CẢ đồ chưa trả ở cơ sở đó để anh nhìn là chọn được ngay
 function tkVe(co){
@@ -4212,9 +4218,9 @@ function tkVe(co){
     <div style="padding:6px 8px"><div style="font-weight:900;font-size:${i?14:16}px">${i?'':'⭐ '}${x.p.ma} · ${esc(x.p.ten||'')}</div>
     <div style="font-weight:900;color:#fbbf24;font-size:${i?14:16}px">Giống ${pc(x)}%</div>
     <div style="opacity:.75;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.p.items||[]).map(t=>t.ten).join(', '))}</div></div></div>`;
-  openSheet(`<h3 style="margin:0 0 6px">📷 Đồ này của khách nào?</h3>
+  openSheet(`<h3 id="tkRes" style="margin:0 0 6px">📷 Đồ này của khách nào?</h3>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="${R.qURL}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee">
-    <div style="font-size:13px;opacity:.8">4 món giống nhất mỗi cơ sở, xếp theo % giảm dần. ⭐ là giống nhất. Bấm vào để mở phiếu.</div></div>
+    <div style="font-size:13px;opacity:.8">4 món giống nhất mỗi cơ sở, xếp theo % giảm dần. ⭐ là giống nhất. Bấm vào để mở phiếu.${R.hoc?`<br><b style="color:#22d3ee">⏳ Đang học thêm ${R.hoc} ảnh, kết quả tự cập nhật…</b>`:''}</div></div>
     <div style="display:flex;gap:6px;margin-bottom:8px">${['vinh','cualo'].map(c=>`<button type="button" onclick="tkVe('${c}')" style="flex:1;margin:0;padding:10px;font-weight:800;border-radius:10px;${R.co===c?'background:#2563eb;color:#fff':''}">${CO[c]}</button>`).join('')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${L.map(card).join('')||'<div style="opacity:.7">Không có đồ chưa trả ở cơ sở này</div>'}</div>
     <button type="button" onclick="closeSheet()" style="width:100%;margin-top:10px">Đóng</button>`);
