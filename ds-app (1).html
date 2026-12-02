@@ -3112,7 +3112,7 @@ function renderNav(){
   $('#nav').innerHTML = TABS.map(([k,l,i]) => `<button class="${tab===k?'on':''}" onclick="go('${k}')" style="position:relative"><div style="font-size:18px">${i}</div>${l}${k==='phieu'&&nT?`<span class="navb">${nT}</span>`:''}</button>`).join('');
 }
 let NAV_POP=false, NAV_SKIP=false, NAV_EXIT=0;
-function go(t){ if(t!==tab && !NAV_POP){ try{ history.pushState({t,g:1},''); }catch(e){} } tab=t; camDone(); render(); window.scrollTo(0,0); }
+function go(t){ if(t!==tab && !NAV_POP){ try{ history.pushState({t,g:1},''); NAV_OK=actNow(); }catch(e){} } tab=t; camDone(); render(); window.scrollTo(0,0); }
 function render(){
   renderNav(); renderTreBar();
   $('#title').textContent = TABS.find(t=>t[0]===tab)[1];
@@ -5076,11 +5076,11 @@ async function hoaDonShare(p){
 }
 
 /* ---------- sheet ---------- */
-function openSheet(html){ const was=$('#sheet').classList.contains('show'); $('#sheetBox').innerHTML = html; $('#sheet').classList.add('show'); if(!was && !NAV_POP){ try{ history.pushState({t:tab,sheet:1,g:1},''); }catch(e){} } }
+function openSheet(html){ const was=$('#sheet').classList.contains('show'); $('#sheetBox').innerHTML = html; $('#sheet').classList.add('show'); if(!was && !NAV_POP){ try{ history.pushState({t:tab,sheet:1,g:1},''); NAV_OK=actNow(); }catch(e){} } }
 function closeSheet(){ const was=$('#sheet').classList.contains('show'); $('#sheet').classList.remove('show'); if(was && !NAV_POP && history.state && history.state.sheet){ NAV_SKIP=true; history.back(); } }
 window.addEventListener('popstate', e=>{
   if(NAV_SKIP){ NAV_SKIP=false; return; }
-  NAV_POP=true;
+  NAV_POP=true; NAV_OK=false;
   try{ if(editP) editSaveQuiet(); flushEverything(); }catch(x){}
   try{
     const kb=document.getElementById('knBox'), b2=document.getElementById('b2Bar'), zb=document.getElementById('zlBar');
@@ -5089,7 +5089,7 @@ window.addEventListener('popstate', e=>{
     else if(b2){ b2.remove(); }
     else if($('#sheet').classList.contains('show')){ if(editP){ editSaveQuiet(); } $('#sheet').classList.remove('show'); }
     else if(zb){ zb.remove(); }
-    else if(tab!=='nhan'){ go('nhan'); }
+    else if(tab!=='phieu'){ go('phieu'); }
     else { toast('Vuốt thêm lần nữa để thoát app'); }
   } finally { NAV_POP=false; }
 });
@@ -5223,7 +5223,8 @@ try{ const d=JSON.parse(LS.getItem(DRAFT_KEY)||'null'); if(d&&typeof d==='object
 tab='nhan';
 try{ history.replaceState({t:'nhan',root:1},''); }catch(e){}
 let NAV_GUARD=false;
-function navGuard(){ try{ if(!(history.state&&history.state.g)) history.pushState({t:tab,g:1},''); }catch(e){} }
+let NAV_OK=false; const actNow=()=>!navigator.userActivation||navigator.userActivation.isActive;
+function navGuard(){ try{ if(!NAV_OK||!(history.state&&history.state.g)){ history.pushState({t:tab,g:1},''); NAV_OK=true; } }catch(e){} }
 ['pointerup','touchend','click','keydown'].forEach(ev=>window.addEventListener(ev,navGuard,{capture:true,passive:true}));
 render();
 function moPhieuTuHash(){
