@@ -3425,16 +3425,19 @@ const FST=[
   ['tre','⏰ Trễ hẹn',p=>!daTraKH(p)&&ngayTre(p)>0],
   ['sap','🔥 Sắp đến hạn',p=>sapHan(p)],
   ['cho','✔ Chờ trả khách',p=>choLay(p)],
-  ['no','💰 Còn nợ',p=>!daTra(p)],
+  ['no','💰 Còn nợ',p=>noKH(p)],
   ['datt','✅ Đã thanh toán (TM + CK)',p=>daTra(p)],
   ['chua','📥 Chưa trả khách',p=>!p.ngayLay],
   ['lay','📦 Đã trả khách',p=>!!p.ngayLay],
 ];
 const ST_ORDER={tre:0,today:1,sap:2,cho:3,lam:4,nhan:5,layno:6,done:7};
+// Còn nợ = đã trả đồ cho khách mà chưa thu đủ tiền (đồ còn ở tiệm chưa tính là nợ)
+function noKH(p){ return daTraKH(p)&&!daTra(p); }
+function traLucOf(p){ const v=p.traLuc||p.ngayLay||p.lay||0; return typeof v==='number'?v:(Date.parse(v)||0); }
 function coCard(co,v,cnt,noSum,unit){
   v=v||'filt'; const F=v==='filt'?filt:khF;
   cnt=cnt||(fn=>db.phieu.filter(p=>locOf(p)===co&&fn(p)).length);
-  const no = noSum!=null?noSum:db.phieu.filter(p=>locOf(p)===co&&!daTra(p)).reduce((x,p)=>x+conLai(p),0);
+  const no = noSum!=null?noSum:db.phieu.filter(p=>locOf(p)===co&&noKH(p)).reduce((x,p)=>x+conLai(p),0);
   const t=cnt(p=>!p.ngayLay&&ngayTre(p)>0), on=F.co===co;
   const cell=(st,cls,lbl,n)=>`<button type="button" class="cc2 ${cls} ${on&&F.st===st?'sel':''}" onclick="event.stopPropagation();${v}.co='${co}';${v}.st='${st}';render()"><b>${n}</b><span>${lbl}</span></button>`;
   return `<div class="coc2 co-${co} ${on?'on':''}" onclick="${v}.co='${co}';${v}.st='all';render()">
@@ -3446,7 +3449,7 @@ function flowHTML(base,v,cnt,total,noSum){
   v=v||'filt'; const F=v==='filt'?filt:khF;
   cnt=cnt||(fn=>base.filter(fn).length);
   const n=k=>cnt(FST.find(x=>x[0]===k)[2]);
-  const no=noSum!=null?noSum:base.filter(p=>!daTra(p)).reduce((x,p)=>x+conLai(p),0);
+  const no=noSum!=null?noSum:base.filter(p=>noKH(p)).reduce((x,p)=>x+conLai(p),0);
   const st=(k,cls,step,ic,lbl,val)=>`<button type="button" class="fs ${cls} ${F.st===k?'sel':''} ${val?'':'zero'}" onclick="${v}.st='${F.st===k?'all':k}';render()"><em>${step}</em><span class="fs-l">${ic} ${lbl}</span><b>${val}</b></button>`;
   return `<div class="steps">
     ${st('nhan','f-nhan','1','📥','Đã nhận',n('nhan'))}<i class="sa">›</i>
@@ -3466,7 +3469,7 @@ function viewPhieu(){
   const srch=!!filt.q; // khi tìm kiếm: bỏ lọc cơ sở & trạng thái, tìm trên toàn bộ phiếu
   const base=db.phieu.filter(p=>(srch||filt.co==='all'||locOf(p)===filt.co) && (!srch || [p.ma,p.ten,p.sdt].some(x=>dvNorm(x).includes(dvNorm(filt.q)))));
   const f=srch?FST[0]:(FST.find(x=>x[0]===filt.st)||FST[0]);
-  const list=base.filter(f[2]).sort((a,b)=>(filt.st==='tre'||filt.st==='sap')?((ST_ORDER[stOf(a).k]-ST_ORDER[stOf(b).k])||(henCua(a)<henCua(b)?-1:henCua(a)>henCua(b)?1:0)):(tTouch(b)-tTouch(a)));
+  const list=base.filter(f[2]).sort((a,b)=>(filt.st==='tre'||filt.st==='sap')?((ST_ORDER[stOf(a).k]-ST_ORDER[stOf(b).k])||(henCua(a)<henCua(b)?-1:henCua(a)>henCua(b)?1:0)):filt.st==='no'?((traLucOf(b)-traLucOf(a))||(tTouch(b)-tTouch(a))):(tTouch(b)-tTouch(a)));
   const chip=([k,l,fn])=>{ const n=base.filter(fn).length; return `<button type="button" class="ft-${k} ${filt.st===k?'on':''} ${n||k==='all'?'':'zero'}" onclick="filt.st='${k}';render()">${l}<b>${n}</b></button>`; };
   const g=k=>FST.find(x=>x[0]===k);
   const coName=filt.co==='vinh'?'Vinh':filt.co==='cualo'?'Cửa Lò':'cả 2 cơ sở';
@@ -3851,7 +3854,7 @@ const KH_TABS=[
   ['lam','🔧 Đang làm',k=>k.phieu.some(p=>!daTraKH(p)&&batDau(p)&&!xongHet(p))],
   ['xong','✔ Đã xong, chờ trả',k=>k.phieu.some(p=>!daTraKH(p)&&xongHet(p))],
   ['tra','📦 Đã trả khách',k=>k.phieu.some(p=>daTraKH(p))],
-  ['no','💰 Còn nợ',k=>k.phieu.some(p=>!daTra(p))],
+  ['no','💰 Còn nợ',k=>k.phieu.some(p=>noKH(p))],
   ['datt','✅ Đã thanh toán',k=>k.phieu.length&&k.phieu.every(p=>daTra(p))],
   ['cs','💬 Cần chăm sóc',k=>canCS(k)],
   ['dacs','✔ Đã chăm sóc',k=>csLog(k).length>0],
