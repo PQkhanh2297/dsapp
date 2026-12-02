@@ -4191,7 +4191,7 @@ async function timTheoFile(f){
   const jobs=[]; ds.forEach(p=>anhCuaPhieu(p).forEach(u=>jobs.push({p,u})));
   const show=(t)=>openSheet(`<h3 style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div><div style="opacity:.6;font-size:13px;margin-top:8px">Lần đầu phải tải bộ nhận diện (~25MB) và học ảnh các phiếu. Từ lần sau nhanh hơn nhiều.</div>`);
   show('Đang tải bộ nhận diện…');
-  let Qs; try{ await embModel(); show('Đang so ảnh…'); Qs=[await embFull(im,0.8,false,4), await embFull(im,0.6,false,4)]; }
+  let Qs; try{ await embModel(); show('Đang so ảnh…'); Qs=[await embFull(im,1,false,4), await embFull(im,0.8,false,4), await embFull(im,0.6,false,4)]; }
   catch(e){ openSheet('<h3>Không tải được bộ nhận diện</h3><div>Kiểm tra mạng rồi thử lại.</div><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const recs={}; let done=0; const q=jobs.slice();
   await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); try{ recs[j.u]=await embRec(j.u); }catch(e){} done++; if(done%3===0) show(`Đã xem ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả`); } }));
