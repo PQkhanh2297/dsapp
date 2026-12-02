@@ -4155,7 +4155,7 @@ async function embFull(im,crop,flip,keep){
 async function embImg(im){ return (await embFull(im,0.8,false,12)).g; }
 async function embRec(u){
   const c=await IDB_EMB.get(u); if(c) return c;
-  const id=driveId(u); let src=u; if(id){ try{ src=await layAnhData(id); }catch(e){ return null; } }
+  const id=driveId(u); let src=u; if(id){ try{ src=await layAnhData(id); }catch(e){ await new Promise(r=>setTimeout(r,800)); try{ src=await layAnhData(id); }catch(e2){ return null; } } }
   const im=await anhLoad(src); if(!im) return null; const e=await embFull(im,0.8,false,12); const rec={g:e.g,p:e.p,D:e.D}; await IDB_EMB.set(u,rec); return rec;
 }
 async function embUrl(u){ const r=await embRec(u); return r&&r.g; }
@@ -4176,8 +4176,9 @@ async function embNgam(){
     for(const u of q){ if(document.hidden) break; if(await IDB_EMB.get(u)) continue; await embRec(u); await new Promise(r=>setTimeout(r,250)); } }catch(e){}
   EMB_BG=false;
 }
-setTimeout(embNgam,8000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
+setTimeout(()=>{ if(LS.getItem('dhtt_emb_on')!=='0') embModel().then(embNgam).catch(()=>{}); },5000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(embNgam,4000); });
 function timTheoAnh(){
+  CAMT=null; try{ if(CAMW&&!CAMW.closed) CAMW.close(); }catch(e){} embModel().catch(()=>{});
   openSheet(`<h3 style="margin:0 0 10px">📷 Tìm đồ của khách nào</h3>
     <button type="button" onclick="tkMo(true)" style="width:100%;margin:0 0 10px;padding:18px;font-size:18px;font-weight:900;border:none;border-radius:14px;background:#0e7490;color:#fff">📷 Chụp ảnh</button>
     <button type="button" onclick="tkMo(false)" style="width:100%;margin:0 0 10px;padding:18px;font-size:18px;font-weight:900;border:none;border-radius:14px;background:#334155;color:#fff">🖼 Chọn ảnh có sẵn</button>
@@ -4190,14 +4191,13 @@ async function timTheoFile(f){
   const jobs=[]; ds.forEach(p=>anhCuaPhieu(p).forEach(u=>jobs.push({p,u})));
   const show=(t)=>openSheet(`<h3 style="margin:0 0 8px">📷 Đang nhận diện…</h3><div style="opacity:.85">${t}</div><div style="opacity:.6;font-size:13px;margin-top:8px">Lần đầu phải tải bộ nhận diện (~25MB) và học ảnh các phiếu. Từ lần sau nhanh hơn nhiều.</div>`);
   show('Đang tải bộ nhận diện…');
-  let Qs; try{ Qs=[await embFull(im,1,false,4), await embFull(im,0.8,false,4), await embFull(im,0.6,false,4)]; }
+  let Qs; try{ await embModel(); show('Đang so ảnh…'); Qs=[await embFull(im,0.8,false,4), await embFull(im,0.6,false,4)]; }
   catch(e){ openSheet('<h3>Không tải được bộ nhận diện</h3><div>Kiểm tra mạng rồi thử lại.</div><button type="button" onclick="closeSheet()">Đóng</button>'); return; }
   const recs={}; let done=0; const q=jobs.slice();
   await Promise.all([1,2].map(async()=>{ while(q.length){ const j=q.shift(); try{ recs[j.u]=await embRec(j.u); }catch(e){} done++; if(done%3===0) show(`Đã xem ${done}/${jobs.length} ảnh của ${ds.length} phiếu chưa trả`); } }));
   const best={};
   jobs.forEach(j=>{ const r=recs[j.u]; if(!r) return; const sc=Math.max(...Qs.map(Q=>cosv(Q.g,r.g))); if(!best[j.p.id]||sc>best[j.p.id].sc) best[j.p.id]={p:j.p,sc,u:j.u}; });
   // Ưu tiên phiếu chưa làm xong / chưa có ảnh sau (đồ vừa làm xong thường thuộc nhóm này)
-  Object.values(best).forEach(x=>{ if(!xongHet(x.p)) x.sc+=0.02; if(!(x.p.anhSau||[]).length) x.sc+=0.02; });
   window.TK_RES={all:Object.values(best).sort((a,b)=>b.sc-a.sc), qURL, co:(Object.values(best).sort((a,b)=>b.sc-a.sc)[0]||{p:{}}).p.co||'vinh'};
   tkVe();
 }
