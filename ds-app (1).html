@@ -50,6 +50,7 @@
   .tenIn{width:100%;background:transparent;border:0;border-bottom:1px dashed #475569;color:inherit;font:inherit;font-weight:600;padding:4px 2px;outline:none}
   .tenIn:focus{border-bottom-color:#60a5fa;background:#0b1220}
   nav{position:fixed;bottom:0;left:0;right:0;background:#0b0d11;border-top:1px solid var(--line);display:flex;z-index:60}
+  body.kbmo nav{display:none} body.kbmo .savebar{position:static!important;transform:none!important;width:100%!important} body.kbmo .sheet{bottom:0!important}
   nav button{flex:1;border-radius:0;background:none;padding:10px 2px;font-size:12px;color:var(--mute)}
   nav button.on{color:var(--blue);font-weight:600}
   .sheet{position:fixed;inset:0;bottom:var(--navh,64px);background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -3029,6 +3030,10 @@ if(!db.nvV4){ db.nv=(db.nv||[]).filter(n=>n!=='Quý'&&n!=='Lưu'); db.nvV4=true;
 if(!db.nvV5){ db.nguoiCam=db.nguoiCam||[]; ['Quý','Lưu'].forEach(n=>{ if(!db.nguoiCam.includes(n)) db.nguoiCam.push(n); }); db.nvV5=true; save(); }
 save();
 let BG_PEND=false;
+// Bàn phím đang mở: ẩn thanh menu dưới + nút Lưu nổi để không che ô đang gõ (bấm nhầm làm tắt bàn phím)
+function kbIn(el){ return el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(file|checkbox|radio|button|submit)$/.test(el.type||''); }
+document.addEventListener('focusin',e=>{ if(kbIn(e.target)) document.body.classList.add('kbmo'); });
+document.addEventListener('focusout',()=>{ setTimeout(()=>{ if(!kbIn(document.activeElement)) document.body.classList.remove('kbmo'); },250); });
 function typing(){ const a=document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=='file'; }
 function bgRender(){ if(typing() || (tab==='nhan' && draft && (draft.ten||draft.sdt))){ BG_PEND=true; return; } BG_PEND=false; render(); }
 document.addEventListener('focusout',()=>{ setTimeout(()=>{ if(BG_PEND && !typing()) bgRender(); },400); });
