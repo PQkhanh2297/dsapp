@@ -3238,7 +3238,7 @@ function themDV(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; draft.item
 const TKV={}; function tkv(m){ return TKV[m]||(TKV[m]={ten:'',gia:''}); }
 function themThuKhac(m){
   m=m||'d';
-  const ten=(q1(m,'.tkTen')||{}).value||''; const gia=parseTien((q1(m,'.tkGia')||{}).value)||parseTien((q1(m,'.tkGiaM')||{}).value);
+  const ten=(q1(m,'.tkTen')||{}).value||''; const gM=q1(m,'.tkGiaM'), gD=q1(m,'.tkGia'); const gia=parseTien(tkv(m).gia)||parseTien(gM&&gM.offsetParent?gM.value:'')||parseTien(gD&&gD.offsetParent?gD.value:'')||parseTien((gM||{}).value)||parseTien((gD||{}).value);
   if(!ten.trim()){ toast('Nhập tên việc.'); return; }
   const bh=laBH(ten);
   if(gia<=0&&!bh){ toast('Nhập giá tiền.'); return; }
@@ -3262,8 +3262,8 @@ function selTableHTML(m){
     <td colspan="2" class="c-ten2"><textarea class="tkTen" rows="1" placeholder="Việc khác: gõ tên việc" oninput="tkv('${m}').ten=this.value;if(laBH(this.value)&&!tkv('${m}').gia){tkv('${m}').gia='0';const g=q1('${m}','.tkGiaM');if(g&&!g.value)g.value='0';const g2=q1('${m}','.tkGia');if(g2&&!g2.value)g2.value='0';}tkSugShow('${m}',this);this.style.height='auto';this.style.height=this.scrollHeight+'px'" ${enter}>${esc(tkv(m).ten)}</textarea><div class="tkSug" style="margin-top:4px"></div></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
-    <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
-    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
+    <td class="c-dg"><div class="addbox"><input class="tkGia" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value;const o=q1('${m}','.tkGiaM');if(o&&o!==this)o.value=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
+    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="text" inputmode="numeric" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value;const o=q1('${m}','.tkGia');if(o&&o!==this)o.value=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
   </tr>
   <tr class="totr"><td colspan="4" class="totl" style="text-align:right">TỔNG CỘNG (${T.items.length} món)</td><td class="c-dg"></td><td class="c-tt"><b class="tongv">${fmt(T.items.reduce((s,i)=>s+Number(i.gia||0),0))}</b>đ</td></tr>
   </tbody></table></div>`;
