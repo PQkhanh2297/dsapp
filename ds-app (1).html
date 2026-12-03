@@ -3872,7 +3872,7 @@ function huyTra(id){
 function xoaPhieu(id){
   ask('Xóa vĩnh viễn phiếu này? Không thể hoàn lại.', ()=>{
     const p0=db.phieu.find(x=>x.id===id);
-    db.phieu = db.phieu.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Đã xóa phiếu');
+    ghiXoa('phieu|'+String(id)); db.phieu = db.phieu.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Đã xóa phiếu');
     if(p0) tbBao('🗑 Xóa phiếu '+p0.ma, tbTen(p0)+'\n'+(p0.items||[]).length+' đôi · '+fmt(tongPhieu(p0))+'đ'+(daThu(p0)?' · đã thu '+fmt(daThu(p0))+'đ':''),'wastebasket');
   });
 }
@@ -3972,7 +3972,7 @@ function khachHTML(){
     </div>`;
   }).join('')}</div><div class="mute" style="font-size:12px;margin-top:6px">Bấm vào dòng khách để xem lịch sử · bấm mã phiếu để mở phiếu.</div>`;
 }
-function huyCS(sdt){ const L=(db.chamSoc||{})[sdt]; if(!L||!L.length) return; L.pop(); if(!L.length) delete db.chamSoc[sdt]; save(); render(); toast('Đã hủy, khách quay về Cần chăm sóc'); }
+function huyCS(sdt){ const L=(db.chamSoc||{})[sdt]; if(!L||!L.length) return; L.pop(); if(!L.length){ delete db.chamSoc[sdt]; ghiXoa('chamSoc|'+sdt); } save(); render(); toast('Đã hủy, khách quay về Cần chăm sóc'); }
 function setXung(sdt, x){
   db.phieu.filter(p=>p.sdt===sdt).forEach(p=>{ const t=(p.ten||'').replace(/^[AC]\s+/,''); p.ten = t ? x+' '+t : ''; });
   save(); render(); toast('Đã đặt xưng '+x);
@@ -5259,14 +5259,22 @@ function allRecs(){
   return out;
 }
 function boData(p){ if(![...(p.anhs||[]),...(p.anhSau||[])].some(a=>String(a).startsWith('data:'))) return p; const o=Object.assign({},p); ['anhs','anhSau'].forEach(k=>{ if(o[k]) o[k]=o[k].filter(a=>!String(a).startsWith('data:')); }); return o; }
+function xoaSet(){ try{ return new Set(JSON.parse(LS.getItem('dhtt_xoa')||'[]')); }catch(e){ return new Set(); } }
+function ghiXoa(k){ const s=xoaSet(); s.add(k); LS.setItem('dhtt_xoa', JSON.stringify([...s])); }
 function diffPush(){
   const now = Date.now(), cur = {}, changes = [];
   allRecs().forEach(([t,id,r])=>{ cur[t+'|'+id] = true; const k=t+'|'+id, f=fp(r);
     if(!snap[k] || snap[k].del || snap[k].f!==f){ snap[k]={u:now, f:f}; changes.push({tbl:t, id:id, u:now, rec:(t==='phieu'?boData(r):r)}); } });
+  // CHỈ xóa trên máy chủ những bản ghi người dùng bấm xóa thật. Phiếu/chăm sóc vắng mặt trên máy này
+  // (do tab cũ, bộ nhớ máy bị xóa...) KHÔNG bao giờ bị coi là đã xóa nữa.
+  const XO=xoaSet();
   Object.keys(snap).forEach(k=>{
     if(!cur[k] && !snap[k].del){ const i=k.indexOf('|'); const t=k.slice(0,i), id=k.slice(i+1);
-      snap[k]={u:now, f:'', del:true}; changes.push({tbl:t, id:id, u:now, del:true}); }
+      const nhe=['dv','nv','taiKhoan','nguoiCam','nhom'].includes(t);
+      if(!nhe && !XO.has(k)) return;
+      snap[k]={u:now, f:'', del:true}; changes.push({tbl:t, id:id, u:now, del:true}); XO.delete(k); }
   });
+  LS.setItem('dhtt_xoa', JSON.stringify([...XO]));
   return changes;
 }
 // Ảnh đã xóa được ghi lại để máy khác không thêm lại; ảnh mới ở máy nào cũng được giữ (không bị máy khác ghi đè mất)
@@ -5413,6 +5421,8 @@ window.addEventListener('blur', flushEverything);
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushEverything(); });
 setInterval(flushAll, 2000);
 if(LS.getItem(SYNC_KEY)) sync();
+// Mở app ở nhiều tab: tab nào cũng đọc lại dữ liệu mới nhất khi tab khác vừa lưu, không để tab cũ ghi đè
+window.addEventListener('storage',e=>{ try{ if(e.key===KEY&&e.newValue){ db=JSON.parse(e.newValue); bgRender&&bgRender(); } if(e.key===SNAP_KEY&&e.newValue){ snap=JSON.parse(e.newValue); } }catch(x){} });
 let SYNC_LUC=Date.now(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&LS.getItem(SYNC_KEY)&&Date.now()-SYNC_LUC>45000){ SYNC_LUC=Date.now(); sync(); } });
 setTimeout(warmImgs,8000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(warmImgs,5000); });
 </script>
