@@ -4060,7 +4060,8 @@ async function taoAnhZalo(p, ten, khach, sc){
   const c=document.createElement('canvas'); c.width=Math.round(W*sc); c.height=Math.round(H*sc);
   const g=c.getContext('2d'); g.scale(sc,sc);
   g.fillStyle='#111827'; g.fillRect(0,0,W,H);
-  const urls = listAnhData(p).slice(0,1);
+  const u0=rawAnh(p)[0], id0=u0&&driveId(u0); let d0=u0?(id0?IMG_CACHE[id0]:u0):null; if(id0&&!d0){ try{ d0=await layAnhData(id0); }catch(e){ d0=p.th||IMG_BLANK; } }
+  const urls = d0?[d0]:[];
   const ims = []; for(const u of urls){ try{ ims.push(await loadImg(u)); }catch(e){} }
   if(ims.length===1) drawCover(g, ims[0], LW, 0, W-LW, H);
   ops.forEach(o=>{ if(o.line){ g.strokeStyle='#263042'; g.lineWidth=1; g.beginPath(); g.moveTo(X,o.y); g.lineTo(LW-24,o.y); g.stroke(); return; } g.font=o.f; g.fillStyle=o.col; g.textAlign=o.align||'left'; g.fillText(o.t, o.align==='right'?LW-24:X, o.y); g.textAlign='left'; });
@@ -4104,7 +4105,7 @@ function dataToFile(d,name){
 }
 function guiNhomZalo(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
-  if(listAnhData(p).slice(0,1).some(d=>d===IMG_BLANK)){ const id=driveId(rawAnh(p)[0]); if(id) layAnhData(id).catch(()=>{}); toast('Ảnh đang tải về máy, chờ 5 giây rồi ấn lại'); return; }
+  if(!IMG_CACHE[driveId(rawAnh(p)[0]||'')]) toast('Đang tải ảnh phiếu, chờ 1–2 giây…');
   chepAnhNhom(p);
 }
 let ANHK=null;
