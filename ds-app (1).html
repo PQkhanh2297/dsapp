@@ -3041,7 +3041,7 @@ function tbBao(title,msg,tag){
   try{ fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:tbTopic(),title,message:msg,tags:tag?[tag]:[],click})}).catch(()=>{}); }catch(e){}
 }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
-function localSave(){ try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
+function localSave(){ if(window.TAB_KHOA) return; try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
 function save(){ clearTimeout(window._vtT); window._vtT=setTimeout(()=>{ try{ thNgam(); if(!gemKey()) embNgam(); }catch(e){} },6000); try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
 function tTouch(p){ let t=Math.max(Number(p.sua)||0, Number(p.ngayNhan)||0); (p.items||[]).forEach(i=>{ if(i.xongLuc>t) t=i.xongLuc; }); try{ payments(p).forEach(x=>{ if(Number(x.t)>t) t=Number(x.t); }); }catch(e){} return t; }
 
@@ -5307,6 +5307,7 @@ function applyPull(recs){
         if(i>=0 && !(db.xoaIds||{})[x.id]){ snap[k]={u:x.u, f:'', del:false}; window.SYNC_LAI=1; return; }
         if(i>=0) db.phieu.splice(i,1); }
       else if(i>=0){ const loc=db.phieu[i], sua=!old||old.f!==fp(loc);
+        if(sua&&(Number(x.rec.sua)||0)>(Number(loc.sua)||0)){ const m=gopAnh(x.rec,loc); db.phieu[i]=m; snap[k]={u:x.u, f:fp(x.rec), del:false}; if(fp(m)!==fp(x.rec)) window.SYNC_LAI=1; return; }
         if(sua){ const m=gopAnh(loc,x.rec); db.phieu[i]=m; snap[k]={u:x.u, f:fp(x.rec), del:false}; window.SYNC_LAI=1; return; }
         const m=gopAnh(x.rec,loc); db.phieu[i]=m; if(fp(m)!==fp(x.rec)){ snap[k]={u:x.u, f:fp(x.rec), del:false}; window.SYNC_LAI=1; return; } }
       else db.phieu.push(x.rec);
@@ -5353,7 +5354,7 @@ function queueSync(){
 }
 async function sync(){
   const url = LS.getItem(SYNC_KEY);
-  if(!url) return; if(syncing){ window.SYNC_CHO=1; return; }
+  if(!url||window.TAB_KHOA) return; if(syncing){ window.SYNC_CHO=1; return; }
   syncing = true; window.SYNC_CHO=0; setSyncMsg('Đang đồng bộ...');
   try{
     // 1. Ảnh mới chụp: gửi lên Drive, đổi thành link
@@ -5437,6 +5438,12 @@ setInterval(flushAll, 2000);
 if(LS.getItem(SYNC_KEY)) sync();
 // Mở app ở nhiều tab: tab nào cũng đọc lại dữ liệu mới nhất khi tab khác vừa lưu, không để tab cũ ghi đè
 window.addEventListener('storage',e=>{ try{ if(e.key===KEY&&e.newValue){ db=JSON.parse(e.newValue); bgRender&&bgRender(); } if(e.key===SNAP_KEY&&e.newValue){ snap=JSON.parse(e.newValue); } }catch(x){} });
+// Chỉ 1 tab app được làm việc: mở tab mới thì các tab cũ tự khóa, tránh tab cũ ghi đè dữ liệu cũ lên
+try{ const BC=new BroadcastChannel('dhtt_tab'), TID=Date.now()+Math.random(); window.TAB_KHOA=false;
+  BC.onmessage=e=>{ if(e.data&&e.data.t==='moi'&&e.data.id!==TID&&!window.TAB_KHOA){ window.TAB_KHOA=true; try{ clearTimeout(syncTimer); }catch(x){}
+    const d=document.createElement('div'); d.id='tabKhoa'; d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-size:18px;font-weight:700';
+    d.innerHTML='App đang mở ở tab khác.<br>Tab này đã tạm khóa để không ghi đè dữ liệu.<button style="padding:14px 22px;font-size:17px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-weight:800" onclick="location.reload()">Dùng ở tab này</button>'; document.body.appendChild(d); } };
+  BC.postMessage({t:'moi',id:TID}); }catch(e){}
 let SYNC_LUC=Date.now(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&LS.getItem(SYNC_KEY)&&Date.now()-SYNC_LUC>45000){ SYNC_LUC=Date.now(); sync(); } });
 setTimeout(warmImgs,8000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(warmImgs,5000); });
 </script>
