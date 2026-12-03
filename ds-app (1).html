@@ -3210,9 +3210,17 @@ function scope(m){ return (m==='e'||m==='p') ? document.getElementById('sheetBox
 function q1(m,sel){ const sc=scope(m); return sc?sc.querySelector(sel):null; }
 const SELG={d:[],e:[],p:[]};
 function pinNvNhan(m){ const T=cur(m||'d'); return T.pinNv||T.nv||''; }
+// ===== Tiền order/vật tư của từng dịch vụ: khách vẫn trả đủ giá, công thợ = giá − tiền order =====
+// Lấy từ ô "Order" của dịch vụ, hoặc tự đọc từ tên kiểu "Thay đế pic (order đế 300k)"
+function vonTen(t){ const m=String(t||'').match(/order[^\d]{0,20}(\d+(?:[.,]\d+)?)\s*(k|ng[hà]n|tr(?:iệu)?|đ|d)?/i); if(!m) return 0; let v=parseFloat(m[1].replace(',','.')); const u=(m[2]||'').toLowerCase(); if(u==='k'||u.startsWith('ng')) v*=1000; else if(u.startsWith('tr')) v*=1e6; else if(v<10000) v*=1000; return Math.round(v); }
+function vonOf(i){ return i&&i.von!=null&&i.von!==''?Number(i.von)||0:vonTen(i&&i.ten); }
+function congOf(i){ return Math.max(0,Number(i.gia||0)-vonOf(i)); }
+// Tên dịch vụ in cho khách: bỏ ghi chú order nội bộ
+function tenKH(t){ return String(t||'').replace(/\s*[\(\[]\s*order[^\)\]]*[\)\]]/ig,'').replace(/\s*[-–,]?\s*order\b.*$/i,'').trim()||String(t||''); }
+function grpVon(m,g,v){ const G=SELG[m][g]; if(!G) return; const x=parseTien(v); G.idxs.forEach(i=>{ cur(m).items[i].von=x||0; }); }
 function selGroups(m){
   const g=[], by={};
-  cur(m).items.forEach((it,ix)=>{ const k=[it.ten,it.nv||'',it.gia,it.khac?1:0].join('|'); if(!(k in by)){ by[k]=g.length; g.push({ten:it.ten,nv:it.nv||'',gia:Number(it.gia||0),idxs:[]}); } g[by[k]].idxs.push(ix); });
+  cur(m).items.forEach((it,ix)=>{ const k=[it.ten,it.nv||'',it.gia,it.khac?1:0,vonOf(it)].join('|'); if(!(k in by)){ by[k]=g.length; g.push({ten:it.ten,nv:it.nv||'',gia:Number(it.gia||0),von:vonOf(it),idxs:[]}); } g[by[k]].idxs.push(ix); });
   return g;
 }
 function updTong(m){ m=m||'d'; const t=cur(m).items.reduce((s,i)=>s+Number(i.gia||0),0); const el=q1(m,'.tongv'); if(el) el.textContent=fmt(t); }
@@ -3244,7 +3252,7 @@ function selTableHTML(m){
   return `<div class="tbw"><table class="dvt selt kb"><thead><tr><th style="width:56px">#</th><th>Dịch vụ</th><th>Người làm</th><th style="text-align:center">Số lượng</th><th class="c-dg" style="text-align:right">Đơn giá</th><th style="text-align:right">Thành tiền</th></tr></thead><tbody>
   ${SELG[m].map((g,gi)=>`<tr class="on">
     <td class="c-no"><button class="xdel" title="Xóa dòng" onclick="grpDel('${m}',${gi})">✕</button><span>${gi+1}</span></td>
-    <td class="c-ten"><input class="tenIn" type="text" value="${esc(g.ten)}" title="Chạm để sửa tên dịch vụ" onfocus="this.select()" onchange="grpTen('${m}',${gi},this.value)" onkeydown="if(event.key==='Enter')this.blur()"></td>
+    <td class="c-ten"><input class="tenIn" type="text" value="${esc(g.ten)}" title="Chạm để sửa tên dịch vụ" onfocus="this.select()" onchange="grpTen('${m}',${gi},this.value)" onkeydown="if(event.key==='Enter')this.blur()"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:12px;white-space:nowrap"><span class="mute">🧾 Order</span><input type="text" inputmode="numeric" placeholder="0" value="${g.von?fmt(g.von):''}" style="width:92px;padding:4px 8px;font-size:13px;margin:0" onfocus="this.select()" oninput="liveTien(this);grpVon('${m}',${gi},this.value)" onblur="this.value=this.value?fmtTien(this.value):''" onchange="rr('${m}')">${g.von?`<span style="color:#4ade80;font-weight:700;width:100%">→ công ${fmt(Math.max(0,g.gia-g.von))}/đôi</span>`:''}</div></td>
     <td class="c-nv">${seg(g.nv,n=>`grpNv('${m}',${gi},'${esc(n)}')`)}</td>
     <td class="c-sl"><span class="stp"><button type="button" onclick="grpSub('${m}',${gi})">−</button><b>${g.idxs.length}</b><button type="button" onclick="grpAdd('${m}',${gi})">+</button></span></td>
     <td class="c-gia c-dg">${giaIn(gi,g)}</td>
@@ -4432,12 +4440,12 @@ function paidItems(){ const out=[]; db.phieu.forEach(p=>{ const pid=new Set(paym
 function bcNV(n){
   const g=[]; paidItems().forEach(({p,i})=>{ if((i.nv||p.nv||'Chưa gán nhân viên')!==n) return; let x=g.find(y=>y.p===p); if(!x){ x={p,it:[]}; g.push(x); } x.it.push(i); });
   g.sort((a,b)=>b.p.ngayNhan-a.p.ngayNhan);
-  const tong=g.reduce((t,x)=>t+x.it.reduce((u,i)=>u+Number(i.gia||0),0),0);
+  const tong=g.reduce((t,x)=>t+x.it.reduce((u,i)=>u+congOf(i),0),0), tongVon=g.reduce((t,x)=>t+x.it.reduce((u,i)=>u+vonOf(i),0),0);
   const body=['vinh','cualo'].map(co=>{ const R=g.filter(x=>locOf(x.p)===co); if(!R.length) return '';
     return `<div style="margin:10px 0 4px;padding:8px 12px;border-radius:10px;font-weight:800;background:${co==='vinh'?'#1d4ed8':'#7e22ce'};display:flex;justify-content:space-between"><span>📍 ${co==='vinh'?'VINH':'CỬA LÒ'}</span><span>${R.length} phiếu</span></div>
-    <div class="tbw"><table class="dvt kb" style="width:100%"><tbody>${R.map(x=>`<tr onclick="openPhieu(${x.p.id})" style="cursor:pointer"><td style="width:34%;vertical-align:top"><b>${x.p.ma}</b><br>${esc(x.p.ten||'')}<br><small class="mute">nhận ${new Date(x.p.ngayNhan).toLocaleDateString('vi-VN')}</small></td><td>${x.it.map(i=>`• ${esc(i.ten)}`).join('<br>')}</td><td class="c-tt" style="text-align:right;vertical-align:top">${fmt(x.it.reduce((u,i)=>u+Number(i.gia||0),0))}đ</td></tr>`).join('')}</tbody></table></div>`; }).join('');
+    <div class="tbw"><table class="dvt kb" style="width:100%"><tbody>${R.map(x=>`<tr onclick="openPhieu(${x.p.id})" style="cursor:pointer"><td style="width:34%;vertical-align:top"><b>${x.p.ma}</b><br>${esc(x.p.ten||'')}<br><small class="mute">nhận ${new Date(x.p.ngayNhan).toLocaleDateString('vi-VN')}</small></td><td>${x.it.map(i=>`• ${esc(i.ten)}${vonOf(i)?` <small style="color:#fbbf24">${fmt(Number(i.gia||0))} − order ${fmt(vonOf(i))}</small>`:''}`).join('<br>')}</td><td class="c-tt" style="text-align:right;vertical-align:top">${fmt(x.it.reduce((u,i)=>u+congOf(i),0))}đ</td></tr>`).join('')}</tbody></table></div>`; }).join('');
   openSheet(`<div class="top"><h2>${esc(n)} · ${kyLabel()}</h2><button class="sm" onclick="closeSheet()">Đóng</button></div>
-  <p style="margin:4px 0 8px"><b>${g.reduce((t,x)=>t+x.it.length,0)}</b> dịch vụ · <b>${g.length}</b> phiếu · doanh thu <b style="color:#fbbf24">${fmt(tong)}đ</b></p>${body||'<p class="mute">Chưa có đơn.</p>'}`);
+  <p style="margin:4px 0 8px"><b>${g.reduce((t,x)=>t+x.it.length,0)}</b> dịch vụ · <b>${g.length}</b> phiếu · công <b style="color:#fbbf24">${fmt(tong)}đ</b>${tongVon?` <span class="mute">(đã trừ order ${fmt(tongVon)}đ)</span>`:''}</p>${body||'<p class="mute">Chưa có đơn.</p>'}`);
 }
 function kyLabel(){ return bcKy==='ngay' ? 'ngày '+bcNgay.split('-').reverse().join('/') : 'tháng '+bcThang.split('-').reverse().join('/'); }
 function bcDoiHTML(){
@@ -4475,7 +4483,7 @@ function bcData(){
   const mapNV = {};
   const addNV = (n)=>{ if(!mapNV[n]) mapNV[n]={n, ids:new Set(), sv:0, dt:0}; return mapNV[n]; };
   db.nv.forEach(n=>addNV(n));
-  paidItems().forEach(({p,i})=>{ const r = addNV(i.nv || p.nv || 'Chưa gán nhân viên'); r.ids.add(p.id); r.sv++; r.dt += Number(i.gia||0); });
+  paidItems().forEach(({p,i})=>{ const r = addNV(i.nv || p.nv || 'Chưa gán nhân viên'); r.ids.add(p.id); r.sv++; r.dt += congOf(i); });
   const theoNV = Object.values(mapNV).map(r=>({n:r.n, so:r.ids.size, sv:r.sv, dt:r.dt})).filter(r=>r.sv>0 || db.nv.includes(r.n)).sort((a,b)=>b.dt-a.dt);
   const theoCo = Object.keys(CO).map(k=>{ const rs=pays.filter(r=>(r.x.co||r.p.co)===k); return {n:CO[k], so:new Set(rs.map(r=>r.p.id)).size, tien:rs.reduce((s,r)=>s+Number(r.x.so),0)}; });
   const m = {};
@@ -4591,7 +4599,7 @@ function viewBC(){
   ${bcThieuHTML(d.nhan)}
   <h3>Doanh thu theo nhân viên (tính lương) · ${kyLabel()}</h3>
   <p class="mute" style="margin:-4px 0 6px">Chỉ tính những dịch vụ khách <b>đã thanh toán</b> trong kỳ. Đổi Hôm nay / Tháng này ở trên cùng để xem theo ngày hoặc tháng. Ấn vào từng người để xem các đơn.</p>
-  ${T(['Nhân viên','Số dịch vụ','Số phiếu','Doanh thu làm ra'], d.theoNV.map(r=>`<tr onclick="bcNV('${esc(r.n)}')" style="cursor:pointer"><td><b>${esc(r.n)}</b> <span class="mute">›</span></td><td class="br">${r.sv}</td><td class="br">${r.so}</td><td class="c-tt">${fmt(r.dt)}đ</td></tr>`).join('')+`<tr class="totr"><td>Tổng</td><td class="br">${tongNV.sv}</td><td class="br">${tongNV.so}</td><td class="c-tt">${fmt(tongNV.dt)}đ</td></tr>`)}
+  ${T(['Nhân viên','Số dịch vụ','Số phiếu','Công (đã trừ order)'], d.theoNV.map(r=>`<tr onclick="bcNV('${esc(r.n)}')" style="cursor:pointer"><td><b>${esc(r.n)}</b> <span class="mute">›</span></td><td class="br">${r.sv}</td><td class="br">${r.so}</td><td class="c-tt">${fmt(r.dt)}đ</td></tr>`).join('')+`<tr class="totr"><td>Tổng</td><td class="br">${tongNV.sv}</td><td class="br">${tongNV.so}</td><td class="c-tt">${fmt(tongNV.dt)}đ</td></tr>`)}
   <h3>Đã thu theo cơ sở</h3>
   ${T(['Cơ sở','Số phiếu có thu','Số tiền'], d.theoCo.map(r=>`<tr><td>${r.n}</td><td class="br">${r.so}</td><td class="c-tt">${fmt(r.tien)}đ</td></tr>`).join(''))}
   <h3>Đã thu theo nơi nhận tiền</h3>
@@ -4600,7 +4608,7 @@ function viewBC(){
 }
 function baoCaoText(){
   const d = bcData();
-  const nv = d.theoNV.map(r=>`- ${r.n}: ${r.so} phiếu, doanh thu ${fmt(r.dt)}đ`).join('\n');
+  const nv = d.theoNV.map(r=>`- ${r.n}: ${r.so} phiếu, công ${fmt(r.dt)}đ`).join('\n');
   return `BÁO CÁO ${kyLabel()}
 Phiếu nhận: ${d.nhan.length}
 Doanh thu phiếu nhận: ${fmt(d.doanhThu)}đ
@@ -5045,7 +5053,7 @@ function drawHD(p, logo, qr){
   kv('Nhận tại:', CO[p.co], pad+18, y+76, W-2*pad-36);
   y+=96+16;
   // bảng dịch vụ, gộp dịch vụ trùng tên và giá
-  const grp=[]; items.forEach(i=>{ const gi=Number(i.gia||0), k=i.ten+'|'+gi; const q=grp.find(x=>x.k===k); if(q){ q.q++; q.sum+=gi; } else grp.push({k,ten:i.ten,q:1,sum:gi}); });
+  const grp=[]; items.forEach(i=>{ const gi=Number(i.gia||0), tn=tenKH(i.ten), k=tn+'|'+gi; const q=grp.find(x=>x.k===k); if(q){ q.q++; q.sum+=gi; } else grp.push({k,ten:tn,q:1,sum:gi}); });
   const cx=[pad, pad+56, W-pad-150, W-pad];
   const lines=[{c:['STT','Dịch vụ','Thành tiền'],h:36,hd:1}].concat(grp.map((q,ix)=>{ const n=noteDV(q.ten); return {c:[String(ix+1),q.q>1?q.ten+' x'+q.q:q.ten,fmt(q.sum)+'đ'],n,h:n?70:48}; }));
   lines.push({c:['Tổng cộng','',fmt(tong)+'đ'],h:52,tot:1});
