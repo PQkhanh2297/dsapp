@@ -3031,6 +3031,7 @@ if(!db.nvV5){ db.nguoiCam=db.nguoiCam||[]; ['Quý','Lưu'].forEach(n=>{ if(!db.n
 save();
 let BG_PEND=false;
 // Bàn phím đang mở: ẩn thanh menu dưới + nút Lưu nổi để không che ô đang gõ (bấm nhầm làm tắt bàn phím)
+document.addEventListener('keydown',e=>{ const t=e.target; if(e.key==='Enter'&&t&&t.tagName==='INPUT'&&t.type==='tel'&&!t.getAttribute('onkeydown')){ e.preventDefault(); t.blur(); } },true);
 function kbIn(el){ return el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(file|checkbox|radio|button|submit)$/.test(el.type||''); }
 document.addEventListener('focusin',e=>{ if(kbIn(e.target)) document.body.classList.add('kbmo'); });
 document.addEventListener('focusout',()=>{ setTimeout(()=>{ if(!kbIn(document.activeElement)) document.body.classList.remove('kbmo'); },250); });
@@ -3171,7 +3172,7 @@ function dvNorm(t){ return noDau(String(t||'')).toLowerCase().replace(/\s+/g,' '
 function dvUse(){ const m={}; db.phieu.forEach(p=>(p.items||[]).forEach(i=>{ m[i.ten]=(m[i.ten]||0)+1; })); return m; }
 function dvScore(ten,u){ const pi=DV_PRI.indexOf(ten); return (u[ten]||0)*10 + (pi>=0 ? 1000-pi*10 : 0); }
 function dvN(ten){ return draft.items.filter(i=>i.ten===ten).length; }
-function dvPriceIn(d){ return `<input class="dvp" type="tel" inputmode="numeric" autocomplete="off" value="${fmt(d.gia)}" onclick="event.stopPropagation()" onfocus="if(!TOUCH)this.select()" onchange="editDV(${d.id},'gia',Number(this.value.replace(/\D/g,''))||0);this.value=fmt(db.dv.find(x=>x.id===${d.id}).gia)"><i class="mute">đ</i>`; }
+function dvPriceIn(d){ return `<input class="dvp" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${fmt(d.gia)}" onclick="event.stopPropagation()" onfocus="if(!TOUCH)this.select()" onchange="editDV(${d.id},'gia',Number(this.value.replace(/\D/g,''))||0);this.value=fmt(db.dv.find(x=>x.id===${d.id}).gia)"><i class="mute">đ</i>`; }
 function dvStep(d,n){ return n ? `<span class="stp"><button type="button" onclick="event.stopPropagation();dvMinus(${d.id})">−</button><b>${n}</b><button type="button" onclick="event.stopPropagation();themDV(${d.id})">+</button></span>` : ''; }
 function dvMinus(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const ix=draft.items.map(i=>i.ten).lastIndexOf(d.ten); if(ix>=0){ draft.items.splice(ix,1); render(); } }
 function dvSetNv(id,nv){ const ten=(db.dv.find(x=>x.id===id)||{}).ten; draft.items.forEach(i=>{ if(i.ten===ten) i.nv=nv; }); render(); }
@@ -3255,11 +3256,11 @@ function selTableHTML(m){
   const T=cur(m); SELG[m]=selGroups(m);
   const seg=(cur,on)=>`<div class="nvseg">${db.nv.map(n=>`<button type="button" class="${cur===n?'on':''}" onclick="${on(n)}">${esc(n)}</button>`).join('')}</div>`;
   const enter=`onkeydown="if(event.key==='Enter')themThuKhac('${m}')"`;
-  const giaIn=(gi,g)=>`<input class="dvp" type="tel" inputmode="numeric" autocomplete="off" value="${fmt(g.gia)}" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);grpGia('${m}',${gi},this.value)" onblur="this.value=fmtTien(this.value)" onchange="rr('${m}')">`;
+  const giaIn=(gi,g)=>`<input class="dvp" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${fmt(g.gia)}" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);grpGia('${m}',${gi},this.value)" onblur="this.value=fmtTien(this.value)" onchange="rr('${m}')">`;
   return `<div class="tbw"><table class="dvt selt kb"><thead><tr><th style="width:56px">#</th><th>Dịch vụ</th><th>Người làm</th><th style="text-align:center">Số lượng</th><th class="c-dg" style="text-align:right">Đơn giá</th><th style="text-align:right">Thành tiền</th></tr></thead><tbody>
   ${SELG[m].map((g,gi)=>`<tr class="on">
     <td class="c-no"><button class="xdel" title="Xóa dòng" onclick="grpDel('${m}',${gi})">✕</button><span>${gi+1}</span></td>
-    <td class="c-ten"><input class="tenIn" type="text" value="${esc(g.ten)}" title="Chạm để sửa tên dịch vụ" onfocus="if(!TOUCH)this.select()" onchange="grpTen('${m}',${gi},this.value)" onkeydown="if(event.key==='Enter')this.blur()"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:12px;white-space:nowrap"><span class="mute">🧾 Order</span><input type="tel" inputmode="numeric" autocomplete="off" placeholder="0" value="${g.von?fmt(g.von):''}" style="width:92px;padding:4px 8px;font-size:13px;margin:0" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);grpVon('${m}',${gi},this.value)" onblur="this.value=this.value?fmtTien(this.value):''" onchange="rr('${m}')">${g.von?`<span style="color:#4ade80;font-weight:700;width:100%">→ công ${fmt(Math.max(0,g.gia-g.von))}/đôi</span>`:''}</div></td>
+    <td class="c-ten"><input class="tenIn" type="text" value="${esc(g.ten)}" title="Chạm để sửa tên dịch vụ" onfocus="if(!TOUCH)this.select()" onchange="grpTen('${m}',${gi},this.value)" onkeydown="if(event.key==='Enter')this.blur()"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:12px;white-space:nowrap"><span class="mute">🧾 Order</span><input type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="0" value="${g.von?fmt(g.von):''}" style="width:92px;padding:4px 8px;font-size:13px;margin:0" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);grpVon('${m}',${gi},this.value)" onblur="this.value=this.value?fmtTien(this.value):''" onchange="rr('${m}')">${g.von?`<span style="color:#4ade80;font-weight:700;width:100%">→ công ${fmt(Math.max(0,g.gia-g.von))}/đôi</span>`:''}</div></td>
     <td class="c-nv">${seg(g.nv,n=>`grpNv('${m}',${gi},'${esc(n)}')`)}</td>
     <td class="c-sl"><span class="stp"><button type="button" onclick="grpSub('${m}',${gi})">−</button><b>${g.idxs.length}</b><button type="button" onclick="grpAdd('${m}',${gi})">+</button></span></td>
     <td class="c-gia c-dg">${giaIn(gi,g)}</td>
@@ -3269,8 +3270,8 @@ function selTableHTML(m){
     <td colspan="2" class="c-ten2"><textarea class="tkTen" rows="1" placeholder="Việc khác: gõ tên việc" oninput="tkv('${m}').ten=this.value;if(laBH(this.value)&&!tkv('${m}').gia){tkv('${m}').gia='0';const g=q1('${m}','.tkGiaM');if(g&&!g.value)g.value='0';const g2=q1('${m}','.tkGia');if(g2&&!g2.value)g2.value='0';}tkSugShow('${m}',this);this.style.height='auto';this.style.height=this.scrollHeight+'px'" ${enter}>${esc(tkv(m).ten)}</textarea><div class="tkSug" style="margin-top:4px"></div></td>
     <td class="c-nv">${seg(pinNvNhan(m),n=>`cur('${m}').pinNv='${esc(n)}';rr('${m}')`)}</td>
     <td class="c-sl mute">1</td>
-    <td class="c-dg"><div class="addbox"><input class="tkGia" type="tel" inputmode="numeric" autocomplete="off" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value;const o=q1('${m}','.tkGiaM');if(o&&o!==this)o.value=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
-    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="tel" inputmode="numeric" autocomplete="off" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value;const o=q1('${m}','.tkGia');if(o&&o!==this)o.value=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
+    <td class="c-dg"><div class="addbox"><input class="tkGia" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value;const o=q1('${m}','.tkGiaM');if(o&&o!==this)o.value=this.value" onblur="this.value=fmtTien(this.value)" ${enter}></div></td>
+    <td class="c-tt"><div class="addbox"><input class="tkGiaM m-only" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="Giá" value="${esc(tkv(m).gia)}" onfocus="if(!TOUCH)this.select()" oninput="liveTien(this);tkv('${m}').gia=this.value;const o=q1('${m}','.tkGia');if(o&&o!==this)o.value=this.value" onblur="this.value=fmtTien(this.value)" ${enter}><button class="addv" onclick="themThuKhac('${m}')">+ Thêm</button></div></td>
   </tr>
   <tr class="totr"><td colspan="4" class="totl" style="text-align:right">TỔNG CỘNG (${T.items.length} món)</td><td class="c-dg"></td><td class="c-tt"><b class="tongv">${fmt(T.items.reduce((s,i)=>s+Number(i.gia||0),0))}</b>đ</td></tr>
   </tbody></table></div>`;
@@ -4665,14 +4666,14 @@ function cdDvTable(){
     <td>${selN(d.nhom,`editDV(${d.id},'nhom',this.value);render()`)}</td>
     <td style="text-align:center" class="mute">${u[d.ten]?u[d.ten]+' lần':'—'}</td>
     <td style="text-align:center"><input class="dvp henin" type="number" min="0" max="60" value="${henDays(d.ten)}" onchange="editDV(${d.id},'hen',Number(this.value)||0)"></td>
-    <td class="c-tt"><input class="dvp" type="tel" inputmode="numeric" autocomplete="off" value="${fmt(d.gia)}" onfocus="if(!TOUCH)this.select()" onblur="this.value=fmtTien(this.value)" onchange="editDV(${d.id},'gia',parseTien(this.value))">đ</td>
+    <td class="c-tt"><input class="dvp" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${fmt(d.gia)}" onfocus="if(!TOUCH)this.select()" onblur="this.value=fmtTien(this.value)" onchange="editDV(${d.id},'gia',parseTien(this.value))">đ</td>
     <td style="text-align:center"><button class="xdel" onclick="xoaDV(${d.id})">✕</button></td>
   </tr>`).join('') || `<tr><td colspan="6" class="mute">Không có dịch vụ</td></tr>`}
   <tr class="addr">
     <td><input id="newDV" class="cdin" placeholder="+ Tên dịch vụ mới"></td>
     <td>${selN(cdNhom==='all'?(nhoms[0]||{}).id:cdNhom,'').replace('<select','<select id="newDVn"')}</td>
     <td></td><td></td>
-    <td class="c-tt"><input id="newDVg" class="dvp" type="tel" inputmode="numeric" autocomplete="off" placeholder="Giá" onblur="this.value=fmtTien(this.value)"></td>
+    <td class="c-tt"><input id="newDVg" class="dvp" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="Giá" onblur="this.value=fmtTien(this.value)"></td>
     <td><button class="addv" style="padding:6px 8px" onclick="themDVMoi()">+</button></td>
   </tr>
   </tbody></table></div>`;
