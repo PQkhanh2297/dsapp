@@ -3872,7 +3872,7 @@ function huyTra(id){
 function xoaPhieu(id){
   ask('Xóa vĩnh viễn phiếu này? Không thể hoàn lại.', ()=>{
     const p0=db.phieu.find(x=>x.id===id);
-    ghiXoa('phieu|'+String(id)); db.phieu = db.phieu.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Đã xóa phiếu');
+    ghiXoa('phieu|'+String(id)); db.xoaIds=db.xoaIds||{}; db.xoaIds[String(id)]=Date.now(); db.phieu = db.phieu.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Đã xóa phiếu');
     if(p0) tbBao('🗑 Xóa phiếu '+p0.ma, tbTen(p0)+'\n'+(p0.items||[]).length+' đôi · '+fmt(tongPhieu(p0))+'đ'+(daThu(p0)?' · đã thu '+fmt(daThu(p0))+'đ':''),'wastebasket');
   });
 }
@@ -5254,6 +5254,7 @@ function allRecs(){
   db.taiKhoan.forEach(n=>out.push(['taiKhoan', n, {n}]));
   db.nguoiCam.forEach(n=>out.push(['nguoiCam', n, {n}]));
   Object.entries(db.chamSoc||{}).forEach(([k,v])=>out.push(['chamSoc', k, {v}]));
+  Object.entries(db.xoaIds||{}).forEach(([k,t])=>out.push(['xoa', k, {t}]));
   if(db.nganhang) out.push(['nganhang', 'nh', db.nganhang]);
   if(db.cfg) out.push(['cfg', 'cfg', db.cfg]);
   return out;
@@ -5287,13 +5288,17 @@ function gopAnh(rem,loc){
   out.anh=undefined; return out;
 }
 function applyPull(recs){
+  recs=recs.slice().sort((a,b)=>(a.tbl==='xoa'?0:1)-(b.tbl==='xoa'?0:1));
   window.PULL_DOI=(window.PULL_DOI||0)+recs.filter(x=>x.tbl!=='seq'&&!(snap[x.tbl+'|'+x.id]&&snap[x.tbl+'|'+x.id].u>=x.u)).length;
   recs.forEach(x=>{
     const k=x.tbl+'|'+x.id, old=snap[k];
     if(x.tbl==='seq' || (old && old.u>=x.u)) return;
     if(x.tbl==='phieu'){
       const i=db.phieu.findIndex(p=>String(p.id)===x.id);
-      if(x.del){ if(i>=0) db.phieu.splice(i,1); }
+      if(x.del){
+        // Phiếu bị xóa trên máy chủ mà KHÔNG phải người dùng bấm xóa (lỗi tab cũ): giữ lại và gửi trả lên máy chủ
+        if(i>=0 && !(db.xoaIds||{})[x.id]){ snap[k]={u:x.u, f:'', del:false}; window.SYNC_LAI=1; return; }
+        if(i>=0) db.phieu.splice(i,1); }
       else if(i>=0){ const loc=db.phieu[i], sua=!old||old.f!==fp(loc);
         if(sua){ const m=gopAnh(loc,x.rec); db.phieu[i]=m; snap[k]={u:x.u, f:fp(x.rec), del:false}; window.SYNC_LAI=1; return; }
         const m=gopAnh(x.rec,loc); db.phieu[i]=m; if(fp(m)!==fp(x.rec)){ snap[k]={u:x.u, f:fp(x.rec), del:false}; window.SYNC_LAI=1; return; } }
@@ -5310,6 +5315,8 @@ function applyPull(recs){
       else if(!arr.includes(x.id)) arr.push(x.id);
     } else if(x.tbl==='chamSoc'){
       if(x.del) delete db.chamSoc[x.id]; else { db.chamSoc=db.chamSoc||{}; db.chamSoc[x.id]=x.rec.v; }
+    } else if(x.tbl==='xoa'){
+      if(!x.del){ db.xoaIds=db.xoaIds||{}; db.xoaIds[x.id]=x.rec.t; const j=db.phieu.findIndex(p=>String(p.id)===x.id); if(j>=0) db.phieu.splice(j,1); }
     } else if(x.tbl==='cfg'){
       db.cfg = x.del ? {} : x.rec;
     } else if(x.tbl==='nganhang'){
