@@ -3580,6 +3580,7 @@ function tbTag(p){ const part=!daTra(p)&&daThu(p)>0; return `<span class="tag ${
 function stOf(p){
   const no=conLai(p);
   if(p.ngayLay) return daTra(p)?{k:'done',t:'📦 Đã trả khách',s:ddmm(p.ngayLay)}:{k:'layno',t:'📦 Đã trả khách · còn nợ',s:ddmm(p.ngayLay)};
+  { const n=(p.items||[]).length, ng=(p.items||[]).filter(i=>i.giao).length; if(ng&&ng<n) return {k:'cho',t:`📦 Đã trả ${ng}/${n} món`,s:`còn ${n-ng} món ở tiệm`}; }
   if(ngayTre(p)) return {k:'tre',t:`⏰ Trễ ${ngayTre(p)} ngày`,s:'hẹn '+ddmm(henCua(p))};
   if(xongHet(p)) return {k:'cho',t:'✔ Xong, chờ trả khách',s:'hẹn '+ddmm(henCua(p))};
   if(denHen(p)) return {k:'today',t:'🔥 Hôm nay giao khách',s:p.buoc===1?'đang làm, làm ngay':'chưa làm, làm ngay'};
@@ -3713,8 +3714,15 @@ function nutTacVu(p){
 }
 function huyTT(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const tien=daThu(p);
   ask('Xóa thanh toán '+fmt(tien)+'đ của phiếu này?', ()=>{ p.tts=[]; p.truoc=0; (p.items||[]).forEach(i=>delete i.traId); selTra[id]=[]; ttSync(p); save(); tbBao('⚠️ Xóa thanh toán '+fmt(tien)+'đ', tbTen(p)+'\nCòn '+fmt(conLai(p))+'đ','warning'); openPhieu(id); renderList(); toast('Đã xóa thanh toán'); }); }
-function traDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; p._truocTra={buoc:p.buoc,xong:(p.items||[]).map(i=>!!i.xong)}; setNgay(id,'lay',today()); }
-function huyTraDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=p._truocTra; p.ngayLay=''; if(t){ p.buoc=t.buoc; (p.items||[]).forEach((i,k)=>{ i.xong=!!t.xong[k]; if(!i.xong) i.xongLuc=null; }); delete p._truocTra; } save(); openPhieu(id); renderList(); toast('Đã hủy trả đồ'); }
+function traDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; p._truocTra={buoc:p.buoc,xong:(p.items||[]).map(i=>!!i.xong)}; const t=Date.now(); (p.items||[]).forEach(i=>{ if(!i.giao) i.giao=t; }); setNgay(id,'lay',today()); }
+// Trả khách từng món: món nào khách lấy rồi bấm 📦, trả đủ hết thì phiếu tự chuyển "Đã trả khách"
+function giaoNhom(id,L){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const a=ixs(L); const k=a.find(k=>!p.items[k].giao);
+  if(k!=null){ p.items[k].giao=Date.now(); if(!p.items[k].xong){ p.items[k].xong=true; p.items[k].xongLuc=Date.now(); } } else a.forEach(k=>{ p.items[k].giao=null; });
+  const n=(p.items||[]).length, ng=(p.items||[]).filter(i=>i.giao).length;
+  if(ng===n&&!p.ngayLay){ traDo(id); toast('Đã trả đủ '+n+' món, phiếu chuyển sang Đã trả khách'); return; }
+  if(ng<n&&p.ngayLay){ p.ngayLay=''; delete p._truocTra; }
+  save(); openPhieu(id); renderList(); toast(ng?'Đã trả khách '+ng+'/'+n+' món · còn '+(n-ng)+' món ở tiệm':'Đã bỏ đánh dấu trả'); }
+function huyTraDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=p._truocTra; p.ngayLay=''; (p.items||[]).forEach(i=>{ i.giao=null; }); if(t){ p.buoc=t.buoc; (p.items||[]).forEach((i,k)=>{ i.xong=!!t.xong[k]; if(!i.xong) i.xongLuc=null; }); delete p._truocTra; } save(); openPhieu(id); renderList(); toast('Đã hủy trả đồ'); }
 // Tiến độ + làm xong từng món, gọn ở đầu phiếu
 function tienDoNhanh(p){
   const sb='flex:1;margin:0;padding:12px 2px;font-size:14px;font-weight:800;border-radius:12px;border:2px solid #334155;background:#1f2937;color:#cbd5e1';
@@ -3729,15 +3737,18 @@ function tienDoNhanh(p){
   seg+=tra?`<span style="${bt.replace('background:#1f2937','background:#15803d')};border-color:#4ade80;color:#fff;position:relative;display:block;text-align:center">📦<br>Đã trả khách${x(`huyTraDo(${p.id})`,'Hủy trả khách')}</span>`
           :`<button type="button" style="${bt}" onclick="traDo(${p.id})">📦<br>Đã trả khách</button>`;
   const pinfo=du&&last?`<div style="font-size:13px;color:#86efac;margin:-2px 0 8px">✔ Khách đã ${last.hinh==='ck'?'chuyển khoản '+fmt(daThu(p))+'đ vào '+esc(last.noi||''):last.hinh==='tm'?'trả tiền mặt '+fmt(daThu(p))+'đ, '+esc(last.noi||'')+' cầm':'thanh toán '+fmt(daThu(p))+'đ'}</div>`:'';
-  const rows=itemGroups(p).map(G=>{ const i=p.items[G[0]], n=G.length, nx=G.filter(k=>p.items[k].xong).length, ok=nx===n, L=G.join(','), paid=G.every(k=>p.items[k].traId)||daTra(p), sel=G.every(k=>(selTra[p.id]||[]).includes(k)), tien=G.reduce((t,k)=>t+Number(p.items[k].gia||0),0);
-    return `<div style="border:2px solid ${ok?'#16a34a':'#475569'};background:${ok?'#052e16':'#111827'};border-radius:12px;padding:8px 10px">
+  const rows=itemGroups(p).map(G=>{ const i=p.items[G[0]], n=G.length, nx=G.filter(k=>p.items[k].xong).length, ok=nx===n, ng=G.filter(k=>p.items[k].giao).length, gx=ng===n, L=G.join(','), paid=G.every(k=>p.items[k].traId)||daTra(p), sel=G.every(k=>(selTra[p.id]||[]).includes(k)), tien=G.reduce((t,k)=>t+Number(p.items[k].gia||0),0);
+    return `<div style="border:2px solid ${gx?'#0891b2':ok?'#16a34a':'#475569'};background:${gx?'#083344':ok?'#052e16':'#111827'};border-radius:12px;padding:8px 10px;${gx?'opacity:.85':''}">
       <div style="display:flex;align-items:center;gap:8px"><span style="flex:1;font-size:16px;font-weight:800">${esc(i.ten)}${n>1?` <b style="color:#fbbf24">×${n}</b>`:''}</span><b style="color:#fbbf24;font-size:15px;cursor:pointer" onclick="suaGiaNhom(${p.id},'${L}')">${fmt(tien)}đ ✏️</b></div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
         <button type="button" style="margin:0;padding:8px 10px;border-radius:10px;border:none;font-weight:800;font-size:14px;color:#fff;background:${i.nv?'#1e3a8a':'#7c2d12'}" onclick="chonNvItem(${p.id},'${L}')">${i.nv?esc(i.nv)+' ✏️':'👤 Gán'}</button>
         <button type="button" style="flex:1;margin:0;padding:9px 6px;border-radius:10px;font-weight:800;font-size:15px;border:2px solid ${ok?'#4ade80':'#64748b'};background:${ok?'#16a34a':'#1f2937'};color:${ok?'#fff':'#fbbf24'}" onclick="xongNhom(${p.id},'${L}')">${ok?'✔ Xong'+(n>1?' '+n+'/'+n:''):n>1?'Xong '+nx+'/'+n+' · bấm +1':'Chưa xong'}</button>
         ${daTra(p)?'':paid?`<span style="font-size:12px;color:#86efac;font-weight:800">✔ Đã thu</span>`:`<label style="margin:0;display:flex;align-items:center;gap:4px;padding:8px 10px;border:2px solid #475569;border-radius:10px;font-weight:700"><input type="checkbox" style="width:20px;height:20px;margin:0" ${sel?'checked':''} onchange="'${L}'.split(',').forEach(k=>toggleSelTra(${p.id},+k,this.checked));openPhieu(${p.id})"> Thu</label>`}
-      </div></div>`; }).join('');
-  return `<div style="display:flex;gap:5px;margin:8px 0 8px">${seg}</div>${pinfo}<div style="display:flex;flex-direction:column;gap:6px;margin:0 0 12px">${rows}</div>`;
+      </div>
+      <button type="button" style="width:100%;margin:6px 0 0;padding:8px 6px;border-radius:10px;font-weight:800;font-size:14px;border:2px ${gx?'solid #22d3ee':ng?'solid #0891b2':'dashed #475569'};background:${gx?'#0e7490':ng?'#164e63':'transparent'};color:${gx||ng?'#fff':'#94a3b8'}" onclick="giaoNhom(${p.id},'${L}')">📦 ${gx?'Đã trả khách'+(n>1?' '+n+'/'+n:'')+' · bấm để bỏ':ng?'Đã trả '+ng+'/'+n+' · bấm +1':'Khách lấy món này rồi? Bấm trả'}</button></div>`; }).join('');
+  const conO=(p.items||[]).filter(i=>!i.giao), daG=(p.items||[]).length-conO.length;
+  const ginfo=daG&&conO.length?`<div style="margin:-2px 0 8px;padding:8px 10px;border-radius:10px;background:#422006;border:1px solid #f59e0b;color:#fde68a;font-weight:700;font-size:14px">📦 Đã trả khách ${daG}/${(p.items||[]).length} món · còn ở tiệm: ${esc([...new Set(conO.map(i=>i.ten))].join(', '))}</div>`:'';
+  return `<div style="display:flex;gap:5px;margin:8px 0 8px">${seg}</div>${pinfo}${ginfo}<div style="display:flex;flex-direction:column;gap:6px;margin:0 0 12px">${rows}</div>`;
 }
 function thuNhanh(id,hinh,noi){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const sel=selTra[id]||[]; window.THU_SO=sel.length?Math.min(selTraTong(p),conLai(p)):conLai(p); thuTien(id,hinh,noi); }
 // Tự điều hướng sau khi đã chép ảnh + tin: zl → Zalo, qk/qkl → Messenger
