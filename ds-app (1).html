@@ -3385,21 +3385,32 @@ document.getElementById('sh').onclick=function(){
 };
 <\/script></body></html>`;
 function camDone(){ CAMN=0; const b=document.getElementById('camBar'); if(b) b.remove(); }
-function nextMa(co){ db.seq[co]++; return (co==='vinh'?'V':'C')+'-'+String(db.seq[co]).padStart(4,'0'); }
+function nextMa(co){ const pre=co==='vinh'?'V-':'C-'; let mx=Number(db.seq[co])||0; db.phieu.forEach(p=>{ if(String(p.ma||'').startsWith(pre)){ const n=parseInt(p.ma.slice(2),10); if(n>mx&&!daTraKH(p)||n>mx&&p.ngayNhan>Date.now()-30*864e5) mx=n; } }); db.seq[co]=mx+1; return pre+String(db.seq[co]).padStart(4,'0'); }
+let LUU_DANG=false;
 async function luuPhieu(){
+  if(LUU_DANG){ toast('Đang lưu phiếu, chờ 1 chút…'); return; }
+  // Việc khác đã gõ tên mà quên bấm "+ Thêm" → tự thêm vào phiếu
+  try{ const tk=q1('d','.tkTen'); if(tk&&tk.value.trim()) themThuKhac('d'); }catch(e){}
   if(!draft.ten.trim() && !draft.sdt.trim()){ toast('Nhập tên hoặc số điện thoại khách.'); return; }
   if(!draft.items.length){ toast('Chọn ít nhất một dịch vụ.'); return; }
+  LUU_DANG=true; toast('Đang lưu phiếu…');
+  // Chụp lại phiếu ngay lúc bấm, để lúc chờ lấy mã có gõ tiếp cũng không bị lẫn
+  const D=JSON.parse(JSON.stringify(draft)), t0=Date.now();
+  let ma; try{ ma=await Promise.race([nextMaSync(D.co), new Promise(r=>setTimeout(()=>r(null),5000))]); }catch(e){ ma=null; }
+  if(!ma) ma=nextMa(D.co);
+  if(db.phieu.some(x=>x.ma===ma&&!daTraKH(x))) ma=nextMa(D.co);
   const p = {
-    id:Date.now(), co:draft.co, hienTai:draft.co, ma:await nextMaSync(draft.co),
-    ten:draft.ten.trim(), sdt:draft.sdt.trim(), anhs:[...draft.anhs],
-    items:draft.items.map(i=>({...i})), nv:draft.nv, ghichu:draft.ghichu.trim(), doiTac:!!(draft.doiTac||laDoiTac(draft.ten)),
-    buoc:0, lichSu:[{buoc:BUOC[0], t:Date.now()}],
-    tt:'chua', hinh:'', daTraSo:0, ngayNhan:Date.now(), ngayTra:null, hen:draft.hen||henItems(draft.items)
+    id:t0, co:D.co, hienTai:D.co, ma,
+    ten:D.ten.trim(), sdt:D.sdt.trim(), anhs:[...D.anhs],
+    items:D.items.map(i=>({...i})), nv:D.nv, ghichu:(D.ghichu||'').trim(), doiTac:!!(D.doiTac||laDoiTac(D.ten)),
+    buoc:0, lichSu:[{buoc:BUOC[0], t:t0}],
+    tt:'chua', hinh:'', daTraSo:0, ngayNhan:t0, ngayTra:null, hen:D.hen||henItems(D.items)
   };
-  db.phieu.unshift(p); save(); tbBao('📥 Nhận '+(p.items||[]).length+' đôi', tbTen(p)+'\n'+(p.items||[]).map(i=>'• '+i.ten+(i.nv?' ('+i.nv+')':'')).join('\n')+'\nTổng '+fmt(tongPhieu(p))+'đ','inbox_tray');
+  LUU_DANG=false;
+  db.phieu.unshift(p); save(); try{ localSave(); }catch(e){} tbBao('📥 Nhận '+(p.items||[]).length+' đôi', tbTen(p)+'\n'+(p.items||[]).map(i=>'• '+i.ten+(i.nv?' ('+i.nv+')':'')).join('\n')+'\nTổng '+fmt(tongPhieu(p))+'đ','inbox_tray');
   LS.removeItem(DRAFT_KEY); filt.st='all'; filt.q='';
-  const co = draft.co;
-  draft = {co, ten:'', xung:'', sdt:'', anhs:[], items:[], nv:p.nv, pinNv:draft.pinNv||'', ghichu:''};
+  const co = D.co, doiNhap=JSON.stringify(draft)!==JSON.stringify(D);
+  if(!doiNhap) draft = {co, ten:'', xung:'', sdt:'', anhs:[], items:[], nv:p.nv, pinNv:D.pinNv||'', ghichu:''};
   render(); window.scrollTo(0,0);
   toast('Đã lưu phiếu '+p.ma+'. Nhập khách tiếp theo');
 }
