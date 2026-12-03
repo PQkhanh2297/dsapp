@@ -4891,7 +4891,7 @@ function xoaAnh(id, ix){
 }
 function suaPhieu(id){
   const p = db.phieu.find(x=>x.id===id); if(!p) return;
-  editP = {id, co:p.co||'vinh', ten:p.ten||'', sdt:p.sdt||'', ghichu:p.ghichu||'', nv:p.nv||'', fb:p.fb||'', hen:p.hen||'', items:p.items.map(i=>({...i}))};
+  editP = {id, co:p.co||'vinh', ten:p.ten||'', sdt:p.sdt||'', ghichu:p.ghichu||'', nv:p.nv||'', fb:p.fb||'', hen:p.hen||'', doiTac:!!(p.doiTac||laDoiTac(p.ten)), items:p.items.map(i=>({...i}))};
   renderEdit();
 }
 function renderEdit(){
@@ -4905,6 +4905,10 @@ function renderEdit(){
     <label>Link Facebook / Messenger khách (để Mess mở thẳng khách)<input value="${esc(e.fb||'')}" placeholder="Dán link trang cá nhân của khách" oninput="editP.fb=this.value"></label>
     <div class="mute" style="margin:6px 0 4px">Cơ sở nhận</div>
     <div class="nvseg" style="margin:0 0 8px">${['vinh','cualo'].map(c=>`<button type="button" class="${(e.co||'vinh')===c?'on':''}" onclick="editP.co='${c}';renderEdit()">📍 ${CO[c].replace('Cơ sở ','')}</button>`).join('')}</div>
+    <div class="mute" style="margin:6px 0 4px">🤝 Giá áp dụng</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px">${(()=>{ const ch=(on,lbl,fn)=>`<button type="button" style="margin:0;padding:5px 11px;font-size:13px;border-radius:999px;font-weight:700;${on?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px solid #475569'}" onclick="${fn}">${lbl}</button>`;
+      const dt=DOI_TAC.map((d,ix)=>({d,ix})).filter(x=>x.d.co===(e.co||'vinh')), trung=dt.find(x=>dvNorm(x.d.ten)===dvNorm(e.ten));
+      return ch(!e.doiTac,'Khách lẻ','editDT(-1)')+dt.map(x=>ch(e.doiTac&&trung&&trung.ix===x.ix,dtNgan(x.d.ten),'editDT('+x.ix+')')).join('')+ch(e.doiTac&&!trung,'Đối tác khác','editDT(-2)'); })()}</div>
     <label class="gcbox">📝 Ghi chú phiếu (hiện ngoài phiếu)<input value="${esc(e.ghichu)}" placeholder="VD: khách k làm nữa, đế mòn..." oninput="editP.ghichu=this.value"></label>
     <h3>Dịch vụ</h3>
     ${selTableHTML('e')}
@@ -4916,15 +4920,19 @@ function renderEdit(){
   const sh2=$('#sheet'), sb2=$('#sheetBox');
   if(sh2) sh2.scrollTop=st[0]; if(sb2) sb2.scrollTop=st[1];
 }
+// Sửa phiếu: chuyển khách lẻ ⇄ đối tác, đổi luôn giá các dịch vụ (bảo hành giữ nguyên)
+function editDT(ix){ const e=editP; if(!e) return; if(ix>=0){ e.ten=DOI_TAC[ix].ten; e.doiTac=true; } else e.doiTac=(ix===-2);
+  let n=0; e.items.forEach(i=>{ if(laBH(i.ten)) return; const g=BG_DT[i.ten], le=(db.dv.find(d=>d.ten===i.ten)||{}).gia, moi=e.doiTac?(g!=null?g:null):(le!=null?le:null); if(moi!=null&&Number(i.gia)!==moi){ i.gia=moi; n++; } });
+  renderEdit(); toast((e.doiTac?'Đã chuyển sang giá đối tác':'Đã chuyển về giá khách lẻ')+(n?' · đổi giá '+n+' dịch vụ':'')+'. Nhớ bấm Lưu'); }
 function editSaveQuiet(){
   const p = db.phieu.find(x=>x.id===editP.id); if(!p){ editP=null; return; }
-  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.fb = String(editP.fb||'').trim(); p.nv = editP.nv; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
+  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.fb = String(editP.fb||'').trim(); p.nv = editP.nv; p.doiTac = !!editP.doiTac; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
   p.items = editP.items.map(i=>({...i})); p.hen = editP.hen || henItems(p.items, dayOf(p.ngayNhan));
   editP=null; save(); render(); toast('Đã tự lưu phiếu '+p.ma);
 }
 function editSave(){
   const p = db.phieu.find(x=>x.id===editP.id); if(!p) return;
-  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.fb = String(editP.fb||'').trim(); p.nv = editP.nv; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
+  p.ten = editP.ten.trim(); p.sdt = editP.sdt.trim(); p.fb = String(editP.fb||'').trim(); p.nv = editP.nv; p.doiTac = !!editP.doiTac; p.ghichu = editP.ghichu.trim(); if(editP.co && editP.co!==p.co){ const cu=p.ma; p.co=editP.co; delete p.hienTai; p.ma=nextMa(p.co); (p.lichSu=p.lichSu||[]).push({buoc:'Đổi cơ sở, mã cũ '+cu,t:Date.now()}); toast('Đã chuyển '+cu+' thành '+p.ma); }
   p.items = editP.items.map(i=>({...i})); p.hen = editP.hen || henItems(p.items, dayOf(p.ngayNhan));
   save(); const id = p.id; editP = null; openPhieu(id); renderList(); toast('Đã lưu');
 }
