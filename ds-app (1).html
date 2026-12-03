@@ -4753,15 +4753,15 @@ function galHTML(p){
   const l = listAnh(p);
   return `<div style="margin-top:10px;padding:10px;border:2px solid #1d4ed8;border-radius:12px;background:#0f1a33">
     <div style="font-weight:800;margin-bottom:6px">📥 Ảnh trước khi làm ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
-    <div class="imgs">${l.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnh(${p.id},${ix})" title="Xóa ảnh">✕</button>${TAG_ANH('TRƯỚC','#1d4ed8')}</span>`).join('')}</div>
-    ${photoBtns(`themAnhPhieu(${p.id},this)`)}${l.length?BTN_XOA_HET(`xoaHetAnh(${p.id})`):''}</div>`;
+    ${xepBar(p,'anhs',l.length)}<div class="imgs">${l.map((s,ix)=>xepDang(p,'anhs')?xepAnh(p,'anhs',s,ix):`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnh(${p.id},${ix})" title="Xóa ảnh">✕</button>${TAG_ANH('TRƯỚC','#1d4ed8')}</span>`).join('')}</div>
+    ${xepDang(p,'anhs')?'':photoBtns(`themAnhPhieu(${p.id},this)`)+(l.length?BTN_XOA_HET(`xoaHetAnh(${p.id})`)+BTN_XEP(p.id,'anhs',l.length):'')}</div>`;
 }
 function sauHTML(p){
   const l=(p.anhSau||[]).map(fixImg);
   return `<div style="margin-top:12px;padding:10px;border:2px solid #16a34a;border-radius:12px;background:#052e16">
     <div style="font-weight:800;margin-bottom:6px">✨ Ảnh sau khi làm xong ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
-    ${l.length?`<div class="imgs">${l.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button>${TAG_ANH('SAU','#16a34a')}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
-    ${photoBtns(`themAnhSau(${p.id},this)`)}${l.length?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`):''}
+    ${xepBar(p,'anhSau',l.length)}${l.length?`<div class="imgs">${l.map((s,ix)=>xepDang(p,'anhSau')?xepAnh(p,'anhSau',s,ix):`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button>${TAG_ANH('SAU','#16a34a')}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
+    ${xepDang(p,'anhSau')?'':photoBtns(`themAnhSau(${p.id},this)`)+(l.length?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`)+BTN_XEP(p.id,'anhSau',l.length):'')}
     ${l.length?`<button class="primary" style="width:100%;margin:6px 0 0;padding:14px;font-size:17px;background:#16a34a" onclick="chonKenh(${p.id},'sau')">✨ Gửi ảnh + hóa đơn cho khách</button>`:''}
   </div>`;
 }
@@ -4773,6 +4773,16 @@ function themAnhSau(id,input){
 }
 function xoaHetAnh(id){ ask('Xóa hết ảnh TRƯỚC khi làm?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; boAnh(p,rawAnh(p)); p.anhs=[]; p.anh=undefined; save(); openPhieu(id); }); }
 function xoaHetAnhSau(id){ ask('Xóa hết ảnh SAU khi làm?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; boAnh(p,p.anhSau||[]); p.anhSau=[]; save(); openPhieu(id); }); }
+// ===== Đổi vị trí ảnh: bấm "↕ Đổi vị trí" → chạm ảnh muốn chuyển → chạm chỗ muốn đặt =====
+let XEP=null;
+function xepDang(p,k){ return XEP&&XEP.id===p.id&&XEP.k===k; }
+const BTN_XEP=(id,k,n)=>n>1?`<button type="button" onclick="XEP={id:${id},k:'${k}',sel:null};openPhieu(${id})" style="margin:6px 0 0 6px;padding:8px 12px;border-radius:10px;border:1px solid #2563eb;background:transparent;color:#93c5fd;font-weight:700;font-size:13px">↕ Đổi vị trí</button>`:'';
+function xepBar(p,k,n){ if(!xepDang(p,k)) return ''; return `<div style="display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:8px 10px;border-radius:10px;background:#1e3a8a;color:#fff;font-size:14px;font-weight:700"><span style="flex:1">${XEP.sel==null?'Chạm ảnh muốn chuyển chỗ':'Chạm vào chỗ muốn đặt ảnh số '+(XEP.sel+1)}</span><button type="button" onclick="XEP=null;openPhieu(${p.id})" style="margin:0;padding:6px 14px;border-radius:8px;border:none;background:#22c55e;color:#fff;font-weight:800">✓ Xong</button></div>`; }
+function xepAnh(p,k,s,ix){ const on=XEP.sel===ix; return `<span class="ph" style="outline:${on?'4px solid #facc15':'2px dashed #60a5fa'};outline-offset:-2px;cursor:pointer" onclick="xepCham(${p.id},${ix})"><img src="${s}" style="pointer-events:none;${on?'opacity:.6':''}"><i style="position:absolute;left:4px;top:4px;z-index:2;font-style:normal;font-size:14px;font-weight:900;padding:2px 8px;border-radius:8px;color:#111;background:${on?'#facc15':'#e5e7eb'}">${ix+1}</i></span>`; }
+function xepCham(id,ix){ const p=db.phieu.find(x=>x.id===id); if(!p||!XEP) return; const k=XEP.k;
+  if(XEP.sel==null){ XEP.sel=ix; openPhieu(id); return; }
+  const from=XEP.sel; XEP.sel=null; if(from!==ix){ const a=(k==='anhs'?rawAnh(p):(p.anhSau||[])).slice(); const [x]=a.splice(from,1); a.splice(ix,0,x); p[k]=a; if(k==='anhs') p.anh=undefined; save(); toast('Đã chuyển ảnh '+(from+1)+' sang vị trí '+(ix+1)); }
+  openPhieu(id); }
 const BTN_XOA_HET=fn=>`<button type="button" onclick="${fn}" style="margin:6px 0 0;padding:8px 12px;border-radius:10px;border:1px solid #b91c1c;background:transparent;color:#f87171;font-weight:700;font-size:13px">🗑 Xóa hết</button>`;
 function xoaAnhSau(id,ix){ ask('Xóa ảnh thành phẩm này?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; boAnh(p,[(p.anhSau||[])[ix]]); p.anhSau=(p.anhSau||[]).filter((_,i)=>i!==ix); save(); openPhieu(id); }); }
 const SAU_CACHE={};
@@ -5221,7 +5231,7 @@ function navTo(k){
 }
 function navH(){ const n=$('#nav'); if(n) document.documentElement.style.setProperty('--navh',n.offsetHeight+'px'); }
 window.addEventListener('resize',navH); setTimeout(navH,300);
-function closeSheet(){ const was=$('#sheet').classList.contains('show'); $('#sheet').classList.remove('show'); if(was && !NAV_POP && history.state && history.state.sheet){ NAV_SKIP=true; history.back(); } }
+function closeSheet(){ XEP=null; const was=$('#sheet').classList.contains('show'); $('#sheet').classList.remove('show'); if(was && !NAV_POP && history.state && history.state.sheet){ NAV_SKIP=true; history.back(); } }
 window.addEventListener('popstate', e=>{
   if(NAV_SKIP){ NAV_SKIP=false; return; }
   NAV_POP=true; NAV_OK=false;
