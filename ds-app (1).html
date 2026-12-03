@@ -5331,8 +5331,8 @@ function queueSync(){
 }
 async function sync(){
   const url = LS.getItem(SYNC_KEY);
-  if(!url || syncing) return;
-  syncing = true; setSyncMsg('Đang đồng bộ...');
+  if(!url) return; if(syncing){ window.SYNC_CHO=1; return; }
+  syncing = true; window.SYNC_CHO=0; setSyncMsg('Đang đồng bộ...');
   try{
     // 1. Ảnh mới chụp: gửi lên Drive, đổi thành link
     for(const p of db.phieu) for(const key of ['anhs','anhSau']){
@@ -5356,13 +5356,13 @@ async function sync(){
     if(!g.ok) throw new Error(g.error);
     window.SYNC_LAI=0; applyPull(g.recs); if(lai&&!changes.length) window.SYNC_LAI=1;
     localSave(); saveSnap(); if(window.SYNC_LAI) queueSync();
-    setSyncMsg('Đã đồng bộ '+hm(Date.now()));
+    setSyncMsg('Đã đồng bộ '+hm(Date.now())); window.SYNC_LOI=0;
     if(window.PULL_DOI&&!$('#sheet').classList.contains('show')) bgRender(); window.PULL_DOI=0;
   }catch(e){
-    saveSnap(); setSyncMsg('Lỗi đồng bộ, dữ liệu vẫn lưu trên máy');
-    console.error(e);
+    saveSnap(); setSyncMsg('Lỗi đồng bộ, đang thử lại… (dữ liệu vẫn lưu trên máy)');
+    console.error(e); window.SYNC_LOI=Math.min(120000,(window.SYNC_LOI||5000)*2); setTimeout(sync, window.SYNC_LOI);
   }
-  finally{ syncing = false; }
+  finally{ syncing = false; if(window.SYNC_CHO){ window.SYNC_CHO=0; queueSync(); } }
 }
 function saveSync(){
   const u = $('#syUrl').value.trim(), t = $('#syTok').value.trim();
