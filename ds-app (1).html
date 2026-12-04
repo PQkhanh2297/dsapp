@@ -3003,8 +3003,26 @@ function seed(){
     nv:['Dũng','Quý','Lưu','Quyên']
   };
 }
+// ===== Ảnh chưa lên máy chủ: cất trong IndexedDB (dung lượng lớn), localStorage chỉ giữ mã "idb:..." =====
+var ANH_K=new Map(), ANH_V={}, IDB_P=null;
+function idbMo(){ if(IDB_P) return IDB_P; IDB_P=new Promise((ok,no)=>{ try{ const r=indexedDB.open('dhtt_anh',1); r.onupgradeneeded=()=>r.result.createObjectStore('a'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }catch(e){ no(e); } }); return IDB_P; }
+function idbDo(mode,fn){ return idbMo().then(d=>new Promise((ok,no)=>{ const t=d.transaction('a',mode); const st=t.objectStore('a'); const r=fn(st); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); })); }
+function anhKey(v){ let k=ANH_K.get(v); if(k) return k; k='a'+v.length.toString(36)+'_'+hshNhanh(v); ANH_K.set(v,k); ANH_V[k]=v; idbDo('readwrite',st=>st.put(v,k)).catch(()=>{}); return k; }
+function hshNhanh(v){ let h=2166136261; const n=v.length, b=Math.max(1,Math.floor(n/4000)); for(let i=0;i<n;i+=b){ h^=v.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
+function jsonNho(o){ return JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>60000&&v.startsWith('data:image')?'idb:'+anhKey(v):v); }
+function khoiPhucIdb(o){
+  const can=[]; const walk=x=>{ if(Array.isArray(x)){ x.forEach((v,i)=>{ if(typeof v==='string'&&v.startsWith('idb:')) can.push([x,i]); else if(v&&typeof v==='object') walk(v); }); } else if(x&&typeof x==='object'){ for(const k in x){ const v=x[k]; if(typeof v==='string'&&v.startsWith('idb:')) can.push([x,k]); else if(v&&typeof v==='object') walk(v); } } };
+  walk(o); if(!can.length) return Promise.resolve(0);
+  return Promise.all(can.map(([x,k])=>{ const key=x[k].slice(4); return (ANH_V[key]?Promise.resolve(ANH_V[key]):idbDo('readonly',st=>st.get(key))).then(v=>{ if(v){ x[k]=v; ANH_K.set(v,key); ANH_V[key]=v; } }).catch(()=>{}); })).then(()=>can.length);
+}
+function donIdb(){ // xoá ảnh đã lên máy chủ khỏi IndexedDB
+  const dung=new Set(); const add=v=>{ if(typeof v==='string'&&v.startsWith('data:image')&&ANH_K.has(v)) dung.add(ANH_K.get(v)); };
+  try{ (db.phieu||[]).forEach(p=>{ (p.anhs||[]).forEach(add); (p.anhSau||[]).forEach(add); add(p.anh); add(p.thu); }); if(typeof draft!=='undefined'&&draft) (draft.anhs||[]).forEach(add); if(typeof editP!=='undefined'&&editP){ (editP.anhs||[]).forEach(add); (editP.anhSau||[]).forEach(add); } }catch(e){ return; }
+  idbDo('readonly',st=>st.getAllKeys()).then(ks=>{ const bo=(ks||[]).filter(k=>!dung.has(k)); if(bo.length) idbDo('readwrite',st=>{ bo.forEach(k=>{ st.delete(k); const v=ANH_V[k]; if(v) ANH_K.delete(v); delete ANH_V[k]; }); }); }).catch(()=>{});
+}
 let db; try{ db = JSON.parse(LS.getItem(KEY) || 'null'); }catch(e){ db = null; }
 db = db || seed();
+window.IDB_READY=khoiPhucIdb(db).then(n=>{ if(n) setTimeout(()=>{ try{ render(); }catch(e){} },0); }).catch(()=>{});
 db.nhom.forEach(g=>{ if(NHOM_TEN[g.id]) g.ten = NHOM_TEN[g.id]; });
 if(!db.nhom){ const s = seed(); db.nhom = s.nhom; db.dv = s.dv; save(); }
 const DV_RENAME = {'Vệ sinh, khử khuẩn UV giày sneaker, thể thao':'Vệ sinh giày sneaker','Vệ sinh, dưỡng da, xi phục hồi saphir giày da thật':'Vệ sinh giày tây','Dán đế Vibram giày tây':'Dán Vibram giày tây','Thay cụm đế PIC':'Thay đế giày PIC','Phục hồi dép Hermes':'Phục hồi dép HM','Vệ sinh, dưỡng da, xi saphir túi xách, cặp da nhỏ, clutch':'Vệ sinh túi 250k','Dán bảo vệ Vibram Hermes':'Dán dép HM'};
@@ -3049,7 +3067,8 @@ function tbBao(title,msg,tag){
   try{ fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:tbTopic(),title,message:msg,tags:tag?[tag]:[],click})}).catch(()=>{}); }catch(e){}
 }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
-function localSave(){ if(window.TAB_KHOA) return; try{ LS.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Bộ nhớ máy đầy. Hãy xuất sao lưu ở Cài đặt rồi xóa bớt phiếu cũ.'); } }
+function localSave(){ if(window.TAB_KHOA) return; try{ LS.setItem(KEY, jsonNho(db)); }catch(e){ try{ boBotCache(); LS.setItem(KEY, jsonNho(db)); }catch(_){ console.warn('LS day',_); } } }
+function boBotCache(){ try{ for(let i=LS.length-1;i>=0;i--){ const k=LS.key(i); if(k&&k!==KEY&&/cache|thumb|img|gem/i.test(k)) LS.removeItem(k); } }catch(e){} }
 function save(){ clearTimeout(window._vtT); window._vtT=setTimeout(()=>{ try{ thNgam(); if(!gemKey()) embNgam(); }catch(e){} },6000); try{ if(LIVEP!=null && $('#sheet').classList.contains('show')){ const q=db.phieu.find(x=>x.id===LIVEP); if(q) q.sua=Date.now(); } }catch(e){} localSave(); queueSync(); }
 function tTouch(p){ let t=Math.max(Number(p.sua)||0, Number(p.ngayNhan)||0); (p.items||[]).forEach(i=>{ if(i.xongLuc>t) t=i.xongLuc; }); try{ payments(p).forEach(x=>{ if(Number(x.t)>t) t=Number(x.t); }); }catch(e){} return t; }
 
@@ -3072,7 +3091,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-04b';
+const BUILD='2026-12-04c';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3377,7 +3396,7 @@ function camOpen(btn){
 }
 window.camAdd=function(d){
   if(!CAMT) return; CAMT.n++;
-  if(CAMT.draft){ draft.anhs.push(d); try{ LS.setItem(DRAFT_KEY, JSON.stringify(draft)); }catch(e){} }
+  if(CAMT.draft){ draft.anhs.push(d); try{ LS.setItem(DRAFT_KEY, jsonNho(draft)); }catch(e){} }
   else { const p=db.phieu.find(x=>x.id===CAMT.id); if(p){ if(CAMT.sau) p.anhSau=(p.anhSau||[]).concat([d]); else { p.anhs=rawAnh(p).concat([d]); p.anh=undefined; } localSave(); } }
 };
 window.camFinish=function(){
@@ -4914,11 +4933,11 @@ function nenAnh(file, cb){
   r.onload = e => {
     const img = new Image();
     img.onload = () => {
-      const max=2200, s=Math.min(1, max/Math.max(img.width,img.height));
+      const max=1600, s=Math.min(1, max/Math.max(img.width,img.height));
       const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
       const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
       g.drawImage(img,0,0,c.width,c.height);
-      cb(c.toDataURL('image/jpeg',0.93));
+      cb(c.toDataURL('image/jpeg',0.88));
     };
     img.src = e.target.result;
   };
@@ -4933,13 +4952,9 @@ async function luuAnhNgay(id,k){
   save();
   if(!LS.getItem(SYNC_KEY)){ toast('Máy này CHƯA BẬT ĐỒNG BỘ nên ảnh chỉ nằm trên máy này. Vào Cài đặt → Đồng bộ để bật.'); return; }
   if(LUU_ANH) return; LUU_ANH=1;
-  const ds=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>String(a).startsWith('data:'));
-  let ok=0, loi='';
-  for(let i=0;i<ds.length;i++){ const a=ds[i]; toast('Đang lưu ảnh '+(i+1)+'/'+ds.length+'…');
-    let r=null; try{ r=await api({action:'photo', name:(k==='anhSau'?'sau-':'anh-')+p.ma+'-'+Date.now()+'.jpg', data:a}); }catch(e){ loi=e.message||String(e); }
-    if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===id)||p; const arr=k==='anhs'?rawAnh(cur):(cur.anhSau||[]); cur[k]=arr.map(x=>x===a?r.url:x); if(k==='anhs') cur.anh=undefined; if(cur.thu===a) cur.thu=r.url; ok++; localSave(); }
-    else if(!loi) loi=(r&&r.error)||'máy chủ không trả lời';
-  }
+  toast('Đang lưu ảnh…');
+  const R=await guiAnhCho([id],[k],(x,t)=>{ const el=document.querySelector('.toastx'); if(el) el.textContent='Đang lưu ảnh '+x+'/'+t+'…'; else toast('Đang lưu ảnh '+x+'/'+t+'…'); });
+  const ds={length:R.tong}, ok=R.xong, loi=R.loi;
   LUU_ANH=0; save();
   try{ await sync(); }catch(_){}
   toast(ds.length===0?'✅ Ảnh đã lưu hết, phiếu đã gửi lên máy chủ':ok===ds.length?'✅ Đã lưu '+ok+' ảnh lên máy chủ':'❌ Lưu được '+ok+'/'+ds.length+' ảnh. Lỗi: '+loi+'. Kiểm tra mạng rồi bấm lại.');
@@ -5424,21 +5439,29 @@ function queueSync(){
   if(!LS.getItem(SYNC_KEY)) return;
   clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500);
 }
+// Gửi ảnh chưa lưu lên Drive, 4 ảnh cùng lúc; onTien(xong,tong) báo tiến độ
+async function guiAnhCho(ids,keys,onTien){
+  keys=keys||['anhs','anhSau']; const viec=[];
+  ids.forEach(id=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; keys.forEach(k=>{ const arr=k==='anhs'?rawAnh(p):(p[k]||[]); arr.forEach(a=>{ if(typeof a==='string'&&a.startsWith('data:')) viec.push({id,k,a,ma:p.ma}); }); }); });
+  let i=0, xong=0, loi=''; const tong=viec.length;
+  const tho=async()=>{ while(i<viec.length){ const v=viec[i++]; let r=null;
+      try{ r=await api({action:'photo', name:(v.k==='anhSau'?'sau-':'anh-')+v.ma+'-'+Date.now()+'-'+i+'.jpg', data:await nhoLai(v.a)}); }catch(e){ loi=e.message||String(e); }
+      if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===v.id); if(cur){ const arr=v.k==='anhs'?rawAnh(cur):(cur[v.k]||[]); cur[v.k]=arr.map(x=>x===v.a?r.url:x); if(v.k==='anhs') cur.anh=undefined; if(cur.thu===v.a) cur.thu=r.url; } xong++; }
+      else if(!loi) loi=(r&&r.error)||'máy chủ không trả lời';
+      if(onTien) onTien(xong,tong); } };
+  await Promise.all([tho(),tho(),tho(),tho()]);
+  if(tong){ localSave(); setTimeout(donIdb,3000); }
+  return {xong,tong,loi};
+}
+// Ảnh quá to (bản cũ 2200px) thì thu về 1600px trước khi gửi cho nhanh
+function nhoLai(a){ if(a.length<700000) return Promise.resolve(a); return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ const s=Math.min(1,1600/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',0.86)); }; im.onerror=()=>ok(a); im.src=a; }); }
 async function sync(){
   const url = LS.getItem(SYNC_KEY);
   if(!url||window.TAB_KHOA) return; if(syncing){ window.SYNC_CHO=1; return; }
   syncing = true; window.SYNC_CHO=0; setSyncMsg('Đang đồng bộ...');
-  try{
-    // 1. Ảnh mới chụp: gửi lên Drive, đổi thành link
-    for(const p of db.phieu) for(const key of ['anhs','anhSau']){
-      if(!(p[key]||[]).some(a=>a.startsWith('data:'))) continue;
-      // Tải từng ảnh lên rồi chỉ thay đúng ảnh đó bằng link (ảnh thêm trong lúc đang tải vẫn được giữ nguyên)
-      for(const a of (p[key]||[]).slice()){
-        if(!a.startsWith('data:')) continue;
-        let r=null; try{ r = await api({action:'photo', name:(key==='anhSau'?'sau-':'anh-')+p.ma+'-'+Date.now()+'.jpg', data:a}); }catch(e){}
-        if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===p.id)||p; cur[key]=(cur[key]||[]).map(x=>x===a?r.url:x); if(cur.thu===a) cur.thu=r.url; if(cur!==p) p[key]=cur[key]; localSave(); }
-      }
-    }
+  try{ await window.IDB_READY;
+    // 1. Ảnh mới chụp: gửi lên Drive song song 4 ảnh một lúc, đổi thành link
+    await guiAnhCho(db.phieu.map(p=>p.id));
     localSave();
     // 2. Máy mới: kéo dữ liệu chung trước để không đẩy dữ liệu mặc định đè lên
     if(!Object.keys(snap).length){ const g0 = await apiPull(); if(g0.ok){ applyPull(g0.recs); localSave(); } }
@@ -5469,12 +5492,13 @@ function saveSync(){
 const DRAFT_KEY='dsapp_draft_v1', EDIT_KEY='dsapp_edit_v1';
 function flushAll(){
   try{
-    if(draft) LS.setItem(DRAFT_KEY, JSON.stringify(draft));
-    if(editP) LS.setItem(EDIT_KEY, JSON.stringify(editP)); else LS.removeItem(EDIT_KEY);
+    if(draft) LS.setItem(DRAFT_KEY, jsonNho(draft));
+    if(editP) LS.setItem(EDIT_KEY, jsonNho(editP)); else LS.removeItem(EDIT_KEY);
   }catch(e){}
 }
 function flushEverything(){ localSave(); flushAll(); }
 try{ const d=JSON.parse(LS.getItem(DRAFT_KEY)||'null'); if(d&&typeof d==='object') draft=Object.assign(draft,d); }catch(e){}
+khoiPhucIdb(draft).then(n=>{ if(n&&typeof render==='function') render(); });
 tab='nhan';
 try{ history.replaceState({t:'nhan',root:1},''); }catch(e){}
 let NAV_GUARD=false;
