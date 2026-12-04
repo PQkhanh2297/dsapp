@@ -3072,7 +3072,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-04a';
+const BUILD='2026-12-04b';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4789,15 +4789,15 @@ function galHTML(p){
   const l = listAnh(p);
   return `<div style="margin-top:10px;padding:10px;border:2px solid #1d4ed8;border-radius:12px;background:#0f1a33">
     <div style="font-weight:800;margin-bottom:6px">📥 Ảnh trước khi làm ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
-    ${xepBar(p,'anhs',l.length)}<div class="imgs">${l.map((s,ix)=>xepDang(p,'anhs')?xepAnh(p,'anhs',s,ix):`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnh(${p.id},${ix})" title="Xóa ảnh">✕</button>${TAG_ANH('TRƯỚC','#1d4ed8')}</span>`).join('')}</div>
-    ${xepDang(p,'anhs')?'':photoBtns(`themAnhPhieu(${p.id},this)`)+(l.length?BTN_XOA_HET(`xoaHetAnh(${p.id})`)+BTN_XEP(p.id,'anhs',l.length):'')}</div>`;
+    ${xepBar(p,'anhs',l.length)}<div class="imgs">${l.map((s,ix)=>xepDang(p,'anhs')?xepAnh(p,'anhs',s,ix):`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnh(${p.id},${ix})" title="Xóa ảnh">✕</button>${String(rawAnh(p)[ix]||'').startsWith('data:')?TAG_ANH('⏳ CHƯA LƯU','#dc2626'):TAG_ANH('TRƯỚC','#1d4ed8')}</span>`).join('')}</div>
+    ${xepDang(p,'anhs')?'':photoBtns(`themAnhPhieu(${p.id},this)`)+(l.length?BTN_XOA_HET(`xoaHetAnh(${p.id})`)+BTN_XEP(p.id,'anhs',l.length):'')}${l.length&&!xepDang(p,'anhs')?nutLuuAnh(p,'anhs'):''}</div>`;
 }
 function sauHTML(p){
   const l=(p.anhSau||[]).map(fixImg);
   return `<div style="margin-top:12px;padding:10px;border:2px solid #16a34a;border-radius:12px;background:#052e16">
     <div style="font-weight:800;margin-bottom:6px">✨ Ảnh sau khi làm xong ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
-    ${xepBar(p,'anhSau',l.length)}${l.length?`<div class="imgs">${l.map((s,ix)=>xepDang(p,'anhSau')?xepAnh(p,'anhSau',s,ix):`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button>${TAG_ANH('SAU','#16a34a')}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
-    ${xepDang(p,'anhSau')?'':photoBtns(`themAnhSau(${p.id},this)`)+(l.length?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`)+BTN_XEP(p.id,'anhSau',l.length):'')}
+    ${xepBar(p,'anhSau',l.length)}${l.length?`<div class="imgs">${l.map((s,ix)=>xepDang(p,'anhSau')?xepAnh(p,'anhSau',s,ix):`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button>${String((p.anhSau||[])[ix]||'').startsWith('data:')?TAG_ANH('⏳ CHƯA LƯU','#dc2626'):TAG_ANH('SAU','#16a34a')}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
+    ${xepDang(p,'anhSau')?'':photoBtns(`themAnhSau(${p.id},this)`)+(l.length?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`)+BTN_XEP(p.id,'anhSau',l.length):'')}${l.length&&!xepDang(p,'anhSau')?nutLuuAnh(p,'anhSau'):''}
     ${l.length?`<button class="primary" style="width:100%;margin:6px 0 0;padding:14px;font-size:17px;background:#16a34a" onclick="chonKenh(${p.id},'sau')">✨ Gửi ảnh + hóa đơn cho khách</button>`:''}
   </div>`;
 }
@@ -4925,6 +4925,26 @@ function nenAnh(file, cb){
   r.readAsDataURL(file);
 }
 function rawAnh(p){ return p.anhs || (p.anh ? [p.anh] : []); }
+function nutLuuAnh(p,k){ const n=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>String(a).startsWith('data:')).length;
+  return `<button type="button" onclick="luuAnhNgay(${p.id},'${k}')" style="display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:10px;border:0;font-weight:800;font-size:15px;color:#fff;background:${n?'#dc2626':'#15803d'}">${n?'💾 LƯU '+n+' ẢNH LÊN MÁY CHỦ':'💾 Lưu ảnh · đã lưu hết ✓'}</button>`; }
+let LUU_ANH=0;
+async function luuAnhNgay(id,k){
+  const p=db.phieu.find(x=>x.id===id); if(!p) return;
+  save();
+  if(!LS.getItem(SYNC_KEY)){ toast('Máy này CHƯA BẬT ĐỒNG BỘ nên ảnh chỉ nằm trên máy này. Vào Cài đặt → Đồng bộ để bật.'); return; }
+  if(LUU_ANH) return; LUU_ANH=1;
+  const ds=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>String(a).startsWith('data:'));
+  let ok=0, loi='';
+  for(let i=0;i<ds.length;i++){ const a=ds[i]; toast('Đang lưu ảnh '+(i+1)+'/'+ds.length+'…');
+    let r=null; try{ r=await api({action:'photo', name:(k==='anhSau'?'sau-':'anh-')+p.ma+'-'+Date.now()+'.jpg', data:a}); }catch(e){ loi=e.message||String(e); }
+    if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===id)||p; const arr=k==='anhs'?rawAnh(cur):(cur.anhSau||[]); cur[k]=arr.map(x=>x===a?r.url:x); if(k==='anhs') cur.anh=undefined; if(cur.thu===a) cur.thu=r.url; ok++; localSave(); }
+    else if(!loi) loi=(r&&r.error)||'máy chủ không trả lời';
+  }
+  LUU_ANH=0; save();
+  try{ await sync(); }catch(_){}
+  toast(ds.length===0?'✅ Ảnh đã lưu hết, phiếu đã gửi lên máy chủ':ok===ds.length?'✅ Đã lưu '+ok+' ảnh lên máy chủ':'❌ Lưu được '+ok+'/'+ds.length+' ảnh. Lỗi: '+loi+'. Kiểm tra mạng rồi bấm lại.');
+  openPhieu(id);
+}
 function themAnhPhieu(id, input){
   const fl=[...(input.files||[])]; input.value='';
   const p = db.phieu.find(x=>x.id===id); if(!p || !fl.length) return;
