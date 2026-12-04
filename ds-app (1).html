@@ -3091,7 +3091,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-04c';
+const BUILD='2026-12-04d';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -5445,16 +5445,16 @@ async function guiAnhCho(ids,keys,onTien){
   ids.forEach(id=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; keys.forEach(k=>{ const arr=k==='anhs'?rawAnh(p):(p[k]||[]); arr.forEach(a=>{ if(typeof a==='string'&&a.startsWith('data:')) viec.push({id,k,a,ma:p.ma}); }); }); });
   let i=0, xong=0, loi=''; const tong=viec.length;
   const tho=async()=>{ while(i<viec.length){ const v=viec[i++]; let r=null;
-      try{ r=await api({action:'photo', name:(v.k==='anhSau'?'sau-':'anh-')+v.ma+'-'+Date.now()+'-'+i+'.jpg', data:await nhoLai(v.a)}); }catch(e){ loi=e.message||String(e); }
+      try{ r=await api({action:'photo', name:(v.k==='anhSau'?'sau-':'anh-')+v.ma+'-'+Date.now()+'-'+i+'.jpg', data:await nhoLai(v.a,v.k)}); }catch(e){ loi=e.message||String(e); }
       if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===v.id); if(cur){ const arr=v.k==='anhs'?rawAnh(cur):(cur[v.k]||[]); cur[v.k]=arr.map(x=>x===v.a?r.url:x); if(v.k==='anhs') cur.anh=undefined; if(cur.thu===v.a) cur.thu=r.url; } xong++; }
       else if(!loi) loi=(r&&r.error)||'máy chủ không trả lời';
       if(onTien) onTien(xong,tong); } };
-  await Promise.all([tho(),tho(),tho(),tho()]);
+  await Promise.all([tho(),tho(),tho(),tho(),tho(),tho()]);
   if(tong){ localSave(); setTimeout(donIdb,3000); }
   return {xong,tong,loi};
 }
 // Ảnh quá to (bản cũ 2200px) thì thu về 1600px trước khi gửi cho nhanh
-function nhoLai(a){ if(a.length<700000) return Promise.resolve(a); return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ const s=Math.min(1,1600/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',0.86)); }; im.onerror=()=>ok(a); im.src=a; }); }
+function nhoLai(a,k){ const mx=k==='anhSau'?1600:1280, q=k==='anhSau'?0.85:0.8; if(a.length<260000) return Promise.resolve(a); return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ const s=Math.min(1,mx/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height); const o=c.toDataURL('image/jpeg',q); ok(o.length<a.length?o:a); }; im.onerror=()=>ok(a); im.src=a; }); }
 async function sync(){
   const url = LS.getItem(SYNC_KEY);
   if(!url||window.TAB_KHOA) return; if(syncing){ window.SYNC_CHO=1; return; }
