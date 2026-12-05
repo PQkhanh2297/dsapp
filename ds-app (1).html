@@ -3091,7 +3091,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-04e';
+const BUILD='2026-12-05a';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3441,8 +3441,9 @@ document.getElementById('sh').onclick=function(){
 function camDone(){ CAMN=0; const b=document.getElementById('camBar'); if(b) b.remove(); }
 function nextMa(co){ const pre=co==='vinh'?'V-':'C-'; let mx=Number(db.seq[co])||0; db.phieu.forEach(p=>{ if(String(p.ma||'').startsWith(pre)){ const n=parseInt(p.ma.slice(2),10); if(n>mx&&!daTraKH(p)||n>mx&&p.ngayNhan>Date.now()-30*864e5) mx=n; } }); db.seq[co]=mx+1; return pre+String(db.seq[co]).padStart(4,'0'); }
 let LUU_DANG=false;
-async function luuPhieu(){
+async function luuPhieu(ok1){
   if(LUU_DANG){ toast('Đang lưu phiếu, chờ 1 chút…'); return; }
+  if(!ok1&&!LS.getItem(SYNC_KEY)){ ask('⚠ MÁY NÀY CHƯA BẬT ĐỒNG BỘ.\nPhiếu lưu ở đây sẽ KHÔNG hiện trên máy khác và số phiếu dễ bị trùng.\n\nNên bấm Hủy rồi mở link kết nối (anh Khánh gửi qua Zalo) hoặc vào Cài đặt → Đồng bộ.\nVẫn lưu chỉ trên máy này?', ()=>luuPhieu(true)); return; }
   // Việc khác đã gõ tên mà quên bấm "+ Thêm" → tự thêm vào phiếu
   try{ const tk=q1('d','.tkTen'); if(tk&&tk.value.trim()) themThuKhac('d'); }catch(e){}
   if(!draft.ten.trim() && !draft.sdt.trim()){ toast('Nhập tên hoặc số điện thoại khách.'); return; }
@@ -4760,6 +4761,7 @@ function viewCD(){
       <tr><td class="mute">Mã bí mật</td><td><input id="syTok" class="cdin" value="${esc(LS.getItem(SYNC_TOKEN_KEY)||'')}"></td></tr>
     </tbody></table></div>
     <button class="primary" onclick="saveSync()">Lưu và đồng bộ ngay</button>
+    ${LS.getItem(SYNC_KEY)?'<button class="primary" style="background:#16a34a;margin-top:8px" onclick="guiLinkKetNoi()">📤 Gửi link kết nối cho máy khác (Zalo)</button>':''}
     <p class="mute">Máy Quyên, Dũng nhập đúng 2 ô này là thấy chung dữ liệu. Để trống để tắt.</p>`)}
   ${cdSec('ai','🤖','Nhận diện AI (Gemini, miễn phí)', gemKey()?'<span style="color:#4ade80">● Đang bật</span>, tìm đồ theo ảnh chính xác cao':'<span style="color:#f87171">● Chưa có mã</span>, đang dùng nhận diện trên máy',`
     <ol style="padding-left:18px;line-height:1.6"><li>Mở <b>aistudio.google.com/apikey</b> bằng tài khoản Google của tiệm.</li><li>Ấn <b>Create API key</b> → chép mã (bắt đầu bằng AQ. hoặc AIza).</li><li>Dán vào ô dưới, ấn Lưu. Các máy Quyên, Dũng tự có theo.</li></ol>
@@ -5490,6 +5492,15 @@ async function sync(){
   }
   finally{ syncing = false; if(window.SYNC_CHO){ window.SYNC_CHO=0; queueSync(); } }
 }
+// Link kết nối: máy đã bật đồng bộ gửi 1 link, máy kia bấm mở là tự bật đồng bộ
+function guiLinkKetNoi(){
+  const u=LS.getItem(SYNC_KEY), t=LS.getItem(SYNC_TOKEN_KEY)||'';
+  const link='https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html#kn='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({u,t})))));
+  const txt='Bấm link này bằng Safari/Chrome để bật đồng bộ app Đồ Hiệu Tử Tế: '+link;
+  if(navigator.share) navigator.share({text:txt}).catch(()=>{}); else { try{ navigator.clipboard.writeText(link); toast('Đã chép link, dán gửi qua Zalo'); }catch(e){ prompt('Chép link này gửi qua Zalo:',link); } }
+}
+(function nhanLinkKetNoi(){ try{ const m=location.hash.match(/#kn=([^&]+)/); if(!m) return; const o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); history.replaceState(null,'',location.pathname); if(!o.u) return;
+  LS.removeItem(SYNC_OFF); LS.setItem(SYNC_KEY,o.u); LS.setItem(SYNC_TOKEN_KEY,o.t||DEF_SYNC_TOK); setTimeout(()=>{ toast('✅ Đã bật đồng bộ, đang tải dữ liệu chung…'); try{ sync(); }catch(e){} },800); }catch(e){} })();
 function saveSync(){
   const u = $('#syUrl').value.trim(), t = $('#syTok').value.trim();
   if(!u){ LS.removeItem(SYNC_KEY); LS.removeItem(SYNC_TOKEN_KEY); LS.setItem(SYNC_OFF,'1'); setSyncMsg(''); toast('Đã tắt đồng bộ'); render(); return; }
