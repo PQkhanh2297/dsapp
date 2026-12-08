@@ -3020,6 +3020,10 @@ function donIdb(){ // xoá ảnh đã lên máy chủ khỏi IndexedDB
   try{ (db.phieu||[]).forEach(p=>{ (p.anhs||[]).forEach(add); (p.anhSau||[]).forEach(add); add(p.anh); add(p.thu); }); if(typeof draft!=='undefined'&&draft) (draft.anhs||[]).forEach(add); if(typeof editP!=='undefined'&&editP){ (editP.anhs||[]).forEach(add); (editP.anhSau||[]).forEach(add); } }catch(e){ return; }
   idbDo('readonly',st=>st.getAllKeys()).then(ks=>{ const bo=(ks||[]).filter(k=>!dung.has(k)); if(bo.length) idbDo('readwrite',st=>{ bo.forEach(k=>{ st.delete(k); const v=ANH_V[k]; if(v) ANH_K.delete(v); delete ANH_V[k]; }); }); }).catch(()=>{});
 }
+// Gộp dịch vụ trùng tên (do máy bị xoá dữ liệu tự thêm lại nhiều lần), giữ bản cũ nhất
+function boTrungDv(){ if(!db||!Array.isArray(db.dv)) return 0; const gap={}, giu=[]; let bo=0;
+  db.dv.slice().sort((a,b)=>Number(a.id)-Number(b.id)).forEach(d=>{ const k=String(d.ten||'').trim().toLowerCase()+'|'+(d.nhom||''); if(gap[k]){ bo++; return; } gap[k]=1; giu.push(d); });
+  if(bo){ const ids=new Set(giu.map(d=>d.id)); db.dv=db.dv.filter(d=>ids.has(d.id)); } return bo; }
 let db; try{ db = JSON.parse(LS.getItem(KEY) || 'null'); }catch(e){ db = null; }
 db = db || seed();
 window.IDB_READY=khoiPhucIdb(db).then(n=>{ if(n) setTimeout(()=>{ try{ render(); }catch(e){} },0); }).catch(()=>{});
@@ -3035,7 +3039,8 @@ const DOI_TAC=[{ten:'Zl nguyễn hường',co:'vinh'},{ten:'Zl kim hoàn',co:'vi
 if(!db.bgV4){
   const ren={'Vệ sinh giày da lộn':'Vệ sinh giày full da lộn','Dán bong mép giày':'Fix keo mép, viền giày','Vệ sinh Super Express 4-6h':'Vệ sinh Super Express 4-6h'};
   db.dv.forEach(d=>{ if(ren[d.ten]) d.ten=ren[d.ten]; if(BG_LE[d.ten]!=null) d.gia=BG_LE[d.ten]; });
-  if(!db.dv.some(d=>d.ten==='Vệ sinh giày thể thao pha da lộn')) db.dv.push({id:Date.now(),ten:'Vệ sinh giày thể thao pha da lộn',gia:80000,nhom:'01'});
+  if(!db.dv.some(d=>d.ten==='Vệ sinh giày thể thao pha da lộn')) db.dv.push({id:1700000000801,ten:'Vệ sinh giày thể thao pha da lộn',gia:80000,nhom:'01'});
+  boTrungDv();
   db.bgV4=true; save();
 }
 function laDoiTac(t){ const x=dvNorm(t); return DOI_TAC.some(d=>dvNorm(d.ten)===x); }
@@ -3091,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-05a';
+const BUILD='2026-12-08a';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4411,7 +4416,7 @@ async function guiAnhKhach(id){
   ${so.length>=9&&window.ClipboardItem?`<button class="primary" style="width:100%;margin:8px 0 0;padding:14px 8px;font-size:16px;background:#7c3aed" onclick="ghepAnhZalo()">🧩 Ghép ${files.length} ảnh thành 1, mở thẳng Zalo khách</button>`:''}`;
 }
 function veTin(g,W,tin,bg){ const f='bold '+Math.round(W/40)+'px Arial', lh=Math.round(W/40*1.4), pad=Math.round(W/32); const m=document.createElement('canvas').getContext('2d'); m.font=f; const ml=[]; let cur=''; tin.split(' ').forEach(w=>{ const t=cur?cur+' '+w:w; if(m.measureText(t).width>W-2*pad&&cur){ ml.push(cur); cur=w; } else cur=t; }); if(cur) ml.push(cur); const TH=ml.length*lh+pad*1.4; if(g){ g.fillStyle=bg; g.fillRect(0,0,W,TH); g.fillStyle='#fff'; g.font=f; ml.forEach((l,k)=>g.fillText(l,pad,pad*0.7+lh*0.8+k*lh)); } return TH; }
-async function ghepPhieu(p){
+async function ghepPhieu(p,toiDa){ toiDa=toiDa==null?4:toiDa;
   const src=(p.anhs||(p.anh?[p.anh]:[]));
   const q=src.map((u,k)=>({u,k})), datas=[];
   await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); try{ datas[k]=driveId(u)?await layAnhData(driveId(u)):u; }catch(e){} } }));
@@ -4419,7 +4424,7 @@ async function ghepPhieu(p){
   const pb=await taoAnhZalo(p, p.ten, false, W/1080); const pim=await createImageBitmap(pb);
   window.HD_SC=3; let bim=null; try{ bim=await createImageBitmap(await hdBlob(p)); }catch(e){} window.HD_SC=1;
   const all=[]; for(const d of datas.filter(Boolean)){ try{ all.push(await loadImg(d)); }catch(e){} }
-  const ims=all.slice(1); // ảnh đầu đã nằm trong khung phiếu
+  const ims=all.slice(1,1+toiDa); window.GHEP_CON=all.slice(1+toiDa); // ảnh đầu đã nằm trong khung phiếu; ảnh còn lại gửi thành ảnh riêng cho nét
   const n=ims.length, BW=n?1000:1300, PW=W-BW-gap, cols=n>=2?2:1, tw=Math.floor((PW-gap*(cols-1))/cols);
   const asp=ims.length?Math.min(1.5,Math.max(0.6,ims[0].height/ims[0].width)):1, th=Math.round(tw*asp);
   const rows=Math.ceil(n/cols), gridH=n?rows*th+(rows-1)*gap:0;
@@ -4435,8 +4440,31 @@ async function ghepPhieu(p){
   ims.forEach((im,k)=>{ const x=BW+gap+(k%cols)*(tw+gap), y=y0+Math.floor(k/cols)*(th+gap); drawCover(g,im,x,y,tw,th); });
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
+// Ảnh còn lại: mỗi ảnh ghép 2x2 (2400px) để Zalo không thu nhỏ làm mờ
+async function ghepLuoi(ims,ma){
+  const out=[], W=2400, gap=12, cw=(W-gap)/2;
+  for(let i=0;i<ims.length;i+=4){ const g4=ims.slice(i,i+4), rows=Math.ceil(g4.length/2), cols=g4.length===1?1:2, w=cols===1?W:cw;
+    const asp=Math.min(1.4,Math.max(0.75,g4[0].height/g4[0].width)), ch=Math.round(w*asp);
+    const c=document.createElement('canvas'); c.width=W; c.height=rows*ch+(rows-1)*gap; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high';
+    g4.forEach((im,k)=>drawCover(g,im,(k%cols)*(w+gap),Math.floor(k/cols)*(ch+gap),w,ch));
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92)); out.push(new File([b],ma+'-anh-'+(out.length+2)+'.jpg',{type:'image/jpeg'})); }
+  return out;
+}
+async function guiKhachNhieu(p){
+  toast('Đang ghép phiếu, bill và '+listAnh(p).length+' ảnh (nét)...');
+  const b1=await ghepPhieu(p,4); const con=window.GHEP_CON||[];
+  const files=[new File([b1],'phieu-'+p.ma+'.png',{type:'image/png'})].concat(await ghepLuoi(con,p.ma));
+  const tin=msgGui(p); try{ navigator.clipboard.writeText(tin).catch(()=>{}); }catch(e){}
+  ANHK={p,files,tin};
+  let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
+  b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #7c3aed;border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
+  b.innerHTML=`<div style="font-size:15px;margin-bottom:10px">✅ Đã ghép <b>${files.length} ảnh nét</b>: ảnh 1 là tin + phiếu + bill + 4 ảnh đồ, ${files.length-1} ảnh sau mỗi ảnh 4 tấm. Bấm nút xanh → chọn <b>Zalo</b> → chọn khách. Tin nhắn đã chép sẵn, dán nếu Zalo không tự điền.</div>
+  <button class="primary" style="width:100%;margin:0 0 8px;padding:14px;font-size:17px;background:#0068ff" onclick="guiAnhShare(0,this)">📤 Gửi ${files.length} ảnh qua Zalo</button>
+  <button style="width:100%;margin:0" onclick="document.getElementById('zlBar').remove()">Đóng</button>`;
+}
 function guiKhach1(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
+  if(listAnh(p).length>5&&navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]})){ guiKhachNhieu(p); return; }
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ guiAnhKhach(id); return; }
   toast('Đang ghép phiếu, bill và ảnh...');
   const gp=ghepPhieu(p); setShare(gp,msgGui(p),'phieu-'+p.ma+'.png');
@@ -5485,6 +5513,7 @@ async function sync(){
     window.SYNC_LAI=0; applyPull(g.recs); if(lai&&!changes.length) window.SYNC_LAI=1;
     localSave(); saveSnap(); if(window.SYNC_LAI) queueSync();
     setSyncMsg('Đã đồng bộ '+hm(Date.now())); window.SYNC_LOI=0; window.SYNC_OK_T=Date.now(); canhBaoSync();
+    if(boTrungDv()){ localSave(); window.PULL_DOI=(window.PULL_DOI||0)+1; setTimeout(()=>{ try{ sync(); }catch(e){} },3000); }
     if(window.PULL_DOI&&!$('#sheet').classList.contains('show')) bgRender(); window.PULL_DOI=0;
   }catch(e){
     saveSnap(); setSyncMsg('Lỗi đồng bộ, đang thử lại… (dữ liệu vẫn lưu trên máy)');
