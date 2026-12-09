@@ -3096,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-09d';
+const BUILD='2026-12-09e';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -5401,9 +5401,9 @@ function boData(p){ if(![...(p.anhs||[]),...(p.anhSau||[])].some(a=>String(a).st
 function xoaSet(){ try{ return new Set(JSON.parse(LS.getItem('dhtt_xoa')||'[]')); }catch(e){ return new Set(); } }
 function ghiXoa(k){ const s=xoaSet(); s.add(k); LS.setItem('dhtt_xoa', JSON.stringify([...s])); }
 function diffPush(){
-  const now = Date.now(), cur = {}, changes = [];
+  const now = Date.now(), cur = {}, changes = []; window.SNAP_HOAN=[]; // ghi nhớ để hoàn lại nếu gửi lỗi
   allRecs().forEach(([t,id,r])=>{ cur[t+'|'+id] = true; const k=t+'|'+id, f=fp(r);
-    if(!snap[k] || snap[k].del || snap[k].f!==f){ snap[k]={u:now, f:f}; changes.push({tbl:t, id:id, u:now, rec:(t==='phieu'?boData(r):r)}); } });
+    if(!snap[k] || snap[k].del || snap[k].f!==f){ SNAP_HOAN.push([k,snap[k]]); snap[k]={u:now, f:f}; changes.push({tbl:t, id:id, u:now, rec:(t==='phieu'?boData(r):r)}); } });
   // CHỈ xóa trên máy chủ những bản ghi người dùng bấm xóa thật. Phiếu/chăm sóc vắng mặt trên máy này
   // (do tab cũ, bộ nhớ máy bị xóa...) KHÔNG bao giờ bị coi là đã xóa nữa.
   const XO=xoaSet();
@@ -5411,7 +5411,7 @@ function diffPush(){
     if(!cur[k] && !snap[k].del){ const i=k.indexOf('|'); const t=k.slice(0,i), id=k.slice(i+1);
       const nhe=['dv','nv','taiKhoan','nguoiCam','nhom'].includes(t);
       if(!nhe && !XO.has(k)) return;
-      snap[k]={u:now, f:'', del:true}; changes.push({tbl:t, id:id, u:now, del:true}); XO.delete(k); }
+      SNAP_HOAN.push([k,snap[k],1]); snap[k]={u:now, f:'', del:true}; changes.push({tbl:t, id:id, u:now, del:true}); XO.delete(k); }
   });
   LS.setItem('dhtt_xoa', JSON.stringify([...XO]));
   return changes;
@@ -5518,7 +5518,8 @@ async function sync(){
     // 3. Kéo bản mới nhất của máy khác trước, gộp ảnh, rồi mới đẩy (không đè mất ảnh máy khác vừa thêm)
     window.SYNC_LAI=0; const coDoi=allRecs().some(([t,id,r])=>{ const o=snap[t+'|'+id]; return !o||o.del||o.f!==fp(r); }); let g1=null; if(coDoi){ g1 = await apiPull(); if(g1.ok){ applyPull(g1.recs); localSave(); } }
     const changes = diffPush();
-    for(let i=0;i<changes.length;i+=40){ const r = await api({action:'push', recs:changes.slice(i,i+40)}); if(!r.ok) throw new Error(r.error); }
+    for(let i=0;i<changes.length;i+=40){ const lo=changes.slice(i,i+40); const r = await api({action:'push', recs:lo}); if(!r||!r.ok) throw new Error((r&&r.error)||'push'); const da=new Set(lo.map(c=>c.tbl+'|'+c.id)); window.SNAP_HOAN=(window.SNAP_HOAN||[]).filter(h=>!da.has(h[0])); }
+    window.SNAP_HOAN=[];
     // 3. Kéo thay đổi của máy khác
     const lai=window.SYNC_LAI; const g = (g1&&g1.ok) ? {ok:true,recs:[]} : await apiPull();
     if(!g.ok) throw new Error(g.error);
@@ -5528,6 +5529,8 @@ async function sync(){
     if(boTrungDv()){ localSave(); window.PULL_DOI=(window.PULL_DOI||0)+1; setTimeout(()=>{ try{ sync(); }catch(e){} },3000); }
     if(window.PULL_DOI&&!$('#sheet').classList.contains('show')) bgRender(); window.PULL_DOI=0;
   }catch(e){
+    // Gửi lỗi giữa chừng: trả lại trạng thái "chưa gửi" cho các bản ghi chưa lên máy chủ để lần sau gửi lại (trước đây bị đánh dấu nhầm là đã gửi nên phiếu không bao giờ lên)
+    try{ const XO=xoaSet(); (window.SNAP_HOAN||[]).forEach(([k,o,xo])=>{ if(o===undefined) delete snap[k]; else snap[k]=o; if(xo) XO.add(k); }); window.SNAP_HOAN=[]; LS.setItem('dhtt_xoa', JSON.stringify([...XO])); }catch(_){}
     saveSnap(); setSyncMsg('Lỗi đồng bộ, đang thử lại… (dữ liệu vẫn lưu trên máy)');
     console.error(e); window.SYNC_LOI=Math.min(120000,(window.SYNC_LOI||5000)*2); setTimeout(sync, window.SYNC_LOI);
   }
