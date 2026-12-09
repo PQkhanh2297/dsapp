@@ -3096,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-08a';
+const BUILD='2026-12-09a';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3472,8 +3472,17 @@ async function luuPhieu(ok1){
   const co = D.co, doiNhap=JSON.stringify(draft)!==JSON.stringify(D);
   if(!doiNhap) draft = {co, ten:'', xung:'', sdt:'', anhs:[], items:[], nv:p.nv, pinNv:D.pinNv||'', ghichu:''};
   render(); window.scrollTo(0,0);
-  toast('Đã lưu phiếu '+p.ma+'. Nhập khách tiếp theo');
+  toast('Đã lưu phiếu '+p.ma+', đang gửi lên máy chủ…');
+  xacNhanLen(p.id,p.ma);
 }
+// Gửi phiếu lên máy chủ ngay, báo rõ đã lên hay chưa; chưa lên thì thử lại mỗi 20 giây
+async function xacNhanLen(id,ma,lan){ lan=lan||0; if(!LS.getItem(SYNC_KEY)) return; try{ await sync(); }catch(e){}
+  const p=db.phieu.find(x=>x.id===id); if(!p) return; const sn=snap['phieu|'+id];
+  if(sn&&!sn.del){ if(lan===0||lan>0) toast('✅ '+ma+' đã lên máy chủ, các máy khác đã thấy'); renderList&&renderList(); return; }
+  if(lan===1) toast('⚠ '+ma+' CHƯA lên máy chủ (mạng yếu). App tự thử lại, đừng xoá dữ liệu trình duyệt.');
+  if(lan<30) setTimeout(()=>xacNhanLen(id,ma,lan+1),20000); }
+function chuaLen(p){ if(!LS.getItem(SYNC_KEY)) return false; const sn=snap['phieu|'+p.id]; return !sn||sn.f!==fp(p); }
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
 function withXung(ten, x){ const t=(ten||'').trim().replace(/^[AC]\s+/,''); if(!t) return ''; return x ? x+' '+t : t; }
 function zaloText(p){
   return `${p.ma} | ${CO[p.co]}
@@ -3674,7 +3683,7 @@ function rowHTML(p,showKh){
   const st=stOf(p), anh=anhNhoDS(p);
   const tien = daTra(p) ? '<span class="tt ok">Đã trả đủ</span>' : `<span class="tt no">Nợ ${fmt(conLai(p))}đ</span>`;
   return `<tr class="prow r-${st.u||st.k}" onclick="openPhieu(${p.id})">
-    <td class="c-p"><div class="cpw">${anh?`<img class="pthumb" src="${anh}">`:'<div class="pthumb none">📷</div>'}<div><b class="pma">${p.ma}</b>${showKh?`<div class="pkh">${esc(p.ten||'Khách lẻ')}</div><div class="psdt">${esc(p.sdt||'')}</div>`:''}</div></div></td>
+    <td class="c-p"><div class="cpw">${anh?`<img class="pthumb" src="${anh}">`:'<div class="pthumb none">📷</div>'}<div><b class="pma">${p.ma}</b>${chuaLen(p)?'<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#ea580c;color:#fff;font-size:11px;font-weight:800">⏳ chưa lên máy chủ</span>':''}${showKh?`<div class="pkh">${esc(p.ten||'Khách lẻ')}</div><div class="psdt">${esc(p.sdt||'')}</div>`:''}</div></div></td>
     <td class="c-dv">${dvGon(p)}<div class="dtot">${p.items.length} món · <b>${fmt(tongPhieu(p))}đ</b></div>${p.ghichu?`<div class="gcn" style="margin-top:4px">📝 ${esc(p.ghichu)}</div>`:''}</td>
     <td class="c-st"><div class="sb ${st.k}"><b>${st.t}</b><span>${st.s}</span></div>${st.u?`<div class="sbu ${st.u}">${st.ut}</div>`:''}${tien}</td>
   </tr>`;
