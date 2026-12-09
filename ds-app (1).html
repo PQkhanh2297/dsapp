@@ -3096,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-09a';
+const BUILD='2026-12-09b';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3444,7 +3444,7 @@ document.getElementById('sh').onclick=function(){
 };
 <\/script></body></html>`;
 function camDone(){ CAMN=0; const b=document.getElementById('camBar'); if(b) b.remove(); }
-function nextMa(co){ const pre=co==='vinh'?'V-':'C-'; let mx=Number(db.seq[co])||0; db.phieu.forEach(p=>{ if(String(p.ma||'').startsWith(pre)){ const n=parseInt(p.ma.slice(2),10); if(n>mx&&!daTraKH(p)||n>mx&&p.ngayNhan>Date.now()-30*864e5) mx=n; } }); db.seq[co]=mx+1; return pre+String(db.seq[co]).padStart(4,'0'); }
+function nextMa(co){ const pre=co==='vinh'?'V-':'C-'; let mx=Number(db.seq[co])||0; db.phieu.forEach(p=>{ if(String(p.ma||'').startsWith(pre)){ const n=parseInt(p.ma.slice(2),10); if(n>mx&&(!daTraKH(p)||p.ngayNhan>Date.now()-60*864e5)) mx=n; } }); db.seq[co]=mx+1; return pre+String(db.seq[co]).padStart(4,'0'); }
 let LUU_DANG=false;
 async function luuPhieu(ok1){
   if(LUU_DANG){ toast('Đang lưu phiếu, chờ 1 chút…'); return; }
@@ -5477,7 +5477,9 @@ async function apiPull(){
 }
 async function nextMaSync(co){
   if(LS.getItem(SYNC_KEY)){
-    try{ for(let k=0;k<60;k++){ const r = await api({action:'seq', co:co}); if(!r.ok) break; const ma=(co==='vinh'?'V':'C')+'-'+String(r.n).padStart(4,'0'); if(!db.phieu.some(p=>p.ma===ma&&!daTraKH(p))) return ma; } }catch(e){}
+    // Không bao giờ cấp lại số đã dùng trong 60 ngày gần đây (kể cả phiếu đã trả), tránh trùng mã
+    const pre=(co==='vinh'?'V':'C')+'-', moc=Date.now()-60*864e5; let mx=0; db.phieu.forEach(p=>{ if(String(p.ma||'').startsWith(pre)&&(p.ngayNhan||0)>moc){ const n=parseInt(p.ma.slice(2),10)||0; if(n>mx) mx=n; } });
+    try{ for(let k=0;k<80;k++){ const r = await api({action:'seq', co:co}); if(!r.ok) break; if(r.n<=mx) continue; const ma=pre+String(r.n).padStart(4,'0'); if(!db.phieu.some(p=>p.ma===ma)) return ma; } }catch(e){}
   }
   return nextMa(co);
 }
