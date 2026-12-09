@@ -3096,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-09e';
+const BUILD='2026-12-09f';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -5400,6 +5400,8 @@ function allRecs(){
 function boData(p){ if(![...(p.anhs||[]),...(p.anhSau||[])].some(a=>String(a).startsWith('data:'))) return p; const o=Object.assign({},p); ['anhs','anhSau'].forEach(k=>{ if(o[k]) o[k]=o[k].filter(a=>!String(a).startsWith('data:')); }); return o; }
 function xoaSet(){ try{ return new Set(JSON.parse(LS.getItem('dhtt_xoa')||'[]')); }catch(e){ return new Set(); } }
 function ghiXoa(k){ const s=xoaSet(); s.add(k); LS.setItem('dhtt_xoa', JSON.stringify([...s])); }
+// Đối chiếu với máy chủ: phiếu có trên máy này mà máy chủ chưa có (do lần gửi trước lỗi) thì gửi lại
+function doiChieu(recs){ if(!Array.isArray(recs)||recs.length<20) return 0; const ids=new Set(recs.filter(x=>x.tbl==='phieu').map(x=>String(x.id))); let n=0; db.phieu.forEach(p=>{ const k='phieu|'+p.id; if(!ids.has(String(p.id))&&snap[k]&&!snap[k].del){ delete snap[k]; n++; } }); return n; }
 function diffPush(){
   const now = Date.now(), cur = {}, changes = []; window.SNAP_HOAN=[]; // ghi nhớ để hoàn lại nếu gửi lỗi
   allRecs().forEach(([t,id,r])=>{ cur[t+'|'+id] = true; const k=t+'|'+id, f=fp(r);
@@ -5516,7 +5518,7 @@ async function sync(){
     // 2. Máy mới: kéo dữ liệu chung trước để không đẩy dữ liệu mặc định đè lên
     if(!Object.keys(snap).length){ const g0 = await apiPull(); if(g0.ok){ applyPull(g0.recs); localSave(); } }
     // 3. Kéo bản mới nhất của máy khác trước, gộp ảnh, rồi mới đẩy (không đè mất ảnh máy khác vừa thêm)
-    window.SYNC_LAI=0; const coDoi=allRecs().some(([t,id,r])=>{ const o=snap[t+'|'+id]; return !o||o.del||o.f!==fp(r); }); let g1=null; if(coDoi){ g1 = await apiPull(); if(g1.ok){ applyPull(g1.recs); localSave(); } }
+    window.SYNC_LAI=0; const coDoi=allRecs().some(([t,id,r])=>{ const o=snap[t+'|'+id]; return !o||o.del||o.f!==fp(r); }); let g1=null; { g1 = await apiPull(); if(g1.ok){ applyPull(g1.recs); doiChieu(g1.recs); localSave(); } }
     const changes = diffPush();
     for(let i=0;i<changes.length;i+=40){ const lo=changes.slice(i,i+40); const r = await api({action:'push', recs:lo}); if(!r||!r.ok) throw new Error((r&&r.error)||'push'); const da=new Set(lo.map(c=>c.tbl+'|'+c.id)); window.SNAP_HOAN=(window.SNAP_HOAN||[]).filter(h=>!da.has(h[0])); }
     window.SNAP_HOAN=[];
