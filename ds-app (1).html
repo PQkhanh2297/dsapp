@@ -3096,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-10b';
+const BUILD='2026-12-10c';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3244,9 +3244,9 @@ function khGoiY(q,el){
   const trung=ds.length===1&&((laSo&&ds[0].sdt.replace(/\D/g,'')===so)||(!laSo&&khBoDau(ds[0].ten)===qq&&draft.sdt===ds[0].sdt));
   if(!ds.length||trung){ box.innerHTML=''; return; }
   window.KH_GY=ds;
-  box.innerHTML=`<div style="margin:8px 0 12px;border:2px solid #22c55e;border-radius:14px;overflow:hidden;background:#052e16;box-shadow:0 6px 18px rgba(0,0,0,.5)">`+
-    `<div style="padding:8px 14px;font-size:15px;font-weight:800;color:#86efac">👤 KHÁCH CŨ · chạm để điền</div>`+
-    ds.map((o,i)=>`<div onpointerdown="event.preventDefault();khChon(${i})" style="padding:14px;border-top:1px solid #14532d;cursor:pointer;background:#0b3b1f"><div style="font-size:19px;font-weight:800;color:#fff">${esc(o.ten||'(không tên)')}</div><div style="font-size:16px;color:#bbf7d0;margin-top:3px">📞 ${esc(o.sdt||'chưa có SĐT')} · ${o.n} lần · ${esc(o.ma||'')} · ${o.co==='cualo'?'Cửa Lò':'Vinh'}</div></div>`).join('')+`</div>`;
+  box.innerHTML=`<div style="margin:6px 0 10px;border:1px solid #22c55e;border-radius:10px;overflow:hidden;background:#052e16;box-shadow:0 6px 18px rgba(0,0,0,.5)">`+
+    `<div style="padding:5px 12px;font-size:12px;font-weight:700;color:#86efac">👤 KHÁCH CŨ · chạm để điền</div>`+
+    ds.map((o,i)=>`<div onpointerdown="event.preventDefault();khChon(${i})" style="padding:9px 12px;border-top:1px solid #14532d;cursor:pointer;background:#0b3b1f"><div style="font-size:15px;font-weight:700;color:#fff">${esc(o.ten||'(không tên)')}</div><div style="font-size:13px;color:#bbf7d0;margin-top:2px">📞 ${esc(o.sdt||'chưa có SĐT')} · ${o.n} lần · ${esc(o.ma||'')} · ${o.co==='cualo'?'Cửa Lò':'Vinh'}</div></div>`).join('')+`</div>`;
   // Kéo ô đang gõ lên đầu màn hình để danh sách gợi ý nằm trên bàn phím, không phải vuốt
   try{ const r=el.getBoundingClientRect(); if(r.top>110) window.scrollBy({top:r.top-90,behavior:'smooth'}); }catch(e){}
 }
