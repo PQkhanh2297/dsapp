@@ -3096,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-09g';
+const BUILD='2026-12-10a';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3194,8 +3194,8 @@ function viewNhan(){
   </div>
   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 2px"><span class="mute" style="font-size:12px">🤝 Đối tác:</span>${DOI_TAC.map((d,ix)=>d.co===draft.co?`<button type="button" style="margin:0;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:700;${dvNorm(draft.ten)===dvNorm(d.ten)?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px solid #475569'}" onclick="chonDoiTac(${ix})">${esc(dtNgan(d.ten))}</button>`:'').join('')}<button type="button" style="margin:0;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:700;${draft.dtKhac?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px dashed #64748b'}" onclick="dtKhac()">${draft.dtKhac?'✓ ':'+ '}Khác</button></div>
   <label>Tên khách${laDoiTac(draft.ten)?' <span style="color:#f59e0b;font-size:12px">· đang áp giá đối tác</span>':''}</label>
-  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value;draft.doiTac=!!draft.dtKhac||laDoiTac(this.value)" placeholder="VD: Nam">
-  <label>Số điện thoại<input type="tel" inputmode="tel" value="${esc(draft.sdt)}" oninput="draft.sdt=this.value" placeholder="VD: 0357020435"></label>
+  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value;draft.doiTac=!!draft.dtKhac||laDoiTac(this.value);khGoiY(this.value)" onblur="setTimeout(()=>khGoiY(''),250)" placeholder="VD: Nam" autocomplete="off">
+  <label>Số điện thoại<input type="tel" inputmode="tel" value="${esc(draft.sdt)}" oninput="draft.sdt=this.value;khGoiY(this.value)" onblur="setTimeout(()=>khGoiY(''),250)" placeholder="VD: 0357020435" autocomplete="off"></label><div id="khGoiY"></div>
   <div class="mute">Ảnh đôi giày/túi</div>
   ${photoBtns('chonAnh(this)')}
   <div class="imgs">${draft.anhs.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();draftXoaAnh(${ix})" title="Xóa ảnh">✕</button></span>`).join('')}</div>
@@ -3228,6 +3228,25 @@ function dvStep(d,n){ return n ? `<span class="stp"><button type="button" onclic
 function dvMinus(id){ const d=db.dv.find(x=>x.id===id); if(!d) return; const ix=draft.items.map(i=>i.ten).lastIndexOf(d.ten); if(ix>=0){ draft.items.splice(ix,1); render(); } }
 function dvSetNv(id,nv){ const ten=(db.dv.find(x=>x.id===id)||{}).ten; draft.items.forEach(i=>{ if(i.ten===ten) i.nv=nv; }); render(); }
 const DV_ALIAS = {'Vệ sinh giày sneaker':'60k the thao','Thay đế giày PIC':'pic pickleball','Phục hồi dép HM':'hermes dep hm','Dán dép HM':'hermes dep hm','Vệ sinh túi 250k':'tui xach','Dán Vibram giày tây':'vibram de'};
+// Gợi ý khách cũ khi gõ tên hoặc số điện thoại ở phiếu nhận đồ
+function khBoDau(t){ return noDau(String(t||'')).toLowerCase().replace(/^(zl|fb|qkl|qk|ig|tt)\s+/,'').trim(); }
+function khGoiY(q){
+  const box=document.getElementById('khGoiY'); if(!box) return; q=String(q||'').trim();
+  if(q.length<2){ box.innerHTML=''; return; }
+  const so=q.replace(/\D/g,''), laSo=so.length>=3&&so.length>=q.replace(/\s/g,'').length-1, qq=khBoDau(q);
+  const map=new Map();
+  db.phieu.filter(p=>!p.del&&(p.ten||p.sdt)).sort((a,b)=>(b.ngayNhan||0)-(a.ngayNhan||0)).forEach(p=>{
+    const k=(p.sdt||'').replace(/\D/g,'')||('t:'+khBoDau(p.ten)); let o=map.get(k);
+    if(!o){ o={ten:p.ten,sdt:p.sdt||'',n:0,ma:p.ma,co:p.co,ngay:p.ngayNhan}; map.set(k,o); } o.n++; });
+  const ds=[...map.values()].filter(o=> laSo ? (o.sdt||'').replace(/\D/g,'').includes(so) : khBoDau(o.ten).includes(qq)).slice(0,5);
+  const trung=ds.length===1&&((laSo&&ds[0].sdt.replace(/\D/g,'')===so)||(!laSo&&khBoDau(ds[0].ten)===qq&&draft.sdt===ds[0].sdt));
+  if(!ds.length||trung){ box.innerHTML=''; return; }
+  window.KH_GY=ds;
+  box.innerHTML=`<div style="margin:6px 0 10px;border:1px solid #3b82f6;border-radius:12px;overflow:hidden;background:#0f172a">`+
+    `<div style="padding:6px 12px;font-size:12px;color:#93c5fd">👤 Khách cũ, chạm để điền</div>`+
+    ds.map((o,i)=>`<div onpointerdown="event.preventDefault();khChon(${i})" style="padding:10px 12px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;gap:8px;cursor:pointer"><span><b>${esc(o.ten||'(không tên)')}</b> <span style="color:#94a3b8">${esc(o.sdt||'')}</span></span><span style="color:#fbbf24;font-size:12px;white-space:nowrap">${o.n} lần · ${esc(o.ma||'')} · ${o.co==='cualo'?'Cửa Lò':'Vinh'}</span></div>`).join('')+`</div>`;
+}
+function khChon(i){ const o=(window.KH_GY||[])[i]; if(!o) return; draft.ten=o.ten||''; draft.sdt=o.sdt||''; draft.doiTac=!!draft.dtKhac||laDoiTac(draft.ten); try{ flushAll(); }catch(e){} render(); toast('Đã điền khách cũ: '+(o.ten||'')+' · đã làm '+o.n+' lần'); }
 function tkSugShow(m,el){
   const box=el.parentElement.querySelector('.tkSug'); if(!box) return;
   const q=dvNorm(el.value); if(!q){ box.innerHTML=''; return; }
@@ -5111,7 +5130,7 @@ const LOGO_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAACzCAIAAAA4
 function billHTML(p){
   const tong = tongPhieu(p), nh = db.nganhang;
   const qr = (!daTra(p) && nh && nh.bin && nh.stk)
-    ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : '';
+    ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?amount=${conLai(p)}&addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : '';
   const ttTxt = daTra(p) ? `Đã thanh toán đủ: ${fmt(daThu(p))}đ` : daThu(p)>0 ? `Đã trả ${fmt(daThu(p))}đ, còn lại ${fmt(conLai(p))}đ` : 'Chưa thanh toán';
   return `<div class="bill">
     <div class="bc"><img src="${LOGO_SRC}" style="width:150px;display:block;margin:0 auto 6px"><b>SPA ĐỒ HIỆU TỬ TẾ</b><br>CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An<br>CS2: 58 Nguyễn Huệ, P. Cửa Lò, Nghệ An<br>Hotline: 0365197000</div>
@@ -5131,8 +5150,8 @@ function tlv(t,v){ return t + String(v.length).padStart(2,'0') + v; }
 function emvPayload(nh, amount, info){
   const nested = tlv('00', nh.bin) + tlv('01', String(nh.stk));
   const mai = tlv('00','A000000727') + tlv('01', nested) + tlv('02','QRIBFTTA');
-  let s = tlv('00','01') + tlv('01','12') + tlv('38', mai) + tlv('52','0000') + tlv('53','704');
-  // Không gắn số tiền vào mã QR: app ngân hàng để ô số tiền trống cho khách tự nhập/sửa (số tiền in ngay dưới mã)
+  let s = tlv('00','01') + tlv('01','11') + tlv('38', mai) + tlv('52','0000') + tlv('53','704');
+  if(amount>0) s += tlv('54', String(amount)); // điền sẵn số tiền; mã QR loại tĩnh (11) để app ngân hàng cho sửa
   s += tlv('58','VN');
   if(nh.chu) s += tlv('59', noDau(nh.chu).toUpperCase().slice(0,25));
   s += tlv('62', tlv('08', noDau(info).replace(/[^A-Za-z0-9-]/g,'').slice(0,25)));
@@ -5161,7 +5180,7 @@ function noteDV(ten){
   if(/vibram|dan dep hm|dan bong toan bo de|dan bong de duoi|dan de am/.test(n)) return '(bảo hành keo 1 năm)';
   return '';
 }
-function qrHoaDon(p){ const nh=db.nganhang; return (!daTra(p) && nh && nh.bin && nh.stk) ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : ''; }
+function qrHoaDon(p){ const nh=db.nganhang; return (!daTra(p) && nh && nh.bin && nh.stk) ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?amount=${tongPhieu(p)}&addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : ''; }
 function drawHD(p, logo, qr){
   const W=640, pad=36, items=p.items, tong=tongPhieu(p);
   const bh = baoHanhHD(p);
