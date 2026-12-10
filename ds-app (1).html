@@ -3096,7 +3096,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-10a';
+const BUILD='2026-12-10b';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3194,8 +3194,8 @@ function viewNhan(){
   </div>
   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 2px"><span class="mute" style="font-size:12px">🤝 Đối tác:</span>${DOI_TAC.map((d,ix)=>d.co===draft.co?`<button type="button" style="margin:0;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:700;${dvNorm(draft.ten)===dvNorm(d.ten)?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px solid #475569'}" onclick="chonDoiTac(${ix})">${esc(dtNgan(d.ten))}</button>`:'').join('')}<button type="button" style="margin:0;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:700;${draft.dtKhac?'background:#b45309;color:#fff;border:1px solid #f59e0b':'background:#1f2937;border:1px dashed #64748b'}" onclick="dtKhac()">${draft.dtKhac?'✓ ':'+ '}Khác</button></div>
   <label>Tên khách${laDoiTac(draft.ten)?' <span style="color:#f59e0b;font-size:12px">· đang áp giá đối tác</span>':''}</label>
-  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value;draft.doiTac=!!draft.dtKhac||laDoiTac(this.value);khGoiY(this.value)" onblur="setTimeout(()=>khGoiY(''),250)" placeholder="VD: Nam" autocomplete="off">
-  <label>Số điện thoại<input type="tel" inputmode="tel" value="${esc(draft.sdt)}" oninput="draft.sdt=this.value;khGoiY(this.value)" onblur="setTimeout(()=>khGoiY(''),250)" placeholder="VD: 0357020435" autocomplete="off"></label><div id="khGoiY"></div>
+  <input value="${esc(draft.ten)}" oninput="draft.ten=this.value;draft.doiTac=!!draft.dtKhac||laDoiTac(this.value);khGoiY(this.value,this)" onblur="setTimeout(()=>khGoiY(''),250)" placeholder="VD: Nam" autocomplete="off">
+  <label>Số điện thoại<input type="tel" inputmode="tel" value="${esc(draft.sdt)}" oninput="draft.sdt=this.value;khGoiY(this.value,this)" onblur="setTimeout(()=>khGoiY(''),250)" placeholder="VD: 0357020435" autocomplete="off"></label>
   <div class="mute">Ảnh đôi giày/túi</div>
   ${photoBtns('chonAnh(this)')}
   <div class="imgs">${draft.anhs.map((s,ix)=>`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)" title="Chạm để xem"><button type="button" class="pdel" onclick="event.stopPropagation();draftXoaAnh(${ix})" title="Xóa ảnh">✕</button></span>`).join('')}</div>
@@ -3230,21 +3230,25 @@ function dvSetNv(id,nv){ const ten=(db.dv.find(x=>x.id===id)||{}).ten; draft.ite
 const DV_ALIAS = {'Vệ sinh giày sneaker':'60k the thao','Thay đế giày PIC':'pic pickleball','Phục hồi dép HM':'hermes dep hm','Dán dép HM':'hermes dep hm','Vệ sinh túi 250k':'tui xach','Dán Vibram giày tây':'vibram de'};
 // Gợi ý khách cũ khi gõ tên hoặc số điện thoại ở phiếu nhận đồ
 function khBoDau(t){ return noDau(String(t||'')).toLowerCase().replace(/^(zl|fb|qkl|qk|ig|tt)\s+/,'').trim(); }
-function khGoiY(q){
-  const box=document.getElementById('khGoiY'); if(!box) return; q=String(q||'').trim();
-  if(q.length<2){ box.innerHTML=''; return; }
+function khGoiY(q,el){
+  let box=document.getElementById('khGoiY'); q=String(q||'').trim();
+  if(q.length<2||!el){ if(box) box.innerHTML=''; return; }
+  if(!box){ box=document.createElement('div'); box.id='khGoiY'; }
+  const neo=el.closest('label')||el; if(neo.nextElementSibling!==box) neo.insertAdjacentElement('afterend',box);
   const so=q.replace(/\D/g,''), laSo=so.length>=3&&so.length>=q.replace(/\s/g,'').length-1, qq=khBoDau(q);
   const map=new Map();
   db.phieu.filter(p=>!p.del&&(p.ten||p.sdt)).sort((a,b)=>(b.ngayNhan||0)-(a.ngayNhan||0)).forEach(p=>{
     const k=(p.sdt||'').replace(/\D/g,'')||('t:'+khBoDau(p.ten)); let o=map.get(k);
     if(!o){ o={ten:p.ten,sdt:p.sdt||'',n:0,ma:p.ma,co:p.co,ngay:p.ngayNhan}; map.set(k,o); } o.n++; });
-  const ds=[...map.values()].filter(o=> laSo ? (o.sdt||'').replace(/\D/g,'').includes(so) : khBoDau(o.ten).includes(qq)).slice(0,5);
+  const ds=[...map.values()].filter(o=> laSo ? (o.sdt||'').replace(/\D/g,'').includes(so) : khBoDau(o.ten).includes(qq)).slice(0,4);
   const trung=ds.length===1&&((laSo&&ds[0].sdt.replace(/\D/g,'')===so)||(!laSo&&khBoDau(ds[0].ten)===qq&&draft.sdt===ds[0].sdt));
   if(!ds.length||trung){ box.innerHTML=''; return; }
   window.KH_GY=ds;
-  box.innerHTML=`<div style="margin:6px 0 10px;border:1px solid #3b82f6;border-radius:12px;overflow:hidden;background:#0f172a">`+
-    `<div style="padding:6px 12px;font-size:12px;color:#93c5fd">👤 Khách cũ, chạm để điền</div>`+
-    ds.map((o,i)=>`<div onpointerdown="event.preventDefault();khChon(${i})" style="padding:10px 12px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;gap:8px;cursor:pointer"><span><b>${esc(o.ten||'(không tên)')}</b> <span style="color:#94a3b8">${esc(o.sdt||'')}</span></span><span style="color:#fbbf24;font-size:12px;white-space:nowrap">${o.n} lần · ${esc(o.ma||'')} · ${o.co==='cualo'?'Cửa Lò':'Vinh'}</span></div>`).join('')+`</div>`;
+  box.innerHTML=`<div style="margin:8px 0 12px;border:2px solid #22c55e;border-radius:14px;overflow:hidden;background:#052e16;box-shadow:0 6px 18px rgba(0,0,0,.5)">`+
+    `<div style="padding:8px 14px;font-size:15px;font-weight:800;color:#86efac">👤 KHÁCH CŨ · chạm để điền</div>`+
+    ds.map((o,i)=>`<div onpointerdown="event.preventDefault();khChon(${i})" style="padding:14px;border-top:1px solid #14532d;cursor:pointer;background:#0b3b1f"><div style="font-size:19px;font-weight:800;color:#fff">${esc(o.ten||'(không tên)')}</div><div style="font-size:16px;color:#bbf7d0;margin-top:3px">📞 ${esc(o.sdt||'chưa có SĐT')} · ${o.n} lần · ${esc(o.ma||'')} · ${o.co==='cualo'?'Cửa Lò':'Vinh'}</div></div>`).join('')+`</div>`;
+  // Kéo ô đang gõ lên đầu màn hình để danh sách gợi ý nằm trên bàn phím, không phải vuốt
+  try{ const r=el.getBoundingClientRect(); if(r.top>110) window.scrollBy({top:r.top-90,behavior:'smooth'}); }catch(e){}
 }
 function khChon(i){ const o=(window.KH_GY||[])[i]; if(!o) return; draft.ten=o.ten||''; draft.sdt=o.sdt||''; draft.doiTac=!!draft.dtKhac||laDoiTac(draft.ten); try{ flushAll(); }catch(e){} render(); toast('Đã điền khách cũ: '+(o.ten||'')+' · đã làm '+o.n+' lần'); }
 function tkSugShow(m,el){
