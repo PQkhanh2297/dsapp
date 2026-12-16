@@ -3017,7 +3017,8 @@ function khoiPhucIdb(o){
 }
 function donIdb(){ // xoá ảnh đã lên máy chủ khỏi IndexedDB
   const dung=new Set(); const add=v=>{ if(typeof v==='string'&&v.startsWith('data:image')&&ANH_K.has(v)) dung.add(ANH_K.get(v)); };
-  try{ (db.phieu||[]).forEach(p=>{ (p.anhs||[]).forEach(add); (p.anhSau||[]).forEach(add); add(p.anh); add(p.thu); }); if(typeof draft!=='undefined'&&draft) (draft.anhs||[]).forEach(add); if(typeof editP!=='undefined'&&editP){ (editP.anhs||[]).forEach(add); (editP.anhSau||[]).forEach(add); } }catch(e){ return; }
+  const addR=v=>{ if(typeof v==='string'&&v.startsWith('idb:')) dung.add(v.slice(4)); };
+  try{ (db.phieu||[]).forEach(p=>{ [...(p.anhs||[]),...(p.anhSau||[]),p.anh,p.thu].forEach(v=>{ add(v); addR(v); }); }); try{ (LS.getItem(DRAFT_KEY)||'').replace(/idb:([a-z0-9_]+)/g,(m,k)=>{ dung.add(k); return m; }); }catch(e){} if(typeof draft!=='undefined'&&draft) (draft.anhs||[]).forEach(add); if(typeof editP!=='undefined'&&editP){ (editP.anhs||[]).forEach(add); (editP.anhSau||[]).forEach(add); } }catch(e){ return; }
   idbDo('readonly',st=>st.getAllKeys()).then(ks=>{ const bo=(ks||[]).filter(k=>!dung.has(k)); if(bo.length) idbDo('readwrite',st=>{ bo.forEach(k=>{ st.delete(k); const v=ANH_V[k]; if(v) ANH_K.delete(v); delete ANH_V[k]; }); }); }).catch(()=>{});
 }
 // Gộp dịch vụ trùng tên (do máy bị xoá dữ liệu tự thêm lại nhiều lần), giữ bản cũ nhất
@@ -3096,7 +3097,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-10c';
+const BUILD='2026-12-16a';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4186,7 +4187,7 @@ async function taoAnhZalo(p, ten, khach, sc){
   g.fillStyle='#111827'; g.fillRect(0,0,W,H);
   const u0=rawAnh(p)[0], id0=u0&&driveId(u0); let d0=u0?(id0?IMG_CACHE[id0]:u0):null; if(id0&&!d0){ try{ d0=await layAnhData(id0); }catch(e){ d0=p.th||IMG_BLANK; } }
   const urls = d0?[d0]:[];
-  const ims = []; for(const u of urls){ try{ ims.push(await loadImg(u)); }catch(e){} }
+  const ims = []; for(const u of urls){ try{ const im=await loadImg(u); if(im&&im.width) ims.push(im); }catch(e){} }
   if(ims.length===1) drawCover(g, ims[0], LW, 0, W-LW, H);
   ops.forEach(o=>{ if(o.line){ g.strokeStyle='#263042'; g.lineWidth=1; g.beginPath(); g.moveTo(X,o.y); g.lineTo(LW-24,o.y); g.stroke(); return; } g.font=o.f; g.fillStyle=o.col; g.textAlign=o.align||'left'; g.fillText(o.t, o.align==='right'?LW-24:X, o.y); g.textAlign='left'; });
   return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/png'));
@@ -4452,11 +4453,11 @@ function veTin(g,W,tin,bg){ const f='bold '+Math.round(W/40)+'px Arial', lh=Math
 async function ghepPhieu(p,toiDa,coBill){ toiDa=toiDa==null?4:toiDa; coBill=coBill!==false;
   const src=(p.anhs||(p.anh?[p.anh]:[]));
   const q=src.map((u,k)=>({u,k})), datas=[];
-  await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); try{ datas[k]=driveId(u)?await layAnhData(driveId(u)):u; }catch(e){} } }));
+  await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); datas[k]=await anhDeGhep(u); } }));
   const W=2400, gap=14;
   const pb=await taoAnhZalo(p, p.ten, false, W/1080); const pim=await createImageBitmap(pb);
   window.HD_SC=3; let bim=null; if(coBill){ try{ bim=await createImageBitmap(await hdBlob(p)); }catch(e){} } window.HD_SC=1;
-  const all=[]; for(const d of datas.filter(Boolean)){ try{ all.push(await loadImg(d)); }catch(e){} }
+  const all=[]; for(const d of datas.filter(Boolean)){ try{ const im=await loadImg(d); if(im&&im.width) all.push(im); }catch(e){} }
   const ims=all.slice(1,1+toiDa); window.GHEP_CON=all.slice(1+toiDa); // ảnh đầu đã nằm trong khung phiếu; ảnh còn lại gửi thành ảnh riêng cho nét
   const n=ims.length, BW=bim?(n?1000:1300):0, PW=bim?W-BW-gap:W, cols=bim?(n>=2?2:1):(n<=1?1:n<=4?2:3), tw=Math.floor((PW-gap*(cols-1))/cols);
   const asp=!bim?1:ims.length?Math.min(1.5,Math.max(0.6,ims[0].height/ims[0].width)):1, th=Math.round(tw*asp);
@@ -4913,8 +4914,9 @@ function sauBlob(p){
 }
 async function ghepSau(p){
   const src=p.anhSau||[], q=src.map((u,k)=>({u,k})), datas=[];
-  await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); try{ datas[k]=driveId(u)?await layAnhData(driveId(u)):u; }catch(e){} } }));
-  const ims=[]; for(const d of datas.filter(Boolean)){ try{ ims.push(await loadImg(d)); }catch(e){} }
+  await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); datas[k]=await anhDeGhep(u); } }));
+  const ims=[]; for(const d of datas.filter(Boolean)){ try{ const im=await loadImg(d); if(im&&im.width) ims.push(im); }catch(e){} }
+  if(src.length&&ims.length<src.length) toast('⚠ '+(src.length-ims.length)+' ảnh bị lỗi, đã bỏ qua khi ghép');
   window.HD_SC=2; window.HD_GON=1; let bim=null; try{ bim=await createImageBitmap(await hdBlob(p)); }catch(e){} window.HD_SC=1; window.HD_GON=0;
   const FF='Roboto, "Segoe UI", Arial, sans-serif';
   // Bố cục ngang: ảnh bên trái, hóa đơn gọn bên phải, để ảnh gần vuông, Zalo/Mess không bóp nhỏ làm vỡ ảnh
@@ -5008,11 +5010,20 @@ function nenAnh(file, cb){
 function rawAnh(p){ return p.anhs || (p.anh ? [p.anh] : []); }
 function capNutAnh(id){ // cập nhật nút lưu ảnh tại chỗ, không vẽ lại cả phiếu
   const p=db.phieu.find(x=>x.id===id); if(!p) return;
-  document.querySelectorAll('[data-nutanh="'+id+'"]').forEach(b=>{ const k=b.dataset.k; const n=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>String(a).startsWith('data:')).length;
+  document.querySelectorAll('[data-nutanh="'+id+'"]').forEach(b=>{ const k=b.dataset.k; const n=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>laCho(a)).length;
     b.style.background=n?'#ea580c':'#15803d'; b.textContent=n?('⏫ Đang tự gửi lên… còn '+n+' ảnh (ảnh đã an toàn trên máy, cứ làm việc khác)'):'💾 Lưu ảnh · đã lưu hết ✓'; });
 }
 function tuGuiAnh(id){ if(!LS.getItem(SYNC_KEY)) return; setTimeout(()=>guiAnhCho([id]).then(R=>{ if(R.tong){ save(); if(document.querySelector('[data-nutanh="'+id+'"]')&&!XEP) try{ openPhieu(id); }catch(e){} if(R.loi&&R.xong<R.tong) toast('Chưa gửi được '+(R.tong-R.xong)+' ảnh ('+R.loi+'). App sẽ tự thử lại.'); } }),300); }
-function nutLuuAnh(p,k){ const n=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>String(a).startsWith('data:')).length;
+// Ảnh chờ gửi: data:... (trong bộ nhớ) hoặc idb:... (mã trỏ tới kho IndexedDB)
+function laCho(a){ return typeof a==='string'&&(a.startsWith('data:')||a.startsWith('idb:')); }
+async function anhGoc(a){ if(typeof a!=='string') return null; if(a.startsWith('data:')) return a; if(a.startsWith('idb:')){ const k=a.slice(4); if(ANH_V[k]) return ANH_V[k]; try{ const v=await idbDo('readonly',st=>st.get(k)); if(v){ ANH_V[k]=v; ANH_K.set(v,k); return v; } }catch(e){} return null; } return a; }
+// Lấy ảnh dạng data để ghép: data:, idb:, link Drive (qua máy chủ); lỗi thì trả null để bỏ qua, không làm hỏng cả ảnh ghép
+async function anhDeGhep(u){ try{ if(laCho(u)) return await anhGoc(u); const id=driveId(u); return id?await layAnhData(id):u; }catch(e){ return null; } }
+// Ảnh hiển thị bị lỗi: tự lấy lại từ kho máy (idb:) hoặc qua máy chủ (Drive)
+window.addEventListener('error',e=>{ const im=e.target; if(!im||im.tagName!=='IMG'||im.dataset.thuLai) return; im.dataset.thuLai=1; const u=im.getAttribute('src')||'';
+  const xong=d=>{ if(d) im.src=d; else { im.style.opacity='.35'; im.alt='ảnh lỗi'; im.title='Ảnh lỗi, bấm X để xoá rồi thêm lại'; } };
+  if(u.startsWith('idb:')) anhGoc(u).then(xong); else { const id=driveId(u); if(id) layAnhData(id).then(xong).catch(()=>xong(null)); } },true);
+function nutLuuAnh(p,k){ const n=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>laCho(a)).length;
   return `<button type="button" data-nutanh="${p.id}" data-k="${k}" onclick="luuAnhNgay(${p.id},'${k}')" style="display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:10px;border:0;font-weight:800;font-size:15px;color:#fff;background:${n?'#dc2626':'#15803d'}">${n?'💾 LƯU '+n+' ẢNH LÊN MÁY CHỦ':'💾 Lưu ảnh · đã lưu hết ✓'}</button>`; }
 let LUU_ANH=0;
 async function luuAnhNgay(id,k){
@@ -5024,7 +5035,7 @@ async function luuAnhNgay(id,k){
   const R=await guiAnhCho([id],[k],(x,t)=>{ const el=document.querySelector('.toastx'); if(el) el.textContent='Đang lưu ảnh '+x+'/'+t+'…'; else toast('Đang lưu ảnh '+x+'/'+t+'…'); });
   const ds={length:R.tong}, ok=R.xong, loi=R.loi;
   LUU_ANH=0; save();
-  if(!R.tong&&(k==='anhs'?rawAnh(p):(p.anhSau||[])).some(a=>String(a).startsWith('data:'))){ toast('⏫ Ảnh đang tự gửi lên, anh cứ làm việc khác, không cần chờ'); return; }
+  if(!R.tong&&(k==='anhs'?rawAnh(p):(p.anhSau||[])).some(a=>laCho(a))){ toast('⏫ Ảnh đang tự gửi lên, anh cứ làm việc khác, không cần chờ'); return; }
   try{ await sync(); }catch(_){}
   toast(ds.length===0?'✅ Ảnh đã lưu hết, phiếu đã gửi lên máy chủ':ok===ds.length?'✅ Đã lưu '+ok+' ảnh lên máy chủ':'❌ Lưu được '+ok+'/'+ds.length+' ảnh. Lỗi: '+loi+'. Kiểm tra mạng rồi bấm lại.');
   openPhieu(id);
@@ -5420,7 +5431,7 @@ function allRecs(){
   if(db.cfg) out.push(['cfg', 'cfg', db.cfg]);
   return out;
 }
-function boData(p){ if(![...(p.anhs||[]),...(p.anhSau||[])].some(a=>String(a).startsWith('data:'))) return p; const o=Object.assign({},p); ['anhs','anhSau'].forEach(k=>{ if(o[k]) o[k]=o[k].filter(a=>!String(a).startsWith('data:')); }); return o; }
+function boData(p){ if(![...(p.anhs||[]),...(p.anhSau||[]),p.thu||''].some(a=>laCho(a))) return p; const o=Object.assign({},p); ['anhs','anhSau'].forEach(k=>{ if(o[k]) o[k]=o[k].filter(a=>!laCho(a)); }); if(laCho(o.thu)) delete o.thu; return o; }
 function xoaSet(){ try{ return new Set(JSON.parse(LS.getItem('dhtt_xoa')||'[]')); }catch(e){ return new Set(); } }
 function ghiXoa(k){ const s=xoaSet(); s.add(k); LS.setItem('dhtt_xoa', JSON.stringify([...s])); }
 // Đối chiếu với máy chủ: phiếu có trên máy này mà máy chủ chưa có (do lần gửi trước lỗi) thì gửi lại
@@ -5442,7 +5453,7 @@ function diffPush(){
   return changes;
 }
 // Ảnh đã xóa được ghi lại để máy khác không thêm lại; ảnh mới ở máy nào cũng được giữ (không bị máy khác ghi đè mất)
-function boAnh(p,us){ p.anhXoa=[...new Set([...(p.anhXoa||[]),...(us||[]).filter(u=>u&&!String(u).startsWith('data:'))])].slice(-300); }
+function boAnh(p,us){ p.anhXoa=[...new Set([...(p.anhXoa||[]),...(us||[]).filter(u=>u&&!laCho(u))])].slice(-300); }
 function gopAnh(rem,loc){
   const out=Object.assign({},rem), xoa=[...new Set([...(rem.anhXoa||[]),...(loc.anhXoa||[])])];
   if(xoa.length) out.anhXoa=xoa.slice(-300);
@@ -5517,10 +5528,10 @@ function queueSync(){
 const DANG_GUI=new Set(); window.TIEN_ANH={};
 async function guiAnhCho(ids,keys,onTien){
   keys=keys||['anhs','anhSau']; const viec=[];
-  ids.forEach(id=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; keys.forEach(k=>{ const arr=k==='anhs'?rawAnh(p):(p[k]||[]); arr.forEach(a=>{ if(typeof a==='string'&&a.startsWith('data:')&&!DANG_GUI.has(a)){ DANG_GUI.add(a); viec.push({id,k,a,ma:p.ma}); } }); }); });
+  ids.forEach(id=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; keys.forEach(k=>{ const arr=k==='anhs'?rawAnh(p):(p[k]||[]); arr.forEach(a=>{ if(laCho(a)&&!DANG_GUI.has(a)){ DANG_GUI.add(a); viec.push({id,k,a,ma:p.ma}); } }); }); });
   let i=0, xong=0, loi=''; const tong=viec.length;
   const tho=async()=>{ while(i<viec.length){ const v=viec[i++]; let r=null;
-      try{ r=await api({action:'photo', name:(v.k==='anhSau'?'sau-':'anh-')+v.ma+'-'+Date.now()+'-'+i+'.jpg', data:await nhoLai(v.a,v.k)}); }catch(e){ loi=e.message||String(e); }
+      try{ const goc=await anhGoc(v.a); if(!goc){ loi='ảnh bị mất trên máy'; r=null; } else r=await api({action:'photo', name:(v.k==='anhSau'?'sau-':'anh-')+v.ma+'-'+Date.now()+'-'+i+'.jpg', data:await nhoLai(goc,v.k)}); }catch(e){ loi=e.message||String(e); }
       if(r&&r.ok){ const cur=db.phieu.find(x=>x.id===v.id); if(cur){ const arr=v.k==='anhs'?rawAnh(cur):(cur[v.k]||[]); cur[v.k]=arr.map(x=>x===v.a?r.url:x); if(v.k==='anhs') cur.anh=undefined; if(cur.thu===v.a) cur.thu=r.url; } xong++; }
       else if(!loi) loi=(r&&r.error)||'máy chủ không trả lời';
       DANG_GUI.delete(v.a); TIEN_ANH[v.id]=(TIEN_ANH[v.id]||0)+1; capNutAnh(v.id); if(onTien) onTien(xong,tong); } };
@@ -5621,7 +5632,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushEve
 setInterval(flushAll, 2000);
 if(LS.getItem(SYNC_KEY)) sync();
 // Mở app ở nhiều tab: tab nào cũng đọc lại dữ liệu mới nhất khi tab khác vừa lưu, không để tab cũ ghi đè
-window.addEventListener('storage',e=>{ try{ if(e.key===KEY&&e.newValue){ db=JSON.parse(e.newValue); bgRender&&bgRender(); } if(e.key===SNAP_KEY&&e.newValue){ snap=JSON.parse(e.newValue); } }catch(x){} });
+window.addEventListener('storage',e=>{ try{ if(e.key===KEY&&e.newValue){ db=JSON.parse(e.newValue); khoiPhucIdb(db).then(()=>bgRender&&bgRender()); } if(e.key===SNAP_KEY&&e.newValue){ snap=JSON.parse(e.newValue); } }catch(x){} });
 // Chỉ 1 tab app được làm việc: mở tab mới thì các tab cũ tự khóa, tránh tab cũ ghi đè dữ liệu cũ lên
 try{ const BC=new BroadcastChannel('dhtt_tab'), TID=Date.now()+Math.random(); window.TAB_KHOA=false;
   BC.onmessage=e=>{ if(e.data&&e.data.t==='moi'&&e.data.id!==TID&&!window.TAB_KHOA){ window.TAB_KHOA=true; try{ clearTimeout(syncTimer); }catch(x){}
