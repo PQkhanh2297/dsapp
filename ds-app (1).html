@@ -3120,7 +3120,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-20d';
+const BUILD='2026-12-20e';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4555,6 +4555,25 @@ function ghepAnhZalo(){
   ok.then(()=>zaloBar(so, p.ten, 'Đã chép ảnh ghép '+ANHK.files.length+' ảnh. Trong Zalo: ấn giữ ô chat → Dán → Gửi'))
     .catch(()=>toast('Máy không chép được ảnh, dùng nút Gửi ảnh ở trên'));
 }
+// Gửi ảnh rời (từng ảnh sau khi làm xong, nét gốc) cho khách qua Zalo
+async function guiAnhRoi(id,btn){
+  const p=db.phieu.find(x=>x.id===id); if(!p) return; const src=p.anhSau||[]; if(!src.length){ toast('Chưa có ảnh sau'); return; }
+  if(btn){ btn.disabled=true; btn.textContent='⏳ Đang chuẩn bị '+src.length+' ảnh...'; }
+  const q=src.map((u,k)=>({u,k})), out=[];
+  await Promise.all([1,2,3,4].map(async()=>{ while(q.length){ const {u,k}=q.shift(); try{ const d=await anhDeGhep(u); if(!d) continue; const ten=p.ma+'-sau-'+(k+1)+'.jpg';
+    let f=dataToFile(d,ten); if(!f&&/^(https?:|blob:)/.test(d)){ const bl=await (await fetch(d)).blob(); f=new File([bl],ten,{type:bl.type||'image/jpeg'}); } if(f) out[k]=f; }catch(e){} } }));
+  if(btn){ btn.disabled=false; btn.textContent='🖼 Gửi ảnh rời cho khách ('+src.length+' ảnh)'; }
+  const files=out.filter(Boolean); if(!files.length){ toast('Không tải được ảnh, kiểm tra mạng rồi thử lại'); return; }
+  if(files.length<src.length) toast('⚠ '+(src.length-files.length)+' ảnh bị lỗi, đã bỏ qua');
+  const tin=msgGui(p); try{ navigator.clipboard.writeText(tin).catch(()=>{}); }catch(e){}
+  ANHK={p,files,tin}; const so=sdtZalo(p.sdt), share=navigator.canShare&&navigator.canShare({files:files.slice(0,10)});
+  let b=document.getElementById('zlBar'); if(!b){ b=document.createElement('div'); b.id='zlBar'; document.body.appendChild(b); }
+  b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:99;background:#0f172a;border:1px solid #0068ff;border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
+  b.innerHTML=`<div style="font-size:15px;margin-bottom:10px">✅ Sẵn sàng <b>${files.length} ảnh rời</b> ${esc(p.ma)}. ${share?'Bấm Gửi → chọn <b>Zalo</b> → chọn khách → Gửi. Tin nhắn đã chép sẵn, cần thì ấn giữ ô chat → Dán.':'Máy không hỗ trợ chia sẻ, bấm nút dưới để tải ảnh về máy rồi gửi trong Zalo.'}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${Array.from({length:Math.ceil(files.length/10)},(_,k)=>`<button class="primary" style="flex:1;min-width:45%;margin:0;padding:14px 8px;font-size:16px;background:#0068ff" onclick="guiAnhShare(${k},this)">📤 Gửi ảnh ${k*10+1}–${Math.min(files.length,k*10+10)}</button>`).join('')}</div>
+  ${so.length>=9?`<button style="width:100%;margin:8px 0 0;padding:12px" onclick="moZalo('${so}')">💬 Mở Zalo ${esc(p.ten||'khách')}</button>`:''}
+  <button style="width:100%;margin:8px 0 0" onclick="document.getElementById('zlBar').remove()">Đóng</button>`;
+}
 function guiAnhShare(k,btn){
   if(!ANHK) return;
   const fs=ANHK.files.slice(k*10,k*10+10);
@@ -4924,7 +4943,8 @@ function sauHTML(p){
     <div style="font-weight:800;margin-bottom:6px">✨ Ảnh sau khi làm xong ${l.length?`<span class="mute">(${l.length})</span>`:''}</div>
     ${xepBar(p,'anhSau',l.length)}${l.length?`<div class="imgs">${l.map((s,ix)=>xepDang(p,'anhSau')?xepAnh(p,'anhSau',s,ix):`<span class="ph"><img src="${s}" onclick="xemAnh(this.src,this)"><button type="button" class="pdel" onclick="event.stopPropagation();xoaAnhSau(${p.id},${ix})">✕</button>${String((p.anhSau||[])[ix]||'').startsWith('data:')?TAG_ANH('⏳ CHƯA LƯU','#dc2626'):TAG_ANH('SAU','#16a34a')}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</div>'}
     ${xepDang(p,'anhSau')?'':photoBtns(`themAnhSau(${p.id},this)`)+(l.length?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`)+BTN_XEP(p.id,'anhSau',l.length):'')}${l.length&&!xepDang(p,'anhSau')?nutLuuAnh(p,'anhSau'):''}
-    ${l.length?`<button class="primary" style="width:100%;margin:6px 0 0;padding:14px;font-size:17px;background:#16a34a" onclick="chonKenh(${p.id},'sau')">✨ Gửi ảnh + hóa đơn cho khách</button>`:''}
+    ${l.length?`<button class="primary" style="width:100%;margin:6px 0 0;padding:14px;font-size:17px;background:#16a34a" onclick="chonKenh(${p.id},'sau')">✨ Gửi ảnh + hóa đơn cho khách</button>
+    <button class="primary" style="width:100%;margin:8px 0 0;padding:14px;font-size:17px;background:#0068ff" onclick="guiAnhRoi(${p.id},this)">🖼 Gửi ảnh rời cho khách (${l.length} ảnh)</button>`:''}
   </div>`;
 }
 function themAnhSau(id,input){
