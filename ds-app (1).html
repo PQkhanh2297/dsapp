@@ -3065,7 +3065,7 @@ function typing(){ const a=document.activeElement; return a && /^(INPUT|TEXTAREA
 function bgRender(){ if(typing() || (tab==='nhan' && draft && (draft.ten||draft.sdt))){ BG_PEND=true; return; } BG_PEND=false; render(); }
 document.addEventListener('focusout',()=>{ setTimeout(()=>{ if(BG_PEND && !typing()) bgRender(); },400); });
 function tbTopic(){ const t=LS.getItem('dhtt_sync_token')||''; if(!t) return ''; let h=5381; for(const c of t+'|tb') h=((h<<5)+h+c.charCodeAt(0))>>>0; return 'dhtt-'+h.toString(36)+'-'+t.length; }
-function tbOn(){ return LS.getItem('dhtt_tb_off')!=='1' && !!tbTopic(); }
+function tbOn(){ return LS.getItem('dhtt_tb_off')!=='1' && (tgCo()||!!tbTopic()); }
 function tbBao(title,msg,tag){
   if(!tbOn()) return;
   const pid=window.TB_PID; window.TB_PID=null;
@@ -3073,11 +3073,28 @@ function tbBao(title,msg,tag){
   ntfyGui({title,m:msg,tags:tag||'',click:click||''});
 }
 // ntfy.sh chặn gửi thẳng từ trình duyệt (từ 12/2026): gửi qua trạm Apps Script "DHTT thông báo" của tiệm
-function ntfyGui(o){ const t=tbTopic(); if(!t) return; const relay=(db.cfg&&db.cfg.tbRelay)||'';
+function tgCo(){ return !!(db.cfg&&db.cfg.tgTok&&db.cfg.tgChat); }
+function tgHtml(x){ return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function tgGui(o,lan){ lan=lan||0; const c=db.cfg; const b=new URLSearchParams({chat_id:c.tgChat,parse_mode:'HTML',disable_web_page_preview:'true',text:('<b>'+tgHtml(o.title)+'</b>'+(o.m?'\n'+tgHtml(o.m):'')).slice(0,4000)});
+  if(o.pr==='2') b.set('disable_notification','true');
+  if(o.click) b.set('reply_markup',JSON.stringify({inline_keyboard:[[{text:'Mở phiếu',url:o.click}]]}));
+  return fetch('https://api.telegram.org/bot'+c.tgTok+'/sendMessage',{method:'POST',body:b,keepalive:true}).then(r=>r.json()).then(j=>{ if(!j.ok) throw new Error(j.description||'loi'); return j; })
+    .catch(e=>{ if(lan<3) return new Promise(z=>setTimeout(z,2000*(lan+1))).then(()=>tgGui(o,lan+1)); console.warn('TG',e); throw e; }); }
+function ntfyGui(o){ if(tgCo()){ tgGui(o).catch(()=>{}); return; } const t=tbTopic(); if(!t) return; const relay=(db.cfg&&db.cfg.tbRelay)||'';
   if(relay){ const q=new URLSearchParams(Object.assign({t},o,(db.cfg&&db.cfg.tbTok)?{k:db.cfg.tbTok}:{})); try{ fetch(relay+'?'+q.toString(),{mode:'no-cors',keepalive:true}).catch(()=>{}); }catch(e){} return; }
   try{ fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:t,title:o.title,message:o.m,tags:o.tags?[o.tags]:[],click:o.click||undefined,priority:o.pr?+o.pr:undefined})}).catch(()=>{}); }catch(e){} }
 function luuTram(){ const tk=(($('#tbTok')||{}).value||'').trim(); if(tk&&!/^tk_[A-Za-z0-9]{20,}$/.test(tk)){ toast('Mã token ntfy phải bắt đầu bằng tk_'); return; } db.cfg=db.cfg||{}; if($('#tbTok')) db.cfg.tbTok=tk; const v=(($('#tbRelay')||{}).value||'').trim(); if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)){ toast('Link trạm phải dạng https://script.google.com/macros/s/.../exec'); return; } db.cfg=db.cfg||{}; db.cfg.tbRelay=v; save(); try{ sync(); }catch(e){} toast(v?'Đã lưu trạm thông báo, mọi máy sẽ dùng chung':'Đã xoá trạm thông báo'); render(); }
-function thuTB(){ ntfyGui({title:'🔔 Thử thông báo',m:'App Đồ Hiệu Tử Tế gửi thử lúc '+new Date().toLocaleTimeString('vi-VN'),tags:'bell'}); toast('Đã gửi thử, xem điện thoại trong vài giây'); }
+async function tgKetNoi(){ const tk=(($('#tgTok')||{}).value||'').trim(); if(!/^\d{6,}:[\w-]{30,}$/.test(tk)){ toast('Mã bot chưa đúng, chép lại từ BotFather'); return; }
+  toast('Đang tìm nhóm Telegram…');
+  try{ const me=await (await fetch('https://api.telegram.org/bot'+tk+'/getMe')).json(); if(!me.ok){ toast('Mã bot sai hoặc đã bị đổi'); return; }
+    const u=await (await fetch('https://api.telegram.org/bot'+tk+'/getUpdates?allowed_updates=%5B%22message%22%2C%22my_chat_member%22%5D')).json();
+    let chat=null; (u.result||[]).forEach(x=>{ const c=(x.message&&x.message.chat)||(x.my_chat_member&&x.my_chat_member.chat); if(c&&(c.type==='group'||c.type==='supergroup')) chat=c; });
+    if(!chat){ toast('Chưa thấy nhóm. Thêm bot vào nhóm, nhắn 1 tin trong nhóm rồi bấm lại'); return; }
+    db.cfg=db.cfg||{}; db.cfg.tgTok=tk; db.cfg.tgChat=String(chat.id); db.cfg.tgTen=chat.title||''; save(); try{ sync(); }catch(e){}
+    await tgGui({title:'✅ Đã nối app Đồ Hiệu Tử Tế',m:'Từ giờ thông báo của tiệm gửi vào nhóm này.'}); toast('Đã nối nhóm '+(chat.title||'')); render();
+  }catch(e){ toast('Không kết nối được Telegram, kiểm tra mạng rồi thử lại'); } }
+function tgBo(){ ask('Bỏ kết nối Telegram? Thông báo sẽ quay về ntfy.',()=>{ delete db.cfg.tgTok; delete db.cfg.tgChat; delete db.cfg.tgTen; save(); try{ sync(); }catch(e){} render(); }); }
+function thuTB(){ if(tgCo()){ tgGui({title:'🔔 Thử thông báo',m:'App Đồ Hiệu Tử Tế gửi thử lúc '+new Date().toLocaleTimeString('vi-VN')}).then(()=>toast('Đã gửi vào nhóm Telegram')).catch(e=>toast('Telegram lỗi: '+e.message)); return; } ntfyGui({title:'🔔 Thử thông báo',m:'App Đồ Hiệu Tử Tế gửi thử lúc '+new Date().toLocaleTimeString('vi-VN'),tags:'bell'}); toast('Đã gửi thử, xem điện thoại trong vài giây'); }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ if(window.TAB_KHOA) return; try{ LS.setItem(KEY, jsonNho(db)); }catch(e){ try{ boBotCache(); LS.setItem(KEY, jsonNho(db)); }catch(_){ console.warn('LS day',_); } } }
 function boBotCache(){ try{ for(let i=LS.length-1;i>=0;i--){ const k=LS.key(i); if(k&&k!==KEY&&/cache|thumb|img|gem/i.test(k)) LS.removeItem(k); } }catch(e){} }
@@ -3103,7 +3120,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-20c';
+const BUILD='2026-12-20d';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4841,6 +4858,17 @@ function viewCD(){
     <button class="primary" onclick="luuGem()">Lưu mã Gemini</button>
     <p class="mute">Gói miễn phí, không cần thẻ. Không bật thanh toán thì không bao giờ mất tiền. Ảnh gửi qua Google để so, không lưu vào phiếu.</p>`)}
   ${cdSec('tb','🔔','Thông báo về điện thoại', tbOn()?'<span style="color:#4ade80">● Đang bật</span>, báo khi nhận đồ, thanh toán, làm xong':'<span style="color:#f87171">● Đang tắt</span>',`
+    <div style="border:2px solid ${tgCo()?'#22c55e':'#38bdf8'};border-radius:12px;padding:10px;margin-bottom:12px">
+    <h3 style="margin:0 0 6px">✈️ Telegram ${tgCo()?'<span style="color:#4ade80">● đang dùng · nhóm '+esc(db.cfg.tgTen||'')+'</span>':'<span style="color:#fbbf24">● nên dùng: miễn phí, không giới hạn</span>'}</h3>
+    ${tgCo()?`<div class="row" style="gap:8px"><button class="primary" style="flex:1;background:#16a34a" onclick="thuTB()">🔔 Gửi thử</button><button style="flex:1" onclick="tgBo()">Bỏ kết nối</button></div>`:`
+    <ol style="padding-left:18px;line-height:1.6;margin:0 0 6px">
+      <li>Cả 3 máy cài <b>Telegram</b>. Máy anh tạo 1 nhóm, thêm Quyên, Dũng.</li>
+      <li>Trong Telegram tìm <b>@BotFather</b> → gõ <b>/newbot</b> → đặt tên → chép mã bot (dạng 123456:ABC…).</li>
+      <li>Thêm bot vừa tạo vào nhóm, rồi nhắn 1 tin bất kỳ trong nhóm.</li>
+      <li>Dán mã bot vào ô dưới, bấm <b>Nối nhóm</b>.</li></ol>
+    <input id="tgTok" type="password" placeholder="Mã bot Telegram (123456:ABC…)" autocomplete="off">
+    <button class="primary" style="margin-top:6px;width:100%" onclick="tgKetNoi()">Nối nhóm Telegram</button>`}
+    </div>
     <p>Mỗi khi có người <b>nhận đồ, thu tiền, tích xong</b> trên app, điện thoại đã đăng ký nhận thông báo ngay. Thông báo chỉ có mã phiếu, số đôi, dịch vụ, số tiền, không có tên và SĐT khách.</p>
     <ol style="padding-left:18px;line-height:1.6">
       <li>Cài app miễn phí <b>ntfy</b> (App Store / CH Play).</li>
