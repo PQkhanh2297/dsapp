@@ -3070,8 +3070,14 @@ function tbBao(title,msg,tag){
   if(!tbOn()) return;
   const pid=window.TB_PID; window.TB_PID=null;
   const click=pid?location.origin+location.pathname+'#phieu='+pid:undefined;
-  try{ fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:tbTopic(),title,message:msg,tags:tag?[tag]:[],click})}).catch(()=>{}); }catch(e){}
+  ntfyGui({title,m:msg,tags:tag||'',click:click||''});
 }
+// ntfy.sh chặn gửi thẳng từ trình duyệt (từ 12/2026): gửi qua trạm Apps Script "DHTT thông báo" của tiệm
+function ntfyGui(o){ const t=tbTopic(); if(!t) return; const relay=(db.cfg&&db.cfg.tbRelay)||'';
+  if(relay){ const q=new URLSearchParams(Object.assign({t},o)); try{ fetch(relay+'?'+q.toString(),{mode:'no-cors',keepalive:true}).catch(()=>{}); }catch(e){} return; }
+  try{ fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:t,title:o.title,message:o.m,tags:o.tags?[o.tags]:[],click:o.click||undefined,priority:o.pr?+o.pr:undefined})}).catch(()=>{}); }catch(e){} }
+function luuTram(){ const v=(($('#tbRelay')||{}).value||'').trim(); if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)){ toast('Link trạm phải dạng https://script.google.com/macros/s/.../exec'); return; } db.cfg=db.cfg||{}; db.cfg.tbRelay=v; save(); try{ sync(); }catch(e){} toast(v?'Đã lưu trạm thông báo, mọi máy sẽ dùng chung':'Đã xoá trạm thông báo'); render(); }
+function thuTB(){ ntfyGui({title:'🔔 Thử thông báo',m:'App Đồ Hiệu Tử Tế gửi thử lúc '+new Date().toLocaleTimeString('vi-VN'),tags:'bell'}); toast('Đã gửi thử, xem điện thoại trong vài giây'); }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ if(window.TAB_KHOA) return; try{ LS.setItem(KEY, jsonNho(db)); }catch(e){ try{ boBotCache(); LS.setItem(KEY, jsonNho(db)); }catch(_){ console.warn('LS day',_); } } }
 function boBotCache(){ try{ for(let i=LS.length-1;i>=0;i--){ const k=LS.key(i); if(k&&k!==KEY&&/cache|thumb|img|gem/i.test(k)) LS.removeItem(k); } }catch(e){} }
@@ -3097,7 +3103,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-16a';
+const BUILD='2026-12-20a';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4838,7 +4844,10 @@ function viewCD(){
     <div class="tbw"><table class="dvt kb" style="width:100%"><tbody><tr><td class="mute" style="width:110px">Tên kênh</td><td><b style="font-size:17px;user-select:all">${esc(tbTopic()||'(bật đồng bộ trước)')}</b></td></tr></tbody></table></div>
     <div class="row" style="gap:8px"><button class="primary" style="flex:1" onclick="copyText('${esc(tbTopic())}')">Chép tên kênh</button><button class="primary" style="flex:1;background:#16a34a" onclick="tbBao('🔔 Thử thông báo','App Đồ Hiệu Tử Tế gửi thử lúc '+new Date().toLocaleTimeString('vi-VN'),'bell');toast('Đã gửi thử')">Gửi thử</button></div>
     <button style="margin-top:8px;width:100%" onclick="LS.setItem('dhtt_tb_off',tbOn()?'1':'0');render()">${tbOn()?'Tắt gửi thông báo từ máy này':'Bật gửi thông báo từ máy này'}</button>
-    <p class="mute">Tên kênh là mã riêng của tiệm, đừng gửi ra ngoài. Chỉ máy nào đăng ký kênh trong ntfy mới nhận.</p>`)}
+    <p class="mute">Tên kênh là mã riêng của tiệm, đừng gửi ra ngoài. Chỉ máy nào đăng ký kênh trong ntfy mới nhận.</p>
+    <h3 style="margin-top:12px">Trạm gửi thông báo ${(db.cfg&&db.cfg.tbRelay)?'<span style="color:#4ade80">● đã có</span>':'<span style="color:#f87171">● chưa có</span>'}</h3>
+    <input id="tbRelay" placeholder="Dán link web app DHTT thông báo (…/exec)" value="${esc((db.cfg&&db.cfg.tbRelay)||'')}" autocomplete="off">
+    <div class="row" style="gap:8px;margin-top:6px"><button class="primary" style="flex:1" onclick="luuTram()">Lưu trạm</button><button class="primary" style="flex:1;background:#16a34a" onclick="thuTB()">🔔 Gửi thử</button></div>`)}
   ${cdSec('bk','💾','Sao lưu & nhập dữ liệu','Tải file sao lưu, nhập phiếu Zalo cũ',`
     <button class="primary" onclick="xuatSaoLuu()">Tải file sao lưu (JSON)</button>
     <p class="mute">Nên sao lưu mỗi tuần, nhất là trước khi đổi máy.</p>
@@ -4972,7 +4981,7 @@ async function guiZaloShare(p,tin){
   window.SAU1=true; window.SHARE={p:Promise.resolve(blob),txt:tin,name:'xong-'+p.ma+'.png'}; moMess('zl','https://zalo.me/'+sdtZalo(p.sdt));
 }
 // Báo MacroDroid (qua thông báo ntfy, mức im lặng) để nó tự dán ảnh rồi dán tin + link trong Zalo
-function zl5Bao(tin){ const t=tbTopic(); if(!t) return; try{ fetch('https://ntfy.sh/',{method:'POST',keepalive:true,body:JSON.stringify({topic:t,title:'ZL5',message:tin,priority:2})}).catch(()=>{}); }catch(e){} }
+function zl5Bao(tin){ ntfyGui({title:'ZL5',m:tin,pr:'2'}); }
 function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
