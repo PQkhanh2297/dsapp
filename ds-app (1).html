@@ -3103,7 +3103,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-20b';
+const BUILD='2026-12-20c';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3826,15 +3826,20 @@ function nutTacVu(p){
 }
 function huyTT(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const tien=daThu(p);
   ask('Xóa thanh toán '+fmt(tien)+'đ của phiếu này?', ()=>{ p.tts=[]; p.truoc=0; (p.items||[]).forEach(i=>delete i.traId); selTra[id]=[]; ttSync(p); save(); tbBao('⚠️ Xóa thanh toán '+fmt(tien)+'đ', tbTen(p)+'\nCòn '+fmt(conLai(p))+'đ','warning'); openPhieu(id); renderList(); toast('Đã xóa thanh toán'); }); }
-function traDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; p._truocTra={buoc:p.buoc,xong:(p.items||[]).map(i=>!!i.xong)}; const t=Date.now(); (p.items||[]).forEach(i=>{ if(!i.giao) i.giao=t; }); setNgay(id,'lay',today()); }
+function tbTra(p,ten){ const o=window._tbTra=window._tbTra||{}; const e=o[p.id]=o[p.id]||{a:[]}; if(ten) e.a.push(ten); clearTimeout(e.t);
+  e.t=setTimeout(()=>{ delete o[p.id]; const it=p.items||[], n=it.length, ng=it.filter(i=>i.giao).length; if(!ng) return;
+    const dem={}; (e.a.length?e.a:it.filter(i=>i.giao).map(i=>i.ten)).forEach(t=>dem[t]=(dem[t]||0)+1);
+    const con=[...new Set(it.filter(i=>!i.giao).map(i=>i.ten))]; let no=0; try{ no=conLai(p); }catch(_){}
+    tbBao(ng===n?'📦 Trả khách đủ '+n+' món':'📦 Trả khách '+ng+'/'+n+' món', tbTen(p)+'\n'+Object.keys(dem).map(t=>'• '+t+(dem[t]>1?' ×'+dem[t]:'')).join('\n')+(con.length?'\nCòn ở tiệm: '+con.join(', '):'')+(no>0?'\nCòn nợ '+fmt(no)+'đ':''),'package'); },3000); }
+function traDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; p._truocTra={buoc:p.buoc,xong:(p.items||[]).map(i=>!!i.xong)}; const t=Date.now(); (p.items||[]).forEach(i=>{ if(!i.giao) i.giao=t; }); setNgay(id,'lay',today()); tbTra(p); }
 // Trả khách từng món: món nào khách lấy rồi bấm 📦, trả đủ hết thì phiếu tự chuyển "Đã trả khách"
 function giaoNhom(id,L){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const a=ixs(L); const k=a.find(k=>!p.items[k].giao);
-  if(k!=null){ p.items[k].giao=Date.now(); if(!p.items[k].xong){ p.items[k].xong=true; p.items[k].xongLuc=Date.now(); } } else a.forEach(k=>{ p.items[k].giao=null; });
+  if(k!=null){ p.items[k].giao=Date.now(); tbTra(p,p.items[k].ten); if(!p.items[k].xong){ p.items[k].xong=true; p.items[k].xongLuc=Date.now(); } } else a.forEach(k=>{ p.items[k].giao=null; });
   const n=(p.items||[]).length, ng=(p.items||[]).filter(i=>i.giao).length;
   if(ng===n&&!p.ngayLay){ traDo(id); toast('Đã trả đủ '+n+' món, phiếu chuyển sang Đã trả khách'); return; }
   if(ng<n&&p.ngayLay){ p.ngayLay=''; delete p._truocTra; }
   save(); openPhieu(id); renderList(); toast(ng?'Đã trả khách '+ng+'/'+n+' món · còn '+(n-ng)+' món ở tiệm':'Đã bỏ đánh dấu trả'); }
-function huyTraDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=p._truocTra; p.ngayLay=''; (p.items||[]).forEach(i=>{ i.giao=null; }); if(t){ p.buoc=t.buoc; (p.items||[]).forEach((i,k)=>{ i.xong=!!t.xong[k]; if(!i.xong) i.xongLuc=null; }); delete p._truocTra; } save(); openPhieu(id); renderList(); toast('Đã hủy trả đồ'); }
+function huyTraDo(id){ const p=db.phieu.find(x=>x.id===id); if(!p) return; const t=p._truocTra; p.ngayLay=''; (p.items||[]).forEach(i=>{ i.giao=null; }); if(t){ p.buoc=t.buoc; (p.items||[]).forEach((i,k)=>{ i.xong=!!t.xong[k]; if(!i.xong) i.xongLuc=null; }); delete p._truocTra; } save(); tbBao('↩ Hủy trả khách', tbTen(p),'leftwards_arrow_with_hook'); openPhieu(id); renderList(); toast('Đã hủy trả đồ'); }
 // Tiến độ + làm xong từng món, gọn ở đầu phiếu
 function tienDoNhanh(p){
   const sb='flex:1;margin:0;padding:12px 2px;font-size:14px;font-weight:800;border-radius:12px;border:2px solid #334155;background:#1f2937;color:#cbd5e1';
