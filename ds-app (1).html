@@ -872,6 +872,9 @@ body[data-tab=nhan] main,#sheetBox{overflow-anchor:none}
 .maycuaai{margin:12px 0;padding:12px;border-radius:14px;background:#2a1e14;border:1px solid #7a5a30}.maycuaai b{display:block;font-size:15px}.maycuaai small{display:block;margin:1px 0 9px;font-size:13px;color:var(--mute)}
 .tbtt{margin:10px 0 0;padding:10px 12px;border-radius:11px;background:#16271c;color:#a9dcbf;font-size:13.5px;font-weight:600}.tbtt.xau{background:#3a2b12;color:#ffdf9e}
 .cds-b .sel-o{margin-top:12px;font-size:14px}.cds-b .sel-o summary{padding:6px 0;font-weight:600;color:var(--txt)}.cds-b .sel-o ol{margin:4px 0 8px;padding-left:18px;line-height:1.6}.kenh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 12px;border-radius:11px;background:var(--o);border:1px solid var(--line)}.kenh b{font-size:16px;user-select:all;overflow-wrap:anywhere}
+/* bot Zalo */
+.zb{margin:12px 0;padding:12px;border-radius:14px;background:#0f1f38;border:1px solid #2c5fa8}.zb h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:15px;font-weight:800}.zb h4 .ic{color:#6ea8ff}.zb ol{margin:4px 0 10px;padding-left:18px;font-size:14px;line-height:1.55;color:#cfdcf2}.zb a.nut{text-decoration:none}.zb textarea{width:100%;margin:8px 0 0;font-size:14px}.zb .hangnut{margin-top:10px}
+.zbl{display:flex;flex-wrap:wrap;gap:6px}.zbl span{display:flex;align-items:center;gap:4px;padding:5px 5px 5px 11px;border-radius:999px;background:#1b3a70;font-size:14px;font-weight:600}.zbl button{width:26px;height:26px;padding:0;border-radius:50%;background:rgba(0,0,0,.28);color:#dbe7ff;font-size:11px}
 
 </style>
 </head>
@@ -3292,7 +3295,7 @@ function typing(){ const a=document.activeElement; return a && /^(INPUT|TEXTAREA
 function bgRender(){ if(typing() || (tab==='nhan' && draft && (draft.ten||draft.sdt))){ BG_PEND=true; return; } BG_PEND=false; render(); }
 document.addEventListener('focusout',()=>{ setTimeout(()=>{ if(BG_PEND && !typing()) bgRender(); },400); });
 function tbTopic(){ const t=LS.getItem('dhtt_sync_token')||''; if(!t) return ''; let h=5381; for(const c of t+'|tb') h=((h<<5)+h+c.charCodeAt(0))>>>0; return 'dhtt-'+h.toString(36)+'-'+t.length; }
-function tbOn(){ return LS.getItem('dhtt_tb_off')!=='1' && (tgCo()||!!tbTopic()); }
+function tbOn(){ return LS.getItem('dhtt_tb_off')!=='1'&&(zbCo()||tgCo()||!!tbTopic()); }
 function tbBao(title,msg){ const pid=window.TB_PID; window.TB_PID=null; if(!tbOn()) return; ntfyGui({title,m:msg,click:pid?location.origin+location.pathname+'#phieu='+pid:''}); }
 // ntfy.sh chặn gửi thẳng từ trình duyệt (từ 12/2026): gửi qua trạm Apps Script "DHTT thông báo" của tiệm
 function tgCo(){ return !!(db.cfg&&db.cfg.tgTok&&db.cfg.tgChat); }
@@ -3302,7 +3305,7 @@ function tgGui(o,lan){ lan=lan||0; const c=db.cfg; const b=new URLSearchParams({
   if(o.click) b.set('reply_markup',JSON.stringify({inline_keyboard:[[{text:'Mở phiếu',url:o.click}]]}));
   return fetch('https://api.telegram.org/bot'+c.tgTok+'/sendMessage',{method:'POST',body:b,keepalive:true}).then(r=>r.json()).then(j=>{ if(!j.ok) throw new Error(j.description||'loi'); return j; })
     .catch(e=>{ if(lan<3) return new Promise(z=>setTimeout(z,2000*(lan+1))).then(()=>tgGui(o,lan+1)); console.warn('TG',e); throw e; }); }
-function ntfyGui(o){ if(tgCo()){ tgGui(o).catch(()=>{}); return; } if(!tbTopic()) return; const v={title:o.title,m:o.m||'',click:o.click||'',t:Date.now(),n:0}; TBQ.push(v); TBQ=TBQ.slice(-30); tbGui([v]); }
+function ntfyGui(o){ if(!zbCo()){ if(tgCo()){ tgGui(o).catch(()=>{}); return; } if(!tbTopic()) return; } const v={title:o.title,m:o.m||'',click:o.click||'',t:Date.now(),n:0}; TBQ.push(v); TBQ=TBQ.slice(-30); tbGui([v]); }
 function luuTram(){ const tk=(($('#tbTok')||{}).value||'').trim(); if(tk&&!/^tk_[A-Za-z0-9]{20,}$/.test(tk)){ toast('Mã token ntfy phải bắt đầu bằng tk_'); return; } db.cfg=db.cfg||{}; if($('#tbTok')) db.cfg.tbTok=tk; const v=(($('#tbRelay')||{}).value||'').trim(); if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)){ toast('Link trạm phải dạng https://script.google.com/macros/s/.../exec'); return; } db.cfg=db.cfg||{}; db.cfg.tbRelay=v; save(); try{ sync(); }catch(e){} toast(v?'Đã lưu trạm thông báo, mọi máy sẽ dùng chung':'Đã xoá trạm thông báo'); render(); }
 async function tgKetNoi(){ const tk=(($('#tgTok')||{}).value||'').trim(); if(!/^\d{6,}:[\w-]{30,}$/.test(tk)){ toast('Mã bot chưa đúng, chép lại từ BotFather'); return; }
   toast('Đang tìm nhóm Telegram…');
@@ -3314,8 +3317,8 @@ async function tgKetNoi(){ const tk=(($('#tgTok')||{}).value||'').trim(); if(!/^
     await tgGui({title:'✅ Đã nối app Đồ Hiệu Tử Tế',m:'Từ giờ thông báo của tiệm gửi vào nhóm này.'}); toast('Đã nối nhóm '+(chat.title||'')); render();
   }catch(e){ toast('Không kết nối được Telegram, kiểm tra mạng rồi thử lại'); } }
 function tgBo(){ ask('Bỏ kết nối Telegram? Thông báo sẽ quay về ntfy.',()=>{ delete db.cfg.tgTok; delete db.cfg.tgChat; delete db.cfg.tgTen; save(); try{ sync(); }catch(e){} render(); }); }
-async function thuTB(){ const o={title:'🔔 Thử thông báo',m:'App Đồ Hiệu Tử Tế gửi thử lúc '+new Date().toLocaleTimeString('vi-VN')}; if(tgCo()){ tgGui(o).then(()=>toast('Đã gửi vào nhóm Telegram')).catch(e=>toast('Telegram lỗi: '+e.message)); return; }
-  toast('Đang gửi thử, chờ vài giây'); const r=await tramGui(o); TB_TT=r==='ok'?{ok:Date.now()}:{ok:TB_TT.ok,loi:r,t:Date.now()}; ghiLS('dhtt_tb_tt',TB_TT); toast(r==='ok'?'Tin thử đã tới kênh, xem điện thoại':r==='chan'?'Chưa gửi được: ntfy đang hết lượt miễn phí, thử lại sau':'Chưa gửi được, kiểm tra mạng rồi thử lại'); if(tab==='cd') render(); }
+async function thuTB(){ const o={title:'🔔 Thử thông báo',m:'App Đồ Hiệu Tử Tế gửi thử lúc '+new Date().toLocaleTimeString('vi-VN')}; if(!zbCo()&&tgCo()){ tgGui(o).then(()=>toast('Đã gửi vào nhóm Telegram')).catch(e=>toast('Telegram lỗi: '+e.message)); return; }
+  toast('Đang gửi thử, chờ vài giây'); const r=await tramGui(o); TB_TT=r==='ok'?{ok:Date.now()}:{ok:TB_TT.ok,loi:r,t:Date.now()}; ghiLS('dhtt_tb_tt',TB_TT); toast(r==='ok'?(zbCo()?'Đã gửi tin thử, mở Zalo xem bot nhắn':'Tin thử đã tới kênh, xem điện thoại'):r==='chan'?'Chưa gửi được: ntfy đang hết lượt miễn phí, thử lại sau':'Chưa gửi được, kiểm tra mạng rồi thử lại'); if(tab==='cd') render(); }
 function tbTen(p){ window.TB_PID=p.id; return `${p.ma} · ${CO[p.co].replace('Cơ sở ','')}`; }
 function localSave(){ if(window.TAB_KHOA) return; try{ LS.setItem(KEY, jsonNho(db)); }catch(e){ try{ boBotCache(); LS.setItem(KEY, jsonNho(db)); }catch(_){ console.warn('LS day',_); } } }
 function boBotCache(){ try{ for(let i=LS.length-1;i>=0;i--){ const k=LS.key(i); if(k&&k!==KEY&&/cache|thumb|img|gem/i.test(k)) LS.removeItem(k); } }catch(e){} }
@@ -3341,7 +3344,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23d';
+const BUILD='2026-12-23e';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -5708,11 +5711,11 @@ const TB_LUI=[90e3,6*6e4,25*6e4,60*6e4]; let TBQ=docLS('dhtt_tb_cho',[]), TB_TT=
 
 
 
-async function tramGui(o){ const c=db.cfg||{}, t=tbTopic(), ac=new AbortController(), h=setTimeout(()=>ac.abort(),45000);
+async function tramGui(o){ if(zbCo()) return zbGui(o); const c=db.cfg||{}, t=tbTopic(), ac=new AbortController(), h=setTimeout(()=>ac.abort(),45000);
   try{ if(!c.tbRelay){ const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:t,title:o.title,message:o.m,click:o.click||undefined}),signal:ac.signal}); return r.ok?'ok':'chan'; }
     const r=await fetch(c.tbRelay+'?'+new URLSearchParams(Object.assign({t,title:o.title,m:o.m,click:o.click||''},c.tbTok?{k:c.tbTok}:{})),{keepalive:true,signal:ac.signal}); return (await r.text()).trim()==='ok'?'ok':'chan'; }
   catch(e){ return 'mang'; } finally{ clearTimeout(h); } }
-async function tbDaToi(o){ try{ const r=await fetch('https://ntfy.sh/'+tbTopic()+'/json?poll=1&since='+(Math.floor(o.t/1000)-5)); return (await r.text()).split('\n').some(l=>{ try{ const x=JSON.parse(l); const m=x.message||''; return (m.trim()===o.m.trim()&&String(x.title||'').startsWith(o.title))||m.includes(hm(o.t)+' '+o.title+', '+o.m.split('\n')[0]); }catch(e){ return false; } }); }catch(e){ return false; } }
+async function tbDaToi(o){ if(zbCo()) return false; try{ const r=await fetch('https://ntfy.sh/'+tbTopic()+'/json?poll=1&since='+(Math.floor(o.t/1000)-5)); return (await r.text()).split('\n').some(l=>{ try{ const x=JSON.parse(l); const m=x.message||''; return (m.trim()===o.m.trim()&&String(x.title||'').startsWith(o.title))||m.includes(hm(o.t)+' '+o.title+', '+o.m.split('\n')[0]); }catch(e){ return false; } }); }catch(e){ return false; } }
 async function tbGui(L){ L.forEach(o=>{ o.dang=1; }); ghiLS('dhtt_tb_cho',TBQ); const bo=x=>{ TBQ=TBQ.filter(o=>!x.includes(o)); };
   for(const o of [...L]) if(o.nghi&&await tbDaToi(o)){ bo([o]); L=L.filter(x=>x!==o); } let kq='ok';
   if(L.length){ const o=L[0]; kq=await tramGui(L.length===1?{title:o.title+(Date.now()-o.t>5*6e4?' (lúc '+hm(o.t)+')':''),m:o.m,click:o.click}:{title:'🔔 '+L.length+' việc ở tiệm',m:L.map(x=>hm(x.t)+' '+x.title+', '+x.m.split('\n')[0]).join('\n').slice(0,2800)}); }
@@ -5742,15 +5745,36 @@ function moChuong(){ const E=viecGanDay(); veChuong(E); const R=[]; E.forEach(e=
   openSheet(`<div class="top"><h2>Việc ở tiệm</h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${chonToi()}${R.slice(0,120).map(r=>{ const d=dayOf(r.t), h=d===ng?'':`<h3 class="vngay">${d===nay?'Hôm nay':d===qua?'Hôm qua':ddmm(d)}</h3>`; ng=d; const c=r.L[0], ai=(r.L.find(e=>e.ai)||{}).ai||'';
     return h+`<button type="button" class="viec ${r.moi?'moi':''}" onclick="openPhieu(${r.p.id})"><span class="v-i v-${c.k}">${ic(VIEC_I[c.k])}</span><span class="v-t"><span><b>${r.p.ma}</b> ${esc(hoaDau(r.p.ten||'Khách lẻ'))}</span><strong>${esc(r.L.slice().reverse().map((e,i)=>i?e.chu[0].toLowerCase()+e.chu.slice(1):e.chu).join(', '))}</strong><small>${esc(r.L.map(e=>e.ct).filter((x,i,A)=>x&&A.indexOf(x)===i).reverse().join('. '))}</small></span><span class="v-g">${hm(r.t)}${ai?`<small>${esc(ai)}</small>`:''}</span></button>`; }).join('')||'<div class="empty">7 ngày qua chưa có việc nào</div>'}`,'chuong'); }
 
+/* ---------- báo qua bot Zalo: người nhận là ai đã nhắn cho bot. Trình duyệt không đọc được câu trả lời của Zalo nên chỉ biết tin đã tới máy chủ Zalo ---------- */
+const ZB_API='https://bot-api.zaloplatforms.com/bot'; let ZB_THEM=false;
+function zbCo(){ const c=db.cfg||{}; return !!(c.zbTok&&(c.zbChat||[]).length); }
+
+
+async function zbGui(o){ const c=db.cfg, chu=(o.title+(o.m?'\n'+o.m:'')).slice(0,1900), R=await Promise.all(c.zbChat.map(x=>fetch(ZB_API+c.zbTok+'/sendMessage',{method:'POST',mode:'no-cors',keepalive:true,body:new URLSearchParams({chat_id:x.id,text:chu})}).then(()=>true,()=>false))); return R.some(Boolean)?'ok':'mang'; }
+function zbDoc(t){ // lấy mã người nhận trong nội dung trang getUpdates vừa chép
+  const R=[], them=(id,ten,nhom)=>{ if(id&&!R.some(x=>x.id===id)) R.push({id,ten:ten||(nhom?'Nhóm Zalo':'Người nhận'),nhom:!!nhom}); }, di=v=>{ if(!v||typeof v!=='object') return; if(v.chat&&v.chat.id){ const g=String(v.chat.chat_type||'').toUpperCase()==='GROUP'; them(String(v.chat.id),g?v.chat.name||v.chat.title||'Nhóm Zalo':(v.from||{}).display_name,g); } Object.values(v).forEach(di); };
+  try{ di(JSON.parse(t)); }catch(e){ const re=/"chat"\s*:\s*\{[^{}]*?"id"\s*:\s*"([^"]+)"[^{}]*\}/g; let m; while(m=re.exec(t)){ const g=/"chat_type"\s*:\s*"GROUP"/i.test(m[0]), n=(t.slice(0,m.index).match(/"display_name"\s*:\s*"([^"]*)"(?![\s\S]*"display_name")/)||[])[1]; them(m[1],g?'Nhóm Zalo':n,g); } } return R; }
+function zbLuu(o){ db.cfg=Object.assign({},db.cfg||{},o); save(); try{ sync(); }catch(e){} render(); }
+function zbLuuMa(){ const v=(($('#zbTok')||{}).value||'').trim().replace(/^.*?(\d{5,}:\S+).*$/s,'$1'); if(!/^\d{5,}:\S{8,}$/.test(v)){ toast('Mã bot chưa đúng, chép lại nguyên dòng Bot Token trong Zalo'); return; } zbLuu({zbTok:v}); toast('Đã lưu mã bot'); }
+function zbNoi(L){ if(!L.length){ toast('Chưa thấy người nhận. Nhắn cho bot một câu trong Zalo rồi mở lại trang lấy mã'); return; } const c=(db.cfg||{}).zbChat||[], moi=L.filter(x=>!c.some(y=>y.id===x.id)); ZB_THEM=false; if(!moi.length){ toast('Người này đã có trong danh sách'); render(); return; } zbLuu({zbChat:c.concat(moi)}); toast('Đã thêm '+moi.map(x=>x.ten).join(', ')); thuTB(); }
+async function zbDan(){ let t=(($('#zbDan')||{}).value||'').trim(); if(!t) try{ t=await navigator.clipboard.readText(); }catch(e){} if(!t){ toast('Dán nội dung trang vừa chép vào ô trước'); return; } zbNoi(zbDoc(t)); }
+function zbBoNguoi(i){ const L=(db.cfg.zbChat||[]).filter((x,k)=>k!==i); ask('Thôi báo cho '+db.cfg.zbChat[i].ten+'?',()=>zbLuu({zbChat:L})); }
+function zbBo(){ ask('Bỏ bot Zalo? Thông báo quay về ntfy.',()=>{ ZB_THEM=false; zbLuu({zbTok:'',zbChat:[]}); }); }
+function zbHTML(){ const c=db.cfg||{}, L=c.zbChat||[], co=zbCo();
+  if(co&&!ZB_THEM) return `<section class="zb"><h4>${ic('tin')}Đang báo qua bot Zalo</h4><div class="zbl">${L.map((x,i)=>`<span>${esc(x.ten)}<button type="button" aria-label="Bỏ ${esc(x.ten)}" onclick="zbBoNguoi(${i})">✕</button></span>`).join('')}</div><div class="hangnut"><button type="button" class="nho" onclick="ZB_THEM=true;render()">${ic('cong')}Thêm người nhận</button><button type="button" class="nho do" onclick="zbBo()">Bỏ bot</button></div></section>`;
+  if(!c.zbTok) return `<section class="zb"><h4>${ic('tin')}Báo thẳng vào Zalo, miễn phí</h4><ol><li>Mở Zalo, tìm <b>Zalo Bot Manager</b>, chọn <b>Tạo bot</b>, đặt tên <b>Bot Tử Tế</b>.</li><li>Zalo nhắn lại <b>Bot Token</b>. Chép rồi dán vào đây.</li></ol><input id="zbTok" type="password" placeholder="Dán Bot Token" autocomplete="off"><button type="button" class="nut vang" style="width:100%;margin-top:8px" onclick="zbLuuMa()">Lưu mã bot</button></section>`;
+  return `<section class="zb"><h4>${ic('tin')}${co?'Thêm người nhận':'Còn chọn người nhận'}</h4><ol><li>Ai muốn nhận thì mở bot trong Zalo, nhắn <b>chào</b>. Muốn báo vào nhóm: mời bot vào nhóm rồi gõ <b>@Bot Tử Tế chào</b>.</li><li>Bấm <b>Mở trang lấy mã</b>, thấy hiện chữ thì chép hết.</li><li>Quay lại đây, dán vào ô rồi bấm <b>Nối</b>.</li></ol><a class="nut phu" href="${ZB_API+esc(c.zbTok)}/getUpdates?timeout=25" target="_blank" rel="noopener noreferrer">Mở trang lấy mã</a><textarea id="zbDan" rows="2" placeholder="Dán nội dung vừa chép" autocomplete="off"></textarea><div class="doi2"><button type="button" class="nut vang" onclick="zbDan()">Nối</button><button type="button" class="nut phu" onclick="${co?'ZB_THEM=false;render()':'zbBo()'}">${co?'Thôi':'Đổi mã bot'}</button></div></section>`; }
+
 /* ---------- mục Thông báo trong Cài đặt ---------- */
-function cdTB(){ const on=tbOn(), t=TB_TT, luc=x=>hm(x)+(dayOf(x)===today()?'':' '+bcNgayNho(x)), nghen=t.loi&&t.t>(t.ok||0), cho=TBQ.length, k=tbTopic();
-  return cdSec('tb','🔔','Thông báo về điện thoại',on?(nghen?'<span style="color:#fbbf24">● Đang nghẽn</span>, xem đủ việc ở nút chuông':'<span style="color:#4ade80">● Đang bật</span>, báo khi nhận đồ, thêm, sửa, xong, thu tiền, trả khách'):'<span style="color:#f87171">● Đang tắt trên máy này</span>',`
+function cdTB(){ const on=tbOn(), zb=zbCo(), t=TB_TT, luc=x=>hm(x)+(dayOf(x)===today()?'':' '+bcNgayNho(x)), nghen=t.loi&&t.t>(t.ok||0)&&!(zb&&t.loi==='chan'), cho=TBQ.length, k=tbTopic();
+  return cdSec('tb','🔔','Thông báo về điện thoại',on?(nghen?'<span style="color:#fbbf24">● Đang nghẽn</span>, xem đủ việc ở nút chuông':'<span style="color:#4ade80">● Đang bật'+(zb?' qua bot Zalo':'')+'</span>, báo khi nhận đồ, thêm, sửa, xong, thu tiền, trả khách'):'<span style="color:#f87171">● Đang tắt trên máy này</span>',`
     ${chonToi(true)}
-    <p class="tbtt ${nghen?'xau':''}">${nghen?(t.loi==='chan'?`ntfy hết lượt miễn phí nên chặn tin từ ${luc(t.t)}.`:`Chưa gửi được từ ${luc(t.t)}, mạng yếu.`)+(cho?` ${cho} tin đang chờ, app tự gửi lại.`:'')+' Việc ở tiệm vẫn đủ trong nút chuông đầu app.':t.ok?'Tin gần nhất tới kênh lúc '+luc(t.ok)+'.':'Bấm Gửi thử để kiểm tra điện thoại có nhận không.'}</p>
+    ${zbHTML()}
+    <p class="tbtt ${nghen?'xau':''}">${nghen?(t.loi==='chan'?`ntfy hết lượt miễn phí nên chặn tin từ ${luc(t.t)}.`:`Chưa gửi được từ ${luc(t.t)}, mạng yếu.`)+(cho?` ${cho} tin đang chờ, app tự gửi lại.`:'')+' Việc ở tiệm vẫn đủ trong nút chuông đầu app.':t.ok?(zb?'Tin gần nhất gửi sang Zalo lúc ':'Tin gần nhất tới kênh lúc ')+luc(t.ok)+'.':'Bấm Gửi thử để kiểm tra điện thoại có nhận không.'}</p>
     <div class="doi2"><button type="button" class="nut vang" onclick="thuTB()">${ic('chuong')}Gửi thử</button><button type="button" class="nut phu" onclick="LS.setItem('dhtt_tb_off',tbOn()?'1':'0');render()">${on?'Tắt trên máy này':'Bật trên máy này'}</button></div>
-    ${tgCo()?`<p class="mute">Đang gửi vào nhóm Telegram ${esc(db.cfg.tgTen||'')}. <button type="button" class="nho" onclick="tgBo()">Bỏ kết nối</button></p>`:''}
-    <details class="sel-o"><summary>Cài điện thoại để nhận tin</summary><ol><li>Cài app <b>ntfy</b> (App Store, CH Play).</li><li>Mở ntfy, ấn <b>+</b>, dán tên kênh rồi ấn <b>Subscribe</b>.</li></ol><div class="kenh"><b>${esc(k||'Bật đồng bộ trước')}</b><button type="button" class="nho" onclick="copyText('${esc(k)}')">${ic('chep')}Chép</button></div><p class="mute">Tên kênh là mã riêng của tiệm, đừng gửi ra ngoài. Tin chỉ có mã phiếu, dịch vụ, số tiền, không có tên và số điện thoại khách.</p></details>
-    <details class="sel-o"><summary>Trạm gửi ${(db.cfg||{}).tbRelay?'đã có':'chưa có'}, mã ntfy ${(db.cfg||{}).tbTok?'đã có':'chưa có'}</summary><input id="tbRelay" placeholder="Link trạm DHTT thông báo (…/exec)" value="${esc((db.cfg||{}).tbRelay||'')}" autocomplete="off"><input id="tbTok" type="password" placeholder="Mã token ntfy (tk_…)" value="${esc((db.cfg||{}).tbTok||'')}" autocomplete="off" style="margin-top:6px"><button type="button" class="nut phu" style="width:100%;margin-top:8px" onclick="luuTram()">Lưu trạm</button></details>`); }
+    ${!zb&&tgCo()?`<p class="mute">Đang gửi vào nhóm Telegram ${esc(db.cfg.tgTen||'')}. <button type="button" class="nho" onclick="tgBo()">Bỏ kết nối</button></p>`:''}
+    ${zb?'':`<details class="sel-o"><summary>Nhận qua app ntfy</summary><ol><li>Cài app <b>ntfy</b> (App Store, CH Play).</li><li>Mở ntfy, ấn <b>+</b>, dán tên kênh rồi ấn <b>Subscribe</b>.</li></ol><div class="kenh"><b>${esc(k||'Bật đồng bộ trước')}</b><button type="button" class="nho" onclick="copyText('${esc(k)}')">${ic('chep')}Chép</button></div><p class="mute">Tên kênh là mã riêng của tiệm, đừng gửi ra ngoài. Tin chỉ có mã phiếu, dịch vụ, số tiền, không có tên và số điện thoại khách.</p></details>
+    <details class="sel-o"><summary>Trạm gửi ${(db.cfg||{}).tbRelay?'đã có':'chưa có'}, mã ntfy ${(db.cfg||{}).tbTok?'đã có':'chưa có'}</summary><input id="tbRelay" placeholder="Link trạm DHTT thông báo (…/exec)" value="${esc((db.cfg||{}).tbRelay||'')}" autocomplete="off"><input id="tbTok" type="password" placeholder="Mã token ntfy (tk_…)" value="${esc((db.cfg||{}).tbTok||'')}" autocomplete="off" style="margin-top:6px"><button type="button" class="nut phu" style="width:100%;margin-top:8px" onclick="luuTram()">Lưu trạm</button></details>`}`); }
 baoMoc(); setTimeout(()=>{ try{ veChuong(); tbThuLai(); }catch(e){ console.warn('chuông',e); } },1200);
 
 /* ===================== PHIẾU MỞ LÊN: đầu phiếu gọn, có ảnh và số để gọi ngay ===================== */
