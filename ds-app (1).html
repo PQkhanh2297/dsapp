@@ -723,7 +723,7 @@ nav .n-i{display:grid;place-items:center;width:52px;height:28px;border-radius:14
 .t-nhan{--m:var(--nh)}.t-lam{--m:var(--dl)}.t-cho{--m:var(--xl)}.t-layno{--m:var(--amber)}.t-done{--m:#7a6a58}.u-tre{--m:var(--tr)}.u-today,.u-sap{--m:var(--sp)}
 .the.t-done{background:#19130e}.the.t-done .the-n,.the.t-done .the-a img{opacity:.72}
 .the:active{background:#2a2017}
-.the-a{position:relative;width:76px;height:76px;padding:0;border-radius:12px;overflow:hidden;background:#2a2017;color:#6f5d4a;display:grid;place-items:center}.the-a img{width:100%;height:100%;object-fit:cover;display:block}
+.the-a{position:relative;width:76px;height:76px;padding:0;border-radius:12px;overflow:hidden;background:#2a2017;color:#6f5d4a;display:grid;place-items:center;grid-template-rows:100%}#title{white-space:nowrap}.the-a img{width:100%;height:100%;object-fit:cover;display:block}
 .the-a i,.oa i{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:7px;background:rgba(15,10,6,.78);color:#fff}
 .the-h{display:flex;align-items:center;gap:6px;min-width:0}.the-h>b{font-size:14px;font-weight:800;color:var(--vang);letter-spacing:.1px}
 .tt2{margin-left:auto;font-size:12px;font-weight:800;color:var(--m);white-space:nowrap}
@@ -743,7 +743,9 @@ nav .n-i{display:grid;place-items:center;width:52px;height:28px;border-radius:14
 .oa-t{position:absolute;left:0;right:0;bottom:0;padding:22px 7px 6px;text-align:left;font-size:12px;font-weight:600;line-height:1.25;color:#fff;background:linear-gradient(transparent,rgba(12,8,5,.88));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oa-t b{display:block;color:var(--vang)}
 .cukhach h3{margin:16px 0 8px}.kcu{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:6px;border-radius:12px;background:var(--card);border:1px solid var(--line)}.kcu b{display:block}.kcu span{font-size:13px;color:var(--mute)}.kcu button{font-weight:800;color:var(--vang);background:#33261a}
 /* phiếu mở lên */
-.sheet{background:rgba(8,5,3,.72);bottom:var(--navh,64px)}.sheet .box{background:#19130e;border:1px solid #4a3722;border-bottom:0;border-radius:20px 20px 0 0;max-height:calc(100% - 26px);max-height:calc(100dvh - var(--navh,64px) - 26px);padding:12px!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet{background:rgba(8,5,3,.72);bottom:var(--navh,64px)}.sheet .box{background:#19130e;border:1px solid #4a3722;border-bottom:0;border-radius:20px 20px 0 0;max-height:calc(100% - 26px);padding:12px!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* Không viết dvh chung dòng với var() ở ngoài @supports: iPhone trước iOS 15.4 không hiểu dvh thì bỏ luôn cả giới hạn chiều cao, phiếu tràn ngược lên trên và không cuộn được. */
+@supports (height:100dvh){.sheet .box{max-height:calc(100dvh - var(--navh,64px) - 26px)}}
 .dauphieu{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;margin:-12px -12px 10px;padding:14px 12px 12px 16px;background:linear-gradient(180deg,#2a1e14,#19130e);border-radius:20px 20px 0 0;overflow:hidden}.dauphieu .the-a{width:84px;height:84px}
 .dp-t h2{margin:3px 0 1px;font-size:20px;line-height:1.2;overflow-wrap:anywhere}.dp-t h2::first-letter{text-transform:uppercase}.dp-t p{margin:0;font-size:14px;color:var(--mute)}.dp-t .tt2{margin-left:0}.dp-t .the-h{flex-wrap:wrap}
 .dp-n{display:flex;flex-direction:column;gap:8px}.tron{width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:#33261a;color:var(--txt)}.tron.goi{background:#1f6b41;color:#fff}
@@ -868,7 +870,7 @@ body[data-tab=nhan] main,#sheetBox{overflow-anchor:none}
 .anhkhac{display:grid;place-items:center;width:76px;height:92px;padding:6px;border-radius:10px;background:#3a2b12;color:#ffdf9e;font-size:12px;font-weight:600;line-height:1.3;text-align:center}
 /* thẻ chăm sóc khách */
 .cs{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:11px;align-items:center;padding:9px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 76px}.cs:active{background:#2a2017}
-.cs-a{width:56px;height:56px;border-radius:11px;overflow:hidden;background:#2a2017;color:#6f5d4a;display:grid;place-items:center}.cs-a img{width:100%;height:100%;object-fit:cover;display:block}
+.cs-a{width:56px;height:56px;border-radius:11px;overflow:hidden;background:#2a2017;color:#6f5d4a;display:grid;place-items:center;grid-template-rows:100%}.cs-a img{width:100%;height:100%;object-fit:cover;display:block}
 .cs-t{min-width:0}.cs-n{display:flex;align-items:center;gap:6px;min-width:0}.cs-n b{min-width:0;font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cs-t p b{font-size:12.5px;color:var(--vang)}.cs-t p{margin:1px 0 0;font-size:13.5px;color:#d9cbb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cs-t small{display:block;margin-top:1px;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cs-t em{font-style:normal;font-weight:600;color:var(--sp)}.cs-t em.ok{color:#a9dcbf}.cs-t .bo{position:static;display:inline;width:auto;height:auto;margin-left:6px;padding:2px 6px;border:0;background:transparent;color:var(--mute);font-size:12.5px;font-weight:600;text-decoration:underline}
 .cs-b{width:60px;height:56px;padding:0;border-radius:13px;background:#0b62d9;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:800;line-height:1}.cs-b.mess{background:linear-gradient(135deg,#0b7be0,#8a35e0)}.cs-b.mess span{max-width:44px;text-align:center}.cs-b.nhat{background:#2f2419;color:var(--vang)}
@@ -3357,7 +3359,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23l';
+const BUILD='2026-12-23m';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4891,9 +4893,10 @@ async function hoaDonShare(p){
 
 /* ---------- sheet ---------- */
 function openSheet(html,k){ const sh=$('#sheet'), bx=$('#sheetBox'), was=sh.classList.contains('show');
-  if(was&&k&&k===SHK) va(bx,html); else { vaMoi(bx,html); bx.scrollTop=0; sh.scrollTop=0; }
-  SHK=k||null; sh.classList.add('show'); document.body.classList.add('comat'); if(!was) GIU_Y=window.scrollY;
-  if(!was && !NAV_POP){ try{ history.pushState({t:tab,sheet:1,g:1},''); NAV_OK=actNow(); }catch(e){} } }
+  const cu=was&&k&&k===SHK; if(cu) va(bx,html); else vaMoi(bx,html);
+  SHK=k||null; sh.classList.add('show'); document.body.classList.add('comat'); if(!cu){ bx.scrollTop=0; sh.scrollTop=0; } // phải hiện ra rồi mới về đầu được, lúc còn ẩn thì trình duyệt giữ chỗ cũ
+  if(!was && !NAV_POP){ try{ history.pushState({t:tab,sheet:1,g:1},''); NAV_OK=actNow(); }catch(e){} }
+  if(!was) khoaTrang(); doKhung(); }
 // Thanh dưới luôn hiện: bấm tab nào cũng lưu hết, đóng phiếu/ảnh đang mở rồi chuyển tab
 function navTo(k){
   try{ if(editP) editSaveQuiet(); flushEverything(); }catch(e){}
@@ -5212,22 +5215,20 @@ function cuonThem(){ const s=document.getElementById('dsThem'); if(!s) return; i
 let SHK=null;
 
 
-function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); GIU_Y=null; ANH_MO=''; SHK=null; TU_TIM=false; veNot(); if(BAO_CHO) baoHen(2500); }
+function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); moTrang(); ANH_MO=''; SHK=null; TU_TIM=false; veNot(); if(BAO_CHO) baoHen(2500); }
 
 
 
-/* iPhone trước iOS 16 không giữ yên được trang phía sau: đang mở phiếu mà vuốt tới cuối thì danh sách chạy thay, phiếu đứng im.
-   Riêng máy đó: cú vuốt nào phiếu không cuộn thêm được thì chặn lại, danh sách lỡ chạy thì kéo về chỗ cũ. Máy khác không đụng tới. */
+/* iPhone trước iOS 16 không giữ yên được trang phía sau khi mở phiếu. Riêng máy đó: ghim hẳn trang lại (trang sau không còn gì để cuộn),
+   đóng phiếu thì trả về đúng chỗ cũ. Chạm vào phiếu đang ở sát đầu hoặc sát cuối thì nhích 1 điểm ảnh để cú vuốt luôn thuộc về phiếu. Máy khác không đụng tới. */
 const IOS_CU=/iP(hone|ad|od)/.test(navigator.userAgent)&&!(window.CSS&&CSS.supports&&CSS.supports('overscroll-behavior','contain'));
-let GIU_Y=null, VUOT_X=0, VUOT_Y=0, VUOT_T=0;
-const VUOT_TUDO=()=>(window.visualViewport&&visualViewport.scale>1.02)||kbIn(document.activeElement); // đang phóng to hoặc đang gõ chữ: để iPhone tự kéo
-function chanVuot(e){ const t=e.touches[0], dx=t.clientX-VUOT_X, dy=t.clientY-VUOT_Y, doc=Math.abs(dy)>=Math.abs(dx); VUOT_X=t.clientX; VUOT_Y=t.clientY; VUOT_T=Date.now();
-  if(!e.cancelable||e.touches.length>1||(!dx&&!dy)||VUOT_TUDO()) return;
-  for(let n=e.target; n&&n!==this; n=n.parentElement){ if(n.nodeType!==1) continue; const s=getComputedStyle(n);
-    if(doc?/auto|scroll/.test(s.overflowY)&&n.scrollHeight-n.clientHeight>1&&(dy>0?n.scrollTop>0:n.scrollHeight-n.clientHeight-n.scrollTop>1):/auto|scroll/.test(s.overflowX)&&n.scrollWidth-n.clientWidth>1) return; }
-  e.preventDefault(); }
-if(IOS_CU){ const sh=$('#sheet'); sh.addEventListener('touchstart',e=>{ VUOT_X=e.touches[0].clientX; VUOT_Y=e.touches[0].clientY; },{passive:true}); sh.addEventListener('touchmove',chanVuot,{passive:false});
-  window.addEventListener('scroll',()=>{ if(GIU_Y===null||Math.abs(window.scrollY-GIU_Y)<1||Date.now()-VUOT_T>4000||VUOT_TUDO()) return; window.scrollTo(0,GIU_Y); },{passive:true}); }
+let GIU_Y=null;
+function khoaTrang(){ if(!IOS_CU||GIU_Y!==null) return; GIU_Y=window.scrollY||0; Object.assign(document.body.style,{position:'fixed',top:-GIU_Y+'px',left:'0',right:'0',width:'100%'}); }
+function moTrang(){ if(GIU_Y===null) return; const y=GIU_Y; GIU_Y=null; Object.assign(document.body.style,{position:'',top:'',left:'',right:'',width:''}); window.scrollTo(0,y); }
+if(IOS_CU){ $('#sheet').addEventListener('touchstart',e=>{ for(let n=e.target;n&&n!==e.currentTarget;n=n.parentElement){ if(n.nodeType!==1) continue; const m=n.scrollHeight-n.clientHeight; if(m<3||!/auto|scroll/.test(getComputedStyle(n).overflowY)) continue; if(n.scrollTop<=0) n.scrollTop=1; else if(n.scrollTop>=m) n.scrollTop=m-1; return; } },{passive:true}); }
+// Phòng hờ cho mọi máy: mở phiếu xong mà khung vẫn cao hơn màn hình thì tự đặt lại chiều cao, không để phiếu nằm ngoài tầm vuốt
+function doKhung(){ const s=$('#sheet'), b=$('#sheetBox'); if(!s.classList.contains('show')) return; const c=s.clientHeight; if(c>120&&b.offsetHeight>c-6){ const t=b.scrollTop; b.style.setProperty('max-height',(c-26)+'px','important'); b.scrollTop=t; } }
+window.addEventListener('resize',()=>{ doKhung(); setTimeout(doKhung,350); });
 
 /* ---------- bàn phím: đo phần màn hình bị che ----------
    Sửa phiếu thì nút Lưu nằm ngay trên bàn phím. Trên Android bấm lùi để hạ bàn phím thì ô vẫn đang chọn, nên trước đây menu và nút lưu không hiện lại. */
@@ -6043,7 +6044,7 @@ function moPhieuTuHash(){
   PHIEU_CHO=setInterval(()=>{ if(co()){ xong(); if(!$('#sheet').classList.contains('show')&&!typing()) openPhieu(id); } else if(Date.now()>het){ xong(); toast('Không thấy phiếu này, có thể đã bị xóa'); } },300);
 }
 const UI_KEY='dhtt_ui', UI_TTL=10*60*1000;
-function luuViTri(){ try{ LS.setItem(UI_KEY, JSON.stringify({t:Date.now(), tab, filt, pid:$('#sheet').classList.contains('show')?LIVEP:null, y:window.scrollY})); }catch(e){} }
+function luuViTri(){ try{ LS.setItem(UI_KEY, JSON.stringify({t:Date.now(), tab, filt, pid:$('#sheet').classList.contains('show')?LIVEP:null, y:GIU_Y!==null?GIU_Y:window.scrollY})); }catch(e){} }
 function veTrangDau(){ closeSheet(); if(tab!=='nhan') go('nhan'); else { render(); window.scrollTo(0,0); } }
 (function khoiPhuc(){
   if(/phieu=\d+/.test(location.hash||'')) return;
