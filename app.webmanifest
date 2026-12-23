@@ -1,0 +1,25 @@
+{
+ "name": "Đồ Hiệu Tử Tế - Quản lý phiếu",
+ "short_name": "Tử Tế",
+ "lang": "vi",
+ "start_url": "ds-app%20(1).html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#14100c",
+ "theme_color": "#1a130d",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
