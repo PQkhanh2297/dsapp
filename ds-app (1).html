@@ -758,6 +758,16 @@ nav .n-i{display:grid;place-items:center;width:52px;height:28px;border-radius:14
 .luuanh{width:100%;margin-top:10px;padding:9px 12px;border-radius:11px;background:#16271c;color:#a9dcbf;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}.luuanh small{margin-left:auto;opacity:.8}.luuanh.cho{background:#3a2b12;color:#ffdf9e}
 .doi2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.doi2 .nut{font-size:14px;padding:10px 6px}
 .rong{width:100%;margin-top:10px;min-height:46px;background:transparent;border:1.5px dashed #5a4530;color:var(--vang);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px}
+/* hai khu ảnh: TRƯỚC xanh nước, SAU xanh lá */
+.ka{padding:0 12px 12px;overflow:hidden;background:var(--kn);border-color:var(--kv)}.ka.truoc{--k:#5fcfe0;--kn:#0e2227;--kd:#133b45;--kv:#27606d;--kt:#dff6fa}.ka.sau{--k:#6fd79d;--kn:#0f2418;--kd:#17472e;--kv:#2d7a51;--kt:#e2f8ea}
+.ka-h{display:flex;align-items:center;gap:10px;margin:0 -12px 12px;padding:10px 12px;background:var(--kd);border-bottom:1px solid var(--kv)}.ka-h b{flex:none;padding:4px 10px;border-radius:8px;background:var(--k);color:#0a1a14;font-size:13px;font-weight:900;letter-spacing:.7px}.ka-h h3{flex:1;margin:0;font-size:16px;color:var(--kt)}.ka-h small{font-size:13px;font-weight:700;color:var(--k)}
+.ka .imgs .ph img,.ka .anhkhac{box-shadow:0 0 0 2px var(--kv)}.ka .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px 9px;padding:2px}.ka .imgs .ph{display:block;width:auto;height:auto}.ka .imgs .ph img,.ka .imgs .anhkhac,.ka .ka-them{display:flex;align-items:center;justify-content:center;width:100%;height:auto;aspect-ratio:76/92}.ka .imgs .pdel{border-color:var(--kn)}
+.ka-them{padding:4px 2px;border-radius:10px;border:2px dashed var(--k);background:transparent;color:var(--k);flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;line-height:1.25}
+.ka .nutchup .sm{min-height:56px;background:transparent;border:2px solid var(--kv);color:var(--kt);line-height:1.15;text-align:left}.ka .nutchup .sm .ic{width:24px;height:24px;color:var(--k)}.ka .nutchup small{display:block;margin-top:2px;font-size:13px;font-weight:700;color:var(--k)}
+.ka.sau .nutchup .sm:first-child{background:#1f8a50;border-color:#1f8a50;color:#fff}.ka.sau .nutchup .sm:first-child small,.ka.sau .nutchup .sm:first-child .ic{color:#fff}
+.ka .hangnut>.nho{background:transparent;border:1px solid var(--kv);color:var(--kt)}.ka .hangnut>.nho .ic{color:var(--k)}.ka .hangnut>.nho.do,.ka .hangnut>.nho.do .ic{color:#ff9d90}
+.ka .luuanh:not(.cho){width:auto;margin:10px 0 0;padding:0;background:none;color:var(--k);opacity:.85;font-size:13px;min-height:0}.ka .luuanh .ic{width:17px;height:17px}.ka .anhkem{margin-top:10px}
+#camBar{position:fixed;left:10px;right:10px;bottom:calc(var(--navh,64px) + 12px);z-index:98;display:flex;gap:8px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.6))}#camBar .nut{min-height:58px}#camBar .nut:first-child{flex:1}#camBar small{display:block}
 /* nhận đồ */
 .nhantop{display:flex;align-items:center;gap:10px;margin-bottom:10px}.nhantop .nvseg{flex:1}.masap{font-size:13px;font-weight:800;color:var(--vang);white-space:nowrap}
 .nvseg{border-color:#4a3826;border-radius:11px;background:#1f1812}.nvseg button{color:var(--mute);border-color:#3a2d21}.nvseg button.on{background:#8a5f26;color:#fff}.nvseg.dai{display:flex;width:100%}.nvseg.dai button{flex:1;min-height:42px;padding:8px 4px;font-size:14.5px;font-weight:600}.nvseg.dai button.on{font-weight:800}
@@ -765,6 +775,8 @@ nav .n-i{display:grid;place-items:center;width:52px;height:28px;border-radius:14
 .chipdt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}.chipdt button{padding:7px 12px;border-radius:999px;font-size:13.5px;font-weight:600;background:#2a2017;border:1px solid var(--line)}.chipdt .on{background:#8a5f26;color:#fff;border-color:var(--vang2)}.gdt{font-style:normal;color:var(--amber);font-size:12px}
 .thanhluu{position:sticky;bottom:calc(var(--navh,64px) + 8px);z-index:5;display:flex;align-items:center;gap:12px;padding:9px 9px 9px 16px;border-radius:18px;background:#2a1e14;border:1px solid #5a4530;box-shadow:0 10px 30px rgba(0,0,0,.55)}.thanhluu div{flex:1;line-height:1.2}.thanhluu span{display:block;font-size:12.5px;color:var(--mute)}.thanhluu b{font-size:20px;color:var(--vang);font-variant-numeric:tabular-nums}.thanhluu .nut{min-width:150px}
 body.kbmo .thanhluu{position:static}
+/* sửa phiếu: đang gõ thì nút lưu nằm ngay trên bàn phím */
+body.kbmo .thanhluu.trong{position:sticky}body.kbmo .sheet .box{padding-bottom:calc(12px + var(--kb,0px))!important}
 .xongluu{display:flex;gap:14px;align-items:center;margin:2px 0 14px}.xongluu img,.dautich{width:92px;height:92px;border-radius:16px;object-fit:cover;flex:none}.dautich{display:grid;place-items:center;background:#1f4a32;color:#c9f2da}.dautich .ic{width:40px;height:40px}.xongluu h2{margin:0 0 4px;font-size:22px}.xongluu p{margin:0;color:var(--mute)}.viectiep{display:grid;grid-template-columns:1fr 1fr;gap:8px}.viectiep .nut:first-child{grid-column:1/-1;min-height:54px}
 /* tìm bằng ảnh */
 .tkdau{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;margin:4px 0 12px}.tkdau>img{width:104px;height:128px;object-fit:cover;border-radius:14px;border:2px solid var(--vang2)}.tkdau b{font-size:16px}.tkdau p{margin:4px 0 0;font-size:13.5px}.quay::after{content:"";display:inline-block;width:14px;height:14px;margin-left:8px;border:2px solid var(--vang);border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:xoay .7s linear infinite}@keyframes xoay{to{transform:rotate(360deg)}}
@@ -3344,7 +3356,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23g';
+const BUILD='2026-12-23h';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3585,23 +3597,17 @@ function dvRows(list){ return dvBoxHTML('d'); }
 function toggleNhom(id){ openNhom = openNhom===id ? null : id; render(); }
 function chonAnh(input){ const f=[...(input.files||[])]; input.value=''; if(!f.length) return; giuMa(); toast('Đang thêm '+f.length+' ảnh…'); nenNhieu(f,'anhs').then(L=>{ draft.anhs.push(...L); flushAll(); render(); guiNhap(); L.forEach(mucThem); toast('Đã thêm '+L.length+' ảnh, đang tự gửi lên Drive'); }); }
 function draftXoaAnh(ix){ draft.anhs.splice(ix,1); flushAll(); render(); }
-function photoBtns(fn){ return `<div class="nutchup"><button type="button" class="sm" onclick="camOpen(this)">${ic('cam')}Chụp ảnh</button><input type="file" accept="image/*" capture="environment" style="display:none" onchange="${fn};camNext(this)" data-fn="${fn}"><button type="button" class="sm" onclick="this.nextElementSibling.click()">${ic('anh')}Chọn ảnh</button><input type="file" accept="image/*" multiple style="display:none" onchange="${fn}"></div>`; }
+function photoBtns(fn,khu){ const chu=t=>khu?`<span>${t}<small>${khu}</small></span>`:t; return `<div class="nutchup"><button type="button" class="sm" onclick="camOpen(this)">${ic('cam')}${chu('Chụp ảnh')}</button><input type="file" accept="image/*" capture="environment" style="display:none" onchange="${fn};camNext(this)" data-fn="${fn}"><button type="button" class="sm" onclick="this.nextElementSibling.click()">${ic('anh')}${chu('Chọn ảnh')}</button><input type="file" accept="image/*" multiple style="display:none" onchange="${fn}"></div>`; }
 let CAMN=0, CAMFN='';
-function camNext(inp){
-  CAMFN=inp.dataset.fn||CAMFN; CAMN++;
-  let b=document.getElementById('camBar');
-  if(!b){ b=document.createElement('div'); b.id='camBar'; document.body.appendChild(b); }
-  b.style.cssText='position:fixed;left:10px;right:10px;bottom:84px;z-index:98;display:flex;gap:8px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.6))';
-  b.innerHTML=`<button class="primary" style="flex:2;margin:0;padding:16px 8px;font-size:17px" onclick="this.nextElementSibling.click()">📷 Chụp tiếp · đã chụp ${CAMN}</button><input type="file" accept="image/*" capture="environment" style="display:none" onchange="${CAMFN};camNext(this)"><button style="flex:1;margin:0;font-size:16px;font-weight:700;background:#16a34a;color:#fff;border-radius:12px" onclick="camDone()">✔ Xong</button>`;
-}
+function camNext(inp){ CAMFN=inp.dataset.fn||CAMFN; CAMN++; const K=khuFn(CAMFN); let b=document.getElementById('camBar'); if(!b){ b=document.createElement('div'); b.id='camBar'; document.body.appendChild(b); }
+  b.innerHTML=`<button type="button" class="nut" style="background:${K.m}" onclick="this.nextElementSibling.click()">${ic('cam')}<span>Chụp tiếp ảnh ${K.l}<small>đã chụp ${CAMN}</small></span></button><input type="file" accept="image/*" capture="environment" style="display:none" onchange="${CAMFN};camNext(this)"><button type="button" class="nut vang" onclick="camDone()">${ic('xong')}Xong</button>`; }
 let CAMT=null, CAMW=null;
 function camOpen(btn){
-  const inp=btn.nextElementSibling, fn=inp.dataset.fn||'';
-  const m=fn.match(/themAnhPhieu\((\d+)/), ms=fn.match(/themAnhSau\((\d+)/); CAMT = ms ? {id:Number(ms[1]),sau:1} : m ? {id:Number(m[1])} : {draft:1}; CAMT.n=0;
+  const inp=btn.nextElementSibling, fn=inp.dataset.fn||'', m=fn.match(/themAnhPhieu\((\d+)/), ms=fn.match(/themAnhSau\((\d+)/), K=khuFn(fn); CAMT=ms?{id:Number(ms[1]),sau:1}:m?{id:Number(m[1])}:{draft:1}; CAMT.n=0;
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){ inp.click(); return; }
   let w=null; try{ w=window.open('','dscam'); }catch(e){}
   if(!w){ inp.click(); return; }
-  CAMW=w; w.document.open(); w.document.write(CAM_HTML); w.document.close();
+  CAMW=w; w.document.open(); w.document.write(CAM_HTML.replace('<div id="bar">',()=>`<div style="position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));text-align:center;pointer-events:none"><span style="display:inline-block;padding:9px 18px;border-radius:99px;background:${K.m};color:#fff;font-weight:800;font-size:16px">${K.t}: ảnh ${K.l}</span></div><div id="bar">`)); w.document.close();
 }
 window.camAdd=function(d){
   if(!CAMT) return; CAMT.n++;
@@ -4532,10 +4538,8 @@ const BANK_BIN = {'Vietcombank':'970436','Techcombank':'970407','MB Bank':'97042
 let editP = null;
 
 const TAG_ANH=(t,bg)=>`<i style="position:absolute;left:4px;bottom:4px;z-index:2;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff;background:${bg};pointer-events:none">${t}</i>`;
-function galHTML(p){ const n=rawAnh(p).length; return `<section class="khoi kanh"><h3>${ic('nhan')}Ảnh lúc nhận ${n?`<small>${n}</small>`:''}</h3>${xepBar(p,'anhs',n)}<div class="imgs">${oAnhPhieu(p,'anhs','xoaAnh')}</div>${xepDang(p,'anhs')?'':`<div class="hangnut">${photoBtns(`themAnhPhieu(${p.id},this)`)}${n>1?BTN_XEP(p.id,'anhs',n):''}${n?BTN_XOA_HET(`xoaHetAnh(${p.id})`):''}</div>`}${n&&!xepDang(p,'anhs')?nutLuuAnh(p,'anhs'):!n&&p.th?`<div class="anhkem"><img src="${anhXem(p.th)}" alt=""><span>Ảnh gốc chưa lên Drive, còn nằm ở máy đã nhận phiếu này. Mở app trên máy đó khi có mạng là ảnh tự gửi, không thấy thì chụp lại.</span></div>`:''}</section>`; }
-function sauHTML(p){ const n=(p.anhSau||[]).length; return `<section class="khoi ksau"><h3>${ic('xong')}Ảnh làm xong ${n?`<small>${n}</small>`:''}</h3>${xepBar(p,'anhSau',n)}${n?`<div class="imgs">${oAnhPhieu(p,'anhSau','xoaAnhSau')}</div>`:'<p class="mute">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</p>'}
-  ${xepDang(p,'anhSau')?'':`<div class="hangnut">${photoBtns(`themAnhSau(${p.id},this)`)}${n>1?BTN_XEP(p.id,'anhSau',n):''}${n?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`):''}</div>`}${n&&!xepDang(p,'anhSau')?nutLuuAnh(p,'anhSau'):''}
-  ${n?`<div class="doi2"><button type="button" class="nut xanh" onclick="chonKenh(${p.id},'sau')">${ic('tin')}Gửi ảnh + hóa đơn</button><button type="button" class="nut zalo" onclick="guiAnhRoi(${p.id},this)">${ic('anh')}Gửi ${n} ảnh rời</button></div>`:''}</section>`; }
+function galHTML(p){ return khuAnh(p,'anhs',!rawAnh(p).length&&p.th?`<div class="anhkem"><img src="${anhXem(p.th)}" alt=""><span>Ảnh gốc chưa lên Drive, còn nằm ở máy đã nhận phiếu này. Mở app trên máy đó khi có mạng là ảnh tự gửi, không thấy thì chụp lại.</span></div>`:''); }
+function sauHTML(p){ const n=(p.anhSau||[]).length; return khuAnh(p,'anhSau',n?`<div class="doi2"><button type="button" class="nut xanh" onclick="chonKenh(${p.id},'sau')">${ic('tin')}Gửi ảnh + bill</button><button type="button" class="nut zalo" onclick="guiAnhRoi(${p.id},this)">${ic('anh')}Gửi ${n} ảnh rời</button></div>`:''); }
 function themAnhSau(id,input){ const f=[...(input.files||[])]; input.value=''; themAnh(id,f,'anhSau'); }
 function xoaHetAnh(id){ ask('Xóa hết ảnh TRƯỚC khi làm?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; boAnh(p,rawAnh(p)); p.anhs=[]; p.anh=undefined; save(); openPhieu(id); }); }
 function xoaHetAnhSau(id){ ask('Xóa hết ảnh SAU khi làm?', ()=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; boAnh(p,p.anhSau||[]); p.anhSau=[]; save(); openPhieu(id); }); }
@@ -5205,7 +5209,7 @@ function cuonThem(){ const s=document.getElementById('dsThem'); if(!s) return; i
 let SHK=null;
 
 
-function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); GIU_Y=null; SHK=null; TU_TIM=false; veNot(); if(BAO_CHO) baoHen(2500); }
+function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); GIU_Y=null; ANH_MO=''; SHK=null; TU_TIM=false; veNot(); if(BAO_CHO) baoHen(2500); }
 
 
 
@@ -5221,6 +5225,16 @@ function chanVuot(e){ const t=e.touches[0], dx=t.clientX-VUOT_X, dy=t.clientY-VU
   e.preventDefault(); }
 if(IOS_CU){ const sh=$('#sheet'); sh.addEventListener('touchstart',e=>{ VUOT_X=e.touches[0].clientX; VUOT_Y=e.touches[0].clientY; },{passive:true}); sh.addEventListener('touchmove',chanVuot,{passive:false});
   window.addEventListener('scroll',()=>{ if(GIU_Y===null||Math.abs(window.scrollY-GIU_Y)<1||Date.now()-VUOT_T>4000||VUOT_TUDO()) return; window.scrollTo(0,GIU_Y); },{passive:true}); }
+
+/* ---------- bàn phím: đo phần màn hình bị che ----------
+   Sửa phiếu thì nút Lưu nằm ngay trên bàn phím. Trên Android bấm lùi để hạ bàn phím thì ô vẫn đang chọn, nên trước đây menu và nút lưu không hiện lại. */
+const VV=window.visualViewport; let KB_MO=false, KB_O=null;
+function doBanPhim(){ if(!VV||VV.scale>1.05) return; const o=document.activeElement, go=kbIn(o), day=VV.offsetTop+VV.height, che=window.innerHeight-day, mo=go&&che>120, tl=mo&&document.querySelector('#sheet.show .thanhluu.trong');
+  if(mo) document.body.classList.add('kbmo'); else if(KB_MO&&che<60) document.body.classList.remove('kbmo');
+  document.documentElement.style.setProperty('--kb',(tl?Math.round(che):0)+'px');
+  if(tl&&o!==KB_O){ KB_O=o; const d=o.getBoundingClientRect().bottom-(day-96); if(d>0&&o.closest('#sheetBox')) $('#sheetBox').scrollTop+=d; }
+  if(!mo) KB_O=null; KB_MO=mo||(KB_MO&&che>=60); }
+if(VV){ VV.addEventListener('resize',doBanPhim); VV.addEventListener('scroll',doBanPhim); ['focusin','focusout'].forEach(t=>document.addEventListener(t,()=>setTimeout(doBanPhim,300))); }
 
 /* ---------- báo nhanh, có nút hoàn tác ---------- */
 let TOAST_T=0;
@@ -5397,7 +5411,7 @@ function anhXongLuu(){ localSave(); queueSync(); }
 
 
 function themAnh(id,files,k){ const p=db.phieu.find(x=>x.id===id); if(!p||!files.length) return; toast('Đang thêm '+files.length+' ảnh…');
-  nenNhieu(files,k).then(L=>{ const q=db.phieu.find(x=>x.id===id); if(!q||!L.length) return; if(k==='anhSau') q.anhSau=(q.anhSau||[]).concat(L); else { q.anhs=rawAnh(q).concat(L); q.anh=undefined; } save(); if(LIVEP===id&&$('#sheet').classList.contains('show')) openPhieu(id); render(); toast('Đã thêm '+L.length+' ảnh, đang tự gửi lên Drive'); tuGuiAnh(id); L.forEach(mucThem); }); }
+  nenNhieu(files,k).then(L=>{ const q=db.phieu.find(x=>x.id===id); if(!q||!L.length) return; if(k==='anhSau') q.anhSau=(q.anhSau||[]).concat(L); else { q.anhs=rawAnh(q).concat(L); q.anh=undefined; } save(); ANH_MO=''; if(LIVEP===id&&$('#sheet').classList.contains('show')) openPhieu(id); render(); toast(`Đã thêm ${L.length} ảnh ${KHU_ANH[k].l}, đang tự gửi lên Drive`); tuGuiAnh(id); L.forEach(mucThem); }); }
 
 
 
@@ -5407,17 +5421,32 @@ window.camAdd=function(d){ // máy ảnh chụp liên tục: nén lại 1 lần 
   T.p=(T.p||Promise.resolve()).then(()=>nenBlob(dataBlob(d),k)).then(blobData).catch(()=>d).then(x=>{ mucThem(x);
     if(T.draft){ draft.anhs.push(x); try{ LS.setItem(DRAFT_KEY,jsonNho(draft)); }catch(e){} guiNhap(); }
     else { const p=db.phieu.find(z=>z.id===T.id); if(p){ if(T.sau) p.anhSau=(p.anhSau||[]).concat([x]); else { p.anhs=rawAnh(p).concat([x]); p.anh=undefined; } localSave(); } } }); };
-window.camFinish=function(){ if(!CAMT) return; const t=CAMT; CAMT=null; (t.p||Promise.resolve()).then(()=>{ if(t.id){ save(); openPhieu(t.id); render(); if(t.n) tuGuiAnh(t.id); } else render(); if(t.n) toast('Đã thêm '+t.n+' ảnh'); }); };
+window.camFinish=function(){ if(!CAMT) return; const t=CAMT; CAMT=null; (t.p||Promise.resolve()).then(()=>{ if(t.id){ ANH_MO=''; save(); openPhieu(t.id); render(); if(t.n) tuGuiAnh(t.id); } else render(); if(t.n) toast(`Đã thêm ${t.n} ảnh ${KHU_ANH[t.sau?'anhSau':'anhs'].l}`); }); };
 
 /* ---------- ảnh nhỏ trong phiếu ---------- */
 const BTN_XOA_HET=fn=>`<button type="button" class="nho do" onclick="${fn}">${ic('xoa')}Xóa hết ảnh</button>`;
 const BTN_XEP=(id,k,n)=>n>1?`<button type="button" class="nho" onclick="XEP={id:${id},k:'${k}',sel:null};openPhieu(${id})">${ic('dc')}Đổi thứ tự</button>`:'';
 
 
-const NHAN_ANH={anhs:'TRƯỚC',anhSau:'SAU'};
+/* Hai khu tách hẳn: TRƯỚC (lúc nhận) xanh nước, SAU (làm xong) xanh lá. Nút nào cũng ghi ảnh sẽ vào khu nào, khu có ảnh rồi thì nút thêm thu về ô cuối hàng. */
+const KHU_ANH={anhs:{c:'truoc',t:'TRƯỚC',l:'lúc nhận',m:'#1b7688'},anhSau:{c:'sau',t:'SAU',l:'làm xong',m:'#1f8a50'}};
+let ANH_MO='';
+const anhKhu=(p,k)=>k==='anhSau'?(p.anhSau||[]):rawAnh(p);
+function moThem(id,k){ ANH_MO=ANH_MO===id+k?'':id+k; openPhieu(id); }
 function oAnhPhieu(p,k,xoaFn){ return (k==='anhs'?rawAnh(p):(p.anhSau||[])).map((u,ix)=>{ const s=anhLink(u,400); return xepDang(p,k)?xepAnh(p,k,s,ix):oMayKhac(u)?`<span class="ph"><span class="anhkhac">Ảnh ở máy khác</span><button type="button" class="pdel" onclick="event.stopPropagation();${xoaFn}(${p.id},${ix})" aria-label="Xóa ảnh">✕</button></span>`:`<span class="ph"><img src="${s}" loading="lazy" decoding="async" alt="" onclick="xemPhieu(${p.id},'${k}',${ix})"><button type="button" class="pdel" onclick="event.stopPropagation();${xoaFn}(${p.id},${ix})" aria-label="Xóa ảnh">✕</button>${laCho(u)?`<i class="cho" data-cho="${p.id}|${k}|${ix}">${ic('len')}</i>`:''}</span>`; }).join(''); }
+function khuAnh(p,k,duoi){ const K=KHU_ANH[k], n=anhKhu(p,k).length, xep=xepDang(p,k), mo=ANH_MO===p.id+k, sau=k==='anhSau';
+  return `<section class="khoi ka ${K.c} ${sau?'ksau':'kanh'}"><div class="ka-h"><b>${K.t}</b><h3>Ảnh ${K.l}</h3>${n?`<small>${n} ảnh</small>`:''}</div>${xepBar(p,k,n)}
+    ${n?`<div class="imgs">${oAnhPhieu(p,k,sau?'xoaAnhSau':'xoaAnh')}${xep?'':`<button type="button" class="ka-them" onclick="moThem(${p.id},'${k}')">${ic(mo?'dong':'cong')}<span>${mo?'Thu lại':'Thêm ảnh '+K.l}</span></button>`}</div>`:''}
+    ${xep||(n&&!mo)?'':`<div class="hangnut">${photoBtns(sau?`themAnhSau(${p.id},this)`:`themAnhPhieu(${p.id},this)`,K.l)}${n>1?BTN_XEP(p.id,k,n):''}${n?BTN_XOA_HET(`${sau?'xoaHetAnhSau':'xoaHetAnh'}(${p.id})`):''}</div>`}
+    ${n&&!xep?nutLuuAnh(p,k):''}${duoi||''}</section>`; }
 
 
+
+
+
+
+// Máy ảnh và thanh chụp tiếp cũng ghi rõ đang chụp cho khu nào
+const khuFn=fn=>/themAnhSau/.test(fn)?KHU_ANH.anhSau:KHU_ANH.anhs;
 
 
 
