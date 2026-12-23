@@ -3357,7 +3357,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23i';
+const BUILD='2026-12-23j';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4585,7 +4585,8 @@ async function guiZaloShare(p,tin){
   window.SAU1=true; window.SHARE={p:Promise.resolve(blob),txt:tin,name:'xong-'+p.ma+'.png'}; moMess('zl','https://zalo.me/'+sdtZalo(p.sdt));
 }
 // Báo MacroDroid (qua thông báo ntfy, mức im lặng) để nó tự dán ảnh rồi dán tin + link trong Zalo
-function zl5Bao(tin){ ntfyGui({title:'ZL5',m:tin,pr:'2'}); }
+// Chỉ đi qua ntfy, không gửi vào nhóm Zalo báo việc
+function zl5Bao(tin){ if(tbTopic()) tramGui({title:'ZL5',m:tin,chiNtfy:1}); }
 function guiSauKhach(id){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; const so=sdtZalo(p.sdt);
   if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){ toast('Máy không hỗ trợ chép ảnh'); return; }
@@ -5758,7 +5759,7 @@ const TB_LUI=[90e3,6*6e4,25*6e4,60*6e4]; let TBQ=docLS('dhtt_tb_cho',[]), TB_TT=
 
 
 
-async function tramGui(o){ if(zbCo()) return zbGui(o); const c=db.cfg||{}, t=tbTopic(), ac=new AbortController(), h=setTimeout(()=>ac.abort(),45000);
+async function tramGui(o){ if(zbCo()&&!o.chiNtfy) return zbGui(o); const c=db.cfg||{}, t=tbTopic(), ac=new AbortController(), h=setTimeout(()=>ac.abort(),45000);
   try{ if(!c.tbRelay){ const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:t,title:o.title,message:o.m,click:o.click||undefined}),signal:ac.signal}); return r.ok?'ok':'chan'; }
     const r=await fetch(c.tbRelay+'?'+new URLSearchParams(Object.assign({t,title:o.title,m:o.m,click:o.click||''},c.tbTok?{k:c.tbTok}:{})),{keepalive:true,signal:ac.signal}); return (await r.text()).trim()==='ok'?'ok':'chan'; }
   catch(e){ return 'mang'; } finally{ clearTimeout(h); } }
