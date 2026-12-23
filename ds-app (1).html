@@ -871,7 +871,7 @@ body[data-tab=nhan] main,#sheetBox{overflow-anchor:none}
 .cs-a{width:56px;height:56px;border-radius:11px;overflow:hidden;background:#2a2017;color:#6f5d4a;display:grid;place-items:center}.cs-a img{width:100%;height:100%;object-fit:cover;display:block}
 .cs-t{min-width:0}.cs-n{display:flex;align-items:center;gap:6px;min-width:0}.cs-n b{min-width:0;font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cs-t p b{font-size:12.5px;color:var(--vang)}.cs-t p{margin:1px 0 0;font-size:13.5px;color:#d9cbb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cs-t small{display:block;margin-top:1px;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cs-t em{font-style:normal;font-weight:600;color:var(--sp)}.cs-t em.ok{color:#a9dcbf}.cs-t .bo{position:static;display:inline;width:auto;height:auto;margin-left:6px;padding:2px 6px;border:0;background:transparent;color:var(--mute);font-size:12.5px;font-weight:600;text-decoration:underline}
-.cs-b{width:60px;height:56px;padding:0;border-radius:13px;background:#0b62d9;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:800;line-height:1}.cs-b.mess{background:linear-gradient(135deg,#0b7be0,#8a35e0)}.cs-b.nhat{background:#2f2419;color:var(--vang)}
+.cs-b{width:60px;height:56px;padding:0;border-radius:13px;background:#0b62d9;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:800;line-height:1}.cs-b.mess{background:linear-gradient(135deg,#0b7be0,#8a35e0)}.cs-b.mess span{max-width:44px;text-align:center}.cs-b.nhat{background:#2f2419;color:var(--vang)}
 .vngay{margin:16px 1px 8px;font-size:13.5px;color:var(--mute)}.vngay small{margin-left:5px;padding:2px 8px;border-radius:9px;background:#33261a;color:var(--vang);font-size:12px}
 .dongcu{width:100%;display:flex;align-items:center;gap:9px;margin:10px 0 0;padding:11px 12px;border-radius:13px;background:#241b14;font-weight:600;font-size:14px;text-align:left}.dongcu>.ic:first-child{color:var(--vang)}.dongcu small{margin-left:auto;font-size:12.5px;color:var(--mute);font-weight:600}.dongcu>.ic:last-child{width:15px;height:15px;color:var(--mute)}
 #kh{margin-top:10px}#kh .dongcu{margin:0 0 10px}.cskh p{margin:0;font-size:14px;color:var(--mute)}
@@ -3357,7 +3357,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23k';
+const BUILD='2026-12-23l';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3854,7 +3854,7 @@ function dsMon(items){
   const L=g.map(x=>x.n>1?`${x.n} đôi ${x.t}`:x.t);
   return L.length>1 ? L.slice(0,-1).join(', ')+' và '+L[L.length-1] : (L[0]||'');
 }
-function xungKH(p){ const ten=String(p.ten||'').trim().replace(/^(zl|qkl|qk)\s+/i,'').replace(/^(anh|chị|a|c|e)\s+/i,'').trim(); return ten ? 'A/C '+ten : 'A/C'; }
+function xungKH(p){ const ten=String(p.ten||'').trim().replace(/^(zl|zalo|qkl|qk|fb|mess)[\s.:,_-]+(fb\s+)?/i,'').replace(/^(anh|chị|a|c|e)\s+/i,'').trim(); return ten ? 'A/C '+ten : 'A/C'; }
 function msgZalo(p){
   if(choLay(p)) return msgLay(p);
   const x=xungKH(p), mon=dsMon(p.items||[]), hen=ddmm(henCua(p));
@@ -4056,14 +4056,15 @@ function khachHTML(G){
   if(khCS==='old') return khachCuHTML(); G=(G||khachGroup()).filter(k=>khF.co==='all'||k.phieu.some(p=>locOf(p)===khF.co)); const q=dvNorm(khQ), so=khQ.replace(/\D/g,''); let L, cu=[];
   if(q){ L=khachGroup().filter(k=>k.tens.some(t=>(' '+dvNorm(t)).includes(' '+q)||(q.length>2&&dvNorm(t).includes(q)))||(so.length>=3&&String(k.sdt||'').replace(/\D/g,'').includes(so))).sort((a,b)=>lanCuoi(b)-lanCuoi(a)); cu=timKhachCu(khQ); if(!L.length&&!cu.length) return '<div class="empty">Không có khách nào khớp</div>'; }
   else if(khCS==='cs'){ const can=G.filter(canCS).sort((a,b)=>csMoc(b).han-csMoc(a).han), sap=G.filter(soonCS).sort((a,b)=>csMoc(a).han-csMoc(b).han);
-    L=[...(can.length?can:[{h:'<div class="empty">Đã nhắn hết, không còn ai cần chăm sóc</div>'}]),...(sap.length?[{h:`<h3 class="vngay">${CS_SAP} ngày tới sẽ đến hẹn <small>${sap.length}</small></h3>`},...sap]:[])]; }
+    const dau=(t,n)=>({h:`<h3 class="vngay">${t} <small>${n}</small></h3>`}), T={qk:0,qkl:1,mess:2}, ms=can.filter(k=>csKenh(k)!=='zl').sort((a,b)=>T[csKenh(a)]-T[csKenh(b)]), zl=can.filter(k=>csKenh(k)==='zl');
+    L=[...(ms.length?[dau('Khách Messenger',ms.length),...ms,...(zl.length?[dau('Khách Zalo',zl.length)]:[])]:[]),...zl,...(can.length?[]:[{h:'<div class="empty">Đã nhắn hết, không còn ai cần chăm sóc</div>'}]),...(sap.length?[{h:`<h3 class="vngay">${CS_SAP} ngày tới sẽ đến hẹn <small>${sap.length}</small></h3>`},...sap]:[])]; }
   else if(khCS==='dacs') L=G.filter(k=>csLog(k).length).sort((a,b)=>csLog(b)[0]-csLog(a)[0]);
   else L=G.filter(khCS==='vip'?isVIP:()=>true).sort((a,b)=>(b.phieu.some(p=>!p.ngayLay)-a.phieu.some(p=>!p.ngayLay))||lanCuoi(b)-lanCuoi(a));
   const the=!q&&(khCS==='cs'||khCS==='dacs')?theCS:theKH;
   return `${!q&&khCS==='all'&&KHACH_CU.length?`<button type="button" class="dongcu" onclick="khCS='old';render()">${ic('phieu')}<span>Khách cũ EasySalon</span><small>${KHACH_CU.length} người</small>${ic('mo')}</button>`:''}
     <div class="dskh">${L.length?L.slice(0,KH_N).map(k=>k.h||the(k)).join(''):'<div class="empty">Không có khách nào</div>'}</div>${KH_N<L.length?'<div id="dsThem"></div>':''}
     ${cu.length?`<div class="cukhach"><h3>Khách cũ EasySalon</h3>${cu.map(r=>`<div class="kcu"><div><b>${esc(hoaDau(r[1]||'Khách lẻ'))}</b><span>${esc(r[2]||'')}${r[8]?', lần cuối '+esc(r[8]):''}</span></div><button type="button" onclick="khQ='';nhanDoTuCu('${esc(r[0])}')">Nhận đồ</button></div>`).join('')}</div>`:''}`; }
-function huyCS(sdt){ const L=csDS(sdt), C=db.chamSoc||{}; if(!L.length) return; const t=L[L.length-1].t; [sdt,csBo0(sdt)].forEach(k=>{ if(!C[k]) return; const m=C[k].filter(x=>x.t!==t); if(m.length===C[k].length) return; if(m.length) C[k]=m; else { delete C[k]; ghiXoa('chamSoc|'+k); } }); save(); render(); toast('Đã hủy, khách quay về Cần chăm sóc'); }
+function huyCS(kh){ const g=csTim(kh)||{sdt:kh}, C=db.chamSoc||{}, t=csLog(g)[0]; if(!t) return; csCacKhoa(g).forEach(k=>{ if(!C[k]) return; const m=C[k].filter(x=>x.t!==t); if(m.length===C[k].length) return; if(m.length) C[k]=m; else { delete C[k]; ghiXoa('chamSoc|'+k); } }); save(); render(); toast('Đã hủy, khách quay về Cần chăm sóc'); }
 function setXung(sdt, x){
   db.phieu.filter(p=>p.sdt===sdt).forEach(p=>{ const t=(p.ten||'').replace(/^[AC]\s+/,''); p.ten = t ? x+' '+t : ''; });
   save(); render(); toast('Đã đặt xưng '+x);
@@ -4074,32 +4075,32 @@ const VIP_MIN = 2000000;
 function isVIP(k){ return k.phieu.some(p=>tongPhieu(p) > VIP_MIN); }
 function csMoc(k){
   const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0]; if(!P) return null;
-  const visit=P.ngayLay?new Date(P.ngayLay+'T08:00:00').getTime():P.ngayNhan, vs=(P.items||[]).some(i=>dvNorm(i.ten).includes('ve sinh')), cs=csDS(k.sdt).map(x=>x.t).filter(t=>t>visit), care=cs.length?Math.max(...cs):0;
+  const visit=P.ngayLay?new Date(P.ngayLay+'T08:00:00').getTime():P.ngayNhan, vs=(P.items||[]).some(i=>dvNorm(i.ten).includes('ve sinh')), cs=csLog(k).filter(t=>t>visit), care=cs.length?Math.max(...cs):0;
   return care ? {han:care+CS_LAP*864e5, tu:care, lan:'sau lần chăm sóc'} : {han:visit+(vs?CS_VS:CS_KHAC)*864e5, tu:visit, lan:vs?'sau vệ sinh':'sau dịch vụ'};
 }
 function lastCS(k){ const m=csMoc(k); return m?m.tu:0; }
-function canCS(k){ if(!k.sdt) return false; if(k.phieu.some(p=>!p.ngayLay)) return false; const m=csMoc(k); return !!m && Date.now()>=m.han; }
-function soonCS(k){ if(!k.sdt) return false; if(k.phieu.some(p=>!p.ngayLay)) return false; const m=csMoc(k); return !!m && Date.now()<m.han && m.han-Date.now()<=CS_SAP*864e5; }
+function canCS(k){ if(!csKhoa(k)) return false; if(k.phieu.some(p=>!p.ngayLay)) return false; const m=csMoc(k); return !!m && Date.now()>=m.han; }
+function soonCS(k){ if(!csKhoa(k)) return false; if(k.phieu.some(p=>!p.ngayLay)) return false; const m=csMoc(k); return !!m && Date.now()<m.han && m.han-Date.now()<=CS_SAP*864e5; }
 function csLine(k){
   if(!k.sdt) return ''; const m=csMoc(k); if(!m) return '';
   const con=Math.ceil((m.han-Date.now())/864e5);
   return `<div style="margin-top:2px">${con<=0 ? `<span class="tag unpaid">Cần chăm sóc (${m.lan}, quá ${-con} ngày)</span>` : `<span class="mute">Còn ${con} ngày tới hạn chăm sóc</span>`}</div>`;
 }
-function csLog(k){ return csDS(k.sdt).map(x=>x.t).reverse(); }
+function csLog(k){ return [...new Set(csCacKhoa(k).flatMap(x=>csDS(x).map(y=>y.t)))].sort((a,b)=>b-a); }
 function msgCS(k){
-  const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0]||{items:[]}, x=xungKH({ten:k.ten||(P.ten||'')});
+  const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0]||{items:[]}, x=xungKH({ten:P.ten||k.ten||''});
   const m=new Map(); (P.items||[]).forEach(i=>m.set(i.ten,(m.get(i.ten)||0)+1)); const mon=[...m].map(([t,n])=>t+(n>1?' x'+n:'')).join(', ').toLowerCase();
   const vs=(P.items||[]).some(i=>dvNorm(i.ten).includes('ve sinh'));
   return `Dạ em chào ${x}, em bên SPA Đồ Hiệu Tử Tế ạ. Đồ ${mon||'của mình'} bên em làm hôm trước mình dùng có ổn không ạ?${vs?' Mình nhớ để giày nơi khô thoáng, tránh phơi nắng gắt để giữ màu lâu nhé.':''} Có gì chưa ưng mình nhắn em hỗ trợ ngay ạ. Em cảm ơn ${x} đã tin tưởng SPA Đồ Hiệu Tử Tế!
 
 Mình hài lòng thì cho em xin 1 đánh giá 5⭐ kèm bình luận với ạ 👉 ${DG_LINK[P.co==='cualo'?'cualo':'vinh']}`;
 }
-function nutCS(k){ if(!k.sdt) return ''; const n=nhanKenh(k); return `<button type="button" class="nutcs ${n==='Zalo'?'':'mess'}" onclick="event.stopPropagation();guiCS('${esc(k.sdt)}')">${ic('tin')}Chăm sóc qua ${n}</button>`; }
-function guiCS(sdt){
-  const k=khachGroup().find(x=>x.sdt===sdt)||{sdt,ten:'',phieu:db.phieu.filter(p=>p.sdt===sdt)}; if(!k.ten) k.ten=(k.phieu[0]||{}).ten||'';
-  const t=msgCS(k), kn=kenhKH({ten:k.ten}), go=()=>{ csGhi(sdt); save(); render();
-    if(kn==='qk'||kn==='qkl'){ const fb=fbUser((k.phieu.find(p=>p.fb)||{}).fb); toast('Đã chép tin. '+KENH_TEN[kn]+': '+(fb?'':'chọn khách → ')+'ấn giữ ô chat → Dán'); location.href='https://m.me/'+(fb||''); }
-    else { toast('Đã chép tin chăm sóc. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(sdtZalo(sdt)); } };
+function nutCS(k){ const kh=csKhoa(k), n=nhanKenh(k); return kh?`<button type="button" class="nutcs ${n==='Zalo'?'':'mess'}" onclick="event.stopPropagation();guiCS(${jsq(kh)})">${icKenh(k)}Chăm sóc qua ${n}</button>`:''; }
+function guiCS(kh){
+  const k=csTim(kh)||{sdt:kh,ten:'',phieu:db.phieu.filter(p=>p.sdt===kh)}; if(!k.phieu.length) return; if(!k.ten) k.ten=k.phieu[0].ten||'';
+  const t=msgCS(k), kn=csKenh(k), go=()=>{ csGhi(kh); save(); render();
+    if(kn!=='zl'){ const fb=fbUser((k.phieu.find(p=>p.fb)||{}).fb), ten=hoaDau(xungKH({ten:k.phieu[0].ten||k.ten}).replace(/^A\/C ?/,'')); toast('Đã chép tin. '+KENH_TEN[kn]+': '+(fb?'':'tìm '+(ten||'khách')+' → ')+'ấn giữ ô chat → Dán → Gửi'); location.href='https://m.me/'+(fb||''); }
+    else { toast('Đã chép tin chăm sóc. Trong Zalo: ấn giữ ô chat → Dán → Gửi'); moZalo(sdtZalo(kh)); } };
   try{ navigator.clipboard.writeText(t).then(go,()=>{ fallbackCopy(t); go(); }); }catch(e){ fallbackCopy(t); go(); }
 }
 function daChamSoc(sdt){
@@ -5852,14 +5853,20 @@ function daCS(sdt){ csGhi(sdt); save(); if($('#sheet').classList.contains('show'
 
 
 
-const nhanKenh=k=>({qk:'Mess QK',qkl:'Mess QKL'})[kenhKH({ten:k.ten||''})]||'Zalo', lanCuoi=k=>Math.max(...k.phieu.map(p=>p.ngayNhan||0)), KH_COS=k=>[...new Set(k.phieu.map(locOf))].map(c=>`<i class="co ${c}">${c==='cualo'?'Cửa Lò':'Vinh'}</i>`).join('');
-const khMo=k=>`openKhach('${esc(k.sdt||'')}','${esc(k.sdt?'':(k.phieu[0].ten||''))}')`;
+// Kênh nhắn theo chữ đầu tên khách: qk, qkl, fb, mess là Messenger, còn lại là Zalo
+const csKenh=k=>{ const m=String(k.ten||'').trim().match(/^(qkl|qk|fb|mess)[\s.:,_-]+/i), x=m?m[1].toLowerCase():''; return x==='qk'||x==='qkl'?x:x?'mess':'zl'; };
+// Khách Messenger thường không có SĐT: ghi lịch chăm sóc theo tên. Sau này thêm SĐT thì vẫn nhận ra lần đã nhắn cũ.
+const csKhoa=k=>k.sdt||(csKenh(k)==='zl'?'':'ten:'+k.ten), csTim=kh=>khachGroup().find(k=>csKhoa(k)===kh);
+const csCacKhoa=k=>[...new Set([csKhoa(k),csBo0(csKhoa(k)),...(k.sdt?(k.tens||[]).map(t=>'ten:'+t):[])].filter(Boolean))];
+const jsq=x=>esc(JSON.stringify(String(x||''))); // chữ đưa vào onclick, tên khách có dấu nháy vẫn chạy
+const nhanKenh=k=>({qk:'Mess QK',qkl:'Mess QKL',mess:'Mess'})[csKenh(k)]||'Zalo', icKenh=k=>ic(csKenh(k)==='zl'?'tin':'set'), lanCuoi=k=>Math.max(...k.phieu.map(p=>p.ngayNhan||0)), KH_COS=k=>[...new Set(k.phieu.map(locOf))].map(c=>`<i class="co ${c}">${c==='cualo'?'Cửa Lò':'Vinh'}</i>`).join('');
+const khMo=k=>`openKhach(${jsq(k.sdt)},${jsq(k.sdt?'':k.phieu[0].ten)})`;
 function csHan(k){ const m=csMoc(k); if(!m) return ''; const d=Math.floor((Date.now()-m.han)/864e5); return d>0?`quá hẹn ${d} ngày`:d===0?'nhắn hôm nay':`còn ${-d} ngày`; }
 // Thẻ chăm sóc: ảnh món đồ, đã làm gì, trả hôm nào, một nút nhắn
 function theCS(k){ const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0], a=anhNhoDS(P,200), L=csLog(k), viec=[...new Set((P.items||[]).map(i=>i.ten))].join(', '), da=khCS==='dacs'&&!canCS(k);
-  return `<div class="cs" data-k="cs${esc(k.sdt)}" onclick="${khMo(k)}"><span class="cs-a">${a?`<img src="${a}" loading="lazy" decoding="async" alt="">`:ic('khach')}</span>
-    <div class="cs-t"><div class="cs-n"><b>${esc(hoaDau(k.ten||'Khách lẻ'))}</b>${isVIP(k)?'<i class="vip">VIP</i>':''}</div><p><b>${P.ma}</b> ${esc(viec)}</p><small>${khCS==='dacs'?`<em class="ok">Đã nhắn ${bcNgayNho(L[0])}${L.length>1?', '+L.length+' lần':''}</em> <i class="bo" role="button" aria-label="Hủy" onclick="event.stopPropagation();huyCS('${esc(k.sdt)}')">Hủy</i>`:`Trả ${P.ngayLay?bcNgayNho(new Date(P.ngayLay+'T12:00:00')):''}, <em class="${canCS(k)?'':'ok'}">${csHan(k)}</em>`}</small></div>
-    <button type="button" class="cs-b ${da?'nhat':''} ${nhanKenh(k)==='Zalo'?'':'mess'}" onclick="event.stopPropagation();guiCS('${esc(k.sdt)}')" aria-label="Nhắn ${esc(k.ten||'khách')}">${ic('tin')}<span>${nhanKenh(k)}</span></button></div>`; }
+  return `<div class="cs" data-k="cs${esc(csKhoa(k))}" onclick="${khMo(k)}"><span class="cs-a">${a?`<img src="${a}" loading="lazy" decoding="async" alt="">`:ic('khach')}</span>
+    <div class="cs-t"><div class="cs-n"><b>${esc(hoaDau(k.ten||'Khách lẻ'))}</b>${isVIP(k)?'<i class="vip">VIP</i>':''}</div><p><b>${P.ma}</b> ${esc(viec)}</p><small>${khCS==='dacs'?`<em class="ok">Đã nhắn ${bcNgayNho(L[0])}${L.length>1?', '+L.length+' lần':''}</em> <i class="bo" role="button" aria-label="Hủy" onclick="event.stopPropagation();huyCS(${jsq(csKhoa(k))})">Hủy</i>`:`Trả ${P.ngayLay?bcNgayNho(new Date(P.ngayLay+'T12:00:00')):''}, <em class="${canCS(k)?'':'ok'}">${csHan(k)}</em>`}</small></div>
+    <button type="button" class="cs-b ${da?'nhat':''} ${nhanKenh(k)==='Zalo'?'':'mess'}" onclick="event.stopPropagation();guiCS(${jsq(csKhoa(k))})" aria-label="Nhắn ${esc(k.ten||'khách')} qua ${nhanKenh(k)}">${icKenh(k)}<span>${nhanKenh(k)}</span></button></div>`; }
 function theKH(k){ const ps=k.phieu.filter(p=>khF.co==='all'||locOf(p)===khF.co), o=ps.filter(p=>!p.ngayLay).sort((a,b)=>ST_ORDER[stOf(a).k]-ST_ORDER[stOf(b).k]), no=ps.reduce((x,p)=>x+conLai(p),0), tien=ps.reduce((x,p)=>x+tongPhieu(p),0), d=Math.floor((Date.now()-lanCuoi(k))/864e5);
   return `<div class="kh2" data-k="kh${esc(k.sdt||k.ten||'')}" onclick="${khMo(k)}"><div class="kh2-h"><b>${esc(hoaDau(k.ten||'Khách lẻ'))}</b>${isVIP(k)?'<i class="vip">VIP</i>':''}${KH_COS(k)}<span class="kh2-t ${no?'no':''}">${fmt(no||tien)}đ</span></div>
     <div class="kh2-p"><span>${esc(k.sdt||'chưa có SĐT')}, ${ps.length} phiếu, ${d<=0?'hôm nay':d+' ngày trước'}</span>${no?`<em>chưa thu${no<tien?' / '+gonTien(tien):''}</em>`:''}</div>
@@ -5965,8 +5972,8 @@ async function xemGui(id,kind){ const p=db.phieu.find(x=>x.id===id); if(!p) retu
 
 
 
-function csKhach(sdt,P){ if(!sdt||!P.length) return ''; const k={sdt,ten:P[0].ten||'',phieu:P}, L=csLog(k), ot=P.some(p=>!p.ngayLay); if(ot&&!L.length) return '';
-  return `<section class="khoi cskh"><h3>${ic('tin')}Chăm sóc</h3><p>${ot?'Đồ còn ở tiệm, trả xong mới tính hẹn nhắn.':({nhan:'Đến hẹn nhắn hôm nay.'})[csHan(k)[0]==='n'?'nhan':'']||(csHan(k).startsWith('quá')?'Q'+csHan(k).slice(1)+' chưa nhắn.':'C'+csHan(k).slice(1)+' nữa đến hẹn nhắn.')}${L.length?' Đã nhắn '+L.slice(0,4).map(bcNgayNho).join(', ')+'.':''}</p>${ot?'':`<div class="doi2"><button type="button" class="nut vang" onclick="guiCS('${esc(sdt)}')">${ic('tin')}Nhắn ${nhanKenh(k)}</button><button type="button" class="nut phu" onclick="daCS('${esc(sdt)}')">${ic('xong')}Đã chăm sóc</button></div>`}</section>`; }
+function csKhach(sdt,P){ if(!P.length) return ''; const k={sdt,ten:P[0].ten||'',tens:[...new Set(P.map(p=>p.ten).filter(Boolean))],phieu:P}, kh=csKhoa(k); if(!kh) return ''; const L=csLog(k), ot=P.some(p=>!p.ngayLay); if(ot&&!L.length) return '';
+  return `<section class="khoi cskh"><h3>${ic('tin')}Chăm sóc</h3><p>${ot?'Đồ còn ở tiệm, trả xong mới tính hẹn nhắn.':({nhan:'Đến hẹn nhắn hôm nay.'})[csHan(k)[0]==='n'?'nhan':'']||(csHan(k).startsWith('quá')?'Q'+csHan(k).slice(1)+' chưa nhắn.':'C'+csHan(k).slice(1)+' nữa đến hẹn nhắn.')}${L.length?' Đã nhắn '+L.slice(0,4).map(bcNgayNho).join(', ')+'.':''}</p>${ot?'':`<div class="doi2"><button type="button" class="nut vang" onclick="guiCS(${jsq(kh)})">${icKenh(k)}Nhắn ${nhanKenh(k)}</button><button type="button" class="nut phu" onclick="daCS(${jsq(kh)})">${ic('xong')}Đã chăm sóc</button></div>`}</section>`; }
 
 // Khách cũ EasySalon: cùng kiểu thẻ với khách mới, chỉ dựng phần đang nhìn thấy
 
