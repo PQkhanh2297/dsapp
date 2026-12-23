@@ -694,8 +694,8 @@ nav .n-i{display:grid;place-items:center;width:52px;height:28px;border-radius:14
 .o-tim:focus-within{border-color:var(--vang2);background:#1b140e}
 .o-tim input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0!important;background:transparent!important;font-size:16px;font-weight:600;outline:0;-webkit-appearance:none;appearance:none}.o-tim input::-webkit-search-cancel-button{display:none}
 .o-tim .xoa{width:36px;height:36px;padding:0;background:transparent;color:var(--mute);display:grid;place-items:center}
-.nutcam{height:48px;padding:0 13px;border-radius:14px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;background:linear-gradient(180deg,#efd9a5,#cfa257);color:#2a1a0d;white-space:nowrap}.nutcam .ic{width:22px;height:22px}
-@media(max-width:430px){.nutcam span{display:none}.nutcam{padding:0;width:52px;justify-content:center}}
+.nutcam{height:48px;padding:0 13px;border-radius:14px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;background:linear-gradient(180deg,#efd9a5,#cfa257);color:#2a1a0d;white-space:nowrap}.nutcam .ic{width:22px;height:22px}.nutcam.alb{background:#33261a;color:var(--vang);box-shadow:inset 0 0 0 1.5px #6b5030}
+@media(max-width:430px){.nutcam span{display:none}.nutcam{padding:0;width:48px;justify-content:center}.timbar{gap:7px}}@media(max-width:400px){.o-tim input::placeholder{font-size:15px}}
 /* cơ sở: một dải mảnh */
 .coso{display:flex;padding:3px;margin-bottom:8px;border-radius:12px;background:#1f1812;border:1px solid var(--line)}
 .coso button{flex:1;height:34px;padding:0 4px;border-radius:9px;background:transparent;color:var(--mute);font-size:13.5px;font-weight:600;white-space:nowrap}
@@ -854,6 +854,7 @@ body[data-tab=nhan] main,#sheetBox{overflow-anchor:none}
 .bcpick .catbar{margin:0;padding:0;gap:5px}.bcpick .catbar button{flex:1;padding:8px 4px;font-size:13px}.bcpick{border-radius:16px}.dvt{font-variant-numeric:tabular-nums}
 .sheet .top{display:flex;align-items:center;justify-content:space-between;gap:10px}.the-h>b{white-space:nowrap}
 @media(max-width:400px){.the-h{gap:5px}.co{padding:4px 5px}.tt2{font-size:11.5px}.clen{font-size:10px;padding:3px 4px}.viectiep .nut,.hdnut .nut{font-size:14.5px;padding:10px 8px}}
+@media(max-width:400px){.nn{gap:5px}.nn button,.nn a{padding:0 8px;gap:4px}.tien b.dai{font-size:15px}.tien b.dai2{font-size:14px}}
 @media(max-width:359px){.nn .ic{display:none}.nn button,.nn a{padding:0 10px}.tien b{font-size:16px}.thu-h button{padding:8px 12px}}
 .vetim{width:100%;margin:-2px 0 14px;min-height:42px;border-radius:12px;background:#33261a;color:var(--vang);font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px}.vetim .ic{transform:rotate(180deg);width:16px;height:16px}
 
@@ -3356,7 +3357,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23h';
+const BUILD='2026-12-23i';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3722,7 +3723,7 @@ function viewPhieu(){
   dsLoc(); const D=demPhieu(filt.co), n=DS_L.filter(x=>!x.h).length, cu=q?timKhachCu(q):[], loc=filt.st!=='all';
   const o=(k,l)=>`<button type="button" class="o-${k} ${filt.st===k?'on':''} ${D[k]?'':'khong'}" onclick="doiLoc('st','${k}')"><b>${D[k]}</b><span>${l}</span></button>`;
   return `<div class="timbar"><div class="o-tim">${ic('tim')}<input id="oTim" type="search" enterkeyhint="search" autocomplete="off" placeholder="Mã, tên, SĐT, món đồ…" value="${esc(filt.q)}" oninput="goTim(this.value)" onkeydown="if(event.key==='Enter')this.blur()">${filt.q?`<button type="button" class="xoa" aria-label="Xóa" onclick="filt.q='';render()">${ic('dong')}</button>`:''}</div>
-    <button type="button" class="nutcam" onclick="tkMo(true)" aria-label="Chụp ảnh tìm khách">${ic('cam')}<span>Tìm bằng ảnh</span></button></div>
+    <button type="button" class="nutcam" onclick="tkMo(true)" aria-label="Chụp ảnh tìm khách">${ic('cam')}<span>Chụp ảnh</span></button><button type="button" class="nutcam alb" onclick="tkMo(false)" aria-label="Chọn ảnh trong máy để tìm khách">${ic('anh')}<span>Chọn ảnh</span></button></div>
   ${q?'':`${thanhCo(filt.co,k=>`doiLoc('co','${k}')`)}<div class="hango">${o('tre','Trễ hẹn')}${o('sap','Sắp hạn')}${o('dang','Đang làm')}${o('cho','Chờ trả')}${o('lay','Đã trả')}</div>`}
   <div class="dsdau"><span>${q?`Tìm “${esc(q)}”: <b>${n} phiếu</b>`:loc?`${LOC_TEN[filt.st]}: <b>${n} phiếu</b>`:`<b>${D.dang+D.cho}</b> phiếu ở tiệm, <b>${D.lay}</b> đã trả`}</span>${loc&&!q?`<button type="button" class="nho" onclick="doiLoc('st','all')">${ic('dong')}Bỏ lọc</button>`:!q&&D.no?`<button type="button" class="nho no" onclick="doiLoc('st','no')">Nợ ${gonTien(D.noT)}${ic('mo')}</button>`:''}<button type="button" class="nho kieu" onclick="doiKieu()" aria-label="${DS_ANH?'Xem dạng thẻ':'Xem dạng ảnh'}">${ic(DS_ANH?'het':'luoi')}</button></div>
   <div id="list" class="${DS_ANH?'luoianh':'dsthe'} ${q?'':'gom'}">${n||!cu.length?listHTML():''}</div>
@@ -3823,7 +3824,7 @@ function rowHTML(p){
       <div class="the-n">${esc(p.ten||'Khách lẻ')}</div>
       <div class="the-p"><span>${esc(p.sdt||'chưa có SĐT')}</span><span class="han">${han}</span></div></div>
     <div class="the-d">${g.slice(0,3).map(x=>`<div class="${x.xong?'x':''}"><span>${x.xong?ic('xong'):'<i class="cham"></i>'}${x.n>1?`<b>${x.n}×</b> `:''}${esc(x.ten)}${x.nv?` <em>${esc(x.nv)}</em>`:''}</span><span>${fmt(x.t)}</span></div>`).join('')}${g.length>3?`<div class="them">+ ${g.length-3} việc khác</div>`:''}${p.ghichu?`<div class="ghi">${esc(p.ghichu)}</div>`:''}</div>
-    <div class="the-c"><span class="tien ${daTra(p)?'du':''}">${daTra(p)?(tongPhieu(p)>0?`Đã thu đủ<b>${fmt(tongPhieu(p))}đ</b>`:'Bảo hành<b>0đ</b>'):daThu(p)>0?`Còn phải thu<b>${fmt(no)}đ</b>`:`Chưa thu<b>${fmt(no)}đ</b>`}</span>${nutNhanh(p,st)}</div>
+    <div class="the-c"><span class="tien ${daTra(p)?'du':''}">${daTra(p)?(tongPhieu(p)>0?`Đã thu đủ<b>${fmt(tongPhieu(p))}đ</b>`:'Bảo hành<b>0đ</b>'):daThu(p)>0?`Còn phải thu<b class="${no>=1e7?'dai2':no>=1e6?'dai':''}">${fmt(no)}đ</b>`:`Chưa thu<b class="${no>=1e7?'dai2':no>=1e6?'dai':''}">${fmt(no)}đ</b>`}</span>${nutNhanh(p,st)}</div>
   </article>`;
 }
 function listHTML(){ if(!DS_L.length) return '<div class="empty">Không có phiếu nào</div>'; return `${dsHTML(0,DS_N)}${DS_N<DS_L.length?'<div id="dsThem" data-k="them"></div>':''}`; }
