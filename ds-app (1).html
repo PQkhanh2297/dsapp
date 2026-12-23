@@ -847,6 +847,8 @@ body[data-tab=nhan] main,#sheetBox{overflow-anchor:none}
 .nhobc{margin:-4px 0 8px;font-size:13px}.nvbc{display:block;width:100%;padding:8px 0 9px;border-radius:0;background:transparent;text-align:left;border-top:1px solid #30251b}.nvbc-h{display:flex;align-items:baseline;gap:8px}.nvbc-h b{font-size:16px}.nvbc-h small{color:var(--mute);font-size:13px}.nvbc-h strong{margin-left:auto;font-size:16.5px;color:var(--vang);font-variant-numeric:tabular-nums}.nvbc i{display:block;height:6px;margin-top:6px;border-radius:3px;background:#2f2419;overflow:hidden}.nvbc u{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#8a5f26,#e9cf95)}
 .hbc{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #30251b;font-size:15px}.hbc:first-of-type{border-top:0}.hbc b{font-variant-numeric:tabular-nums;color:var(--vang);white-space:nowrap}.hbc em{font-style:normal;color:var(--mute)}.tongbc{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 10px;padding:10px 13px;border-radius:13px;background:#2a1e14;font-weight:600;color:var(--mute)}.tongbc b{font-size:21px;font-weight:800;color:var(--vang);font-variant-numeric:tabular-nums}.tongbc.x b{color:#7fd39a}.tongbc.d b{color:#ffb3a8}.khoi .tongbc{margin:4px 0 0}
 .dbc{display:flex;align-items:center;gap:12px;width:100%;padding:10px 2px;border-radius:0;background:transparent;border-top:1px solid #30251b;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 72px}.dbc-t{flex:1;min-width:0;display:block;padding:0;background:transparent;text-align:left}.dbc-t b{color:var(--vang);font-size:13.5px}.dbc-t strong{display:block;font-size:15.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbc-t small{display:block;font-size:13px;color:var(--mute);line-height:1.4;font-weight:400}.dbc-t small i{font-style:normal;color:#8c7a66}.dbc-t .thieu2{color:#ffc79e}.dbc-p{text-align:right;white-space:nowrap}.dbc-p b{display:block;font-size:16px;font-variant-numeric:tabular-nums;color:var(--txt)}.dbc-p small{font-size:12px;color:var(--mute)}.dbc-p.x small{color:#7fd39a}.dbc-p.d small{color:#ffb3a8}.dubc{display:flex;align-items:center;gap:8px;margin:0;color:#a9dcbf;font-weight:600}
+.ket{color:#ffc79e!important;cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}.anhkem{display:flex;gap:12px;align-items:center;margin-top:10px;padding:9px;border-radius:12px;background:#3a2b12;color:#ffdf9e;font-size:13.5px;font-weight:600}.anhkem img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none}
+.anhkhac{display:grid;place-items:center;width:76px;height:92px;padding:6px;border-radius:10px;background:#3a2b12;color:#ffdf9e;font-size:12px;font-weight:600;line-height:1.3;text-align:center}
 
 </style>
 </head>
@@ -3322,7 +3324,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23b';
+const BUILD='2026-12-23c';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3639,7 +3641,7 @@ async function luuPhieu(ok1){
   else { toast('Đang lấy số phiếu…'); try{ ma=await Promise.race([nextMaSync(D.co), new Promise(r=>setTimeout(()=>r(null),5000))]); }catch(e){ ma=null; } if(!ma) ma=nextMa(D.co); if(db.phieu.some(x=>x.ma===ma&&!daTraKH(x))) ma=nextMa(D.co); }
   const p={ id:t0, co:D.co, hienTai:D.co, ma, ten:D.ten.trim(), sdt:D.sdt.trim(), anhs:[...draft.anhs.filter((a,i)=>i<D.anhs.length)], items:D.items, nv:D.nv, ghichu:(D.ghichu||'').trim(), doiTac:!!(D.doiTac||laDoiTac(D.ten)),
     buoc:0, lichSu:[{buoc:BUOC[0], t:t0}], tt:'chua', hinh:'', daTraSo:0, ngayNhan:t0, ngayTra:null, hen:D.hen||henItems(D.items) };
-  LUU_DANG=false; db.phieu.unshift(p); save(); tbBao('📥 Nhận '+p.items.length+' đôi', tbTen(p)+'\n'+p.items.map(i=>'• '+i.ten+(i.nv?' ('+i.nv+')':'')).join('\n')+'\nTổng '+fmt(tongPhieu(p))+'đ','inbox_tray');
+  LUU_DANG=false; db.phieu.unshift(p); thNho(p); save(); tbBao('📥 Nhận '+p.items.length+' đôi', tbTen(p)+'\n'+p.items.map(i=>'• '+i.ten+(i.nv?' ('+i.nv+')':'')).join('\n')+'\nTổng '+fmt(tongPhieu(p))+'đ','inbox_tray');
   LS.removeItem(DRAFT_KEY); filt.st='all'; filt.q='';
   if(JSON.stringify(Object.assign({},draft,{anhs:draft.anhs.length}))===chup) draft={co:D.co, ten:'', xung:'', sdt:'', anhs:[], items:[], nv:p.nv, pinNv:D.pinNv||'', ghichu:''};
   render(); window.scrollTo(0,0); sauLuu(p.id); xacNhanLen(p.id,p.ma);
@@ -4121,7 +4123,7 @@ function tinChamSoc(ten){
 }
 function listAnh(p){ return (p.anhs || (p.anh ? [p.anh] : [])).map(fixImg); }
 // Ảnh nhỏ cho danh sách: ảnh 256px có sẵn trong phiếu, hoặc ảnh thu nhỏ của Drive (~10KB) thay cho ảnh gốc 1MB
-function anhNhoDS(p,w){ return anhLink(anhDau(p),w||260); }
+function anhNhoDS(p,w){ const u=anhDau(p); return u&&!(p.th&&oMayKhac(u))?anhLink(u,w||260):p.th?anhXem(p.th):''; }
 
 /* Ảnh Drive: tải qua máy chủ (đổi sang data URL) để hiện được trên mọi máy */
 const IMG_CACHE = {};
@@ -4570,7 +4572,7 @@ const BANK_BIN = {'Vietcombank':'970436','Techcombank':'970407','MB Bank':'97042
 let editP = null;
 
 const TAG_ANH=(t,bg)=>`<i style="position:absolute;left:4px;bottom:4px;z-index:2;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;color:#fff;background:${bg};pointer-events:none">${t}</i>`;
-function galHTML(p){ const n=rawAnh(p).length; return `<section class="khoi kanh"><h3>${ic('nhan')}Ảnh lúc nhận ${n?`<small>${n}</small>`:''}</h3>${xepBar(p,'anhs',n)}<div class="imgs">${oAnhPhieu(p,'anhs','xoaAnh')}</div>${xepDang(p,'anhs')?'':`<div class="hangnut">${photoBtns(`themAnhPhieu(${p.id},this)`)}${n>1?BTN_XEP(p.id,'anhs',n):''}${n?BTN_XOA_HET(`xoaHetAnh(${p.id})`):''}</div>`}${n&&!xepDang(p,'anhs')?nutLuuAnh(p,'anhs'):''}</section>`; }
+function galHTML(p){ const n=rawAnh(p).length; return `<section class="khoi kanh"><h3>${ic('nhan')}Ảnh lúc nhận ${n?`<small>${n}</small>`:''}</h3>${xepBar(p,'anhs',n)}<div class="imgs">${oAnhPhieu(p,'anhs','xoaAnh')}</div>${xepDang(p,'anhs')?'':`<div class="hangnut">${photoBtns(`themAnhPhieu(${p.id},this)`)}${n>1?BTN_XEP(p.id,'anhs',n):''}${n?BTN_XOA_HET(`xoaHetAnh(${p.id})`):''}</div>`}${n&&!xepDang(p,'anhs')?nutLuuAnh(p,'anhs'):!n&&p.th?`<div class="anhkem"><img src="${anhXem(p.th)}" alt=""><span>Ảnh gốc chưa lên Drive, còn nằm ở máy đã nhận phiếu này. Mở app trên máy đó khi có mạng là ảnh tự gửi, không thấy thì chụp lại.</span></div>`:''}</section>`; }
 function sauHTML(p){ const n=(p.anhSau||[]).length; return `<section class="khoi ksau"><h3>${ic('xong')}Ảnh làm xong ${n?`<small>${n}</small>`:''}</h3>${xepBar(p,'anhSau',n)}${n?`<div class="imgs">${oAnhPhieu(p,'anhSau','xoaAnhSau')}</div>`:'<p class="mute">Làm xong thì chụp hoặc thêm ảnh thành phẩm ở đây.</p>'}
   ${xepDang(p,'anhSau')?'':`<div class="hangnut">${photoBtns(`themAnhSau(${p.id},this)`)}${n>1?BTN_XEP(p.id,'anhSau',n):''}${n?BTN_XOA_HET(`xoaHetAnhSau(${p.id})`):''}</div>`}${n&&!xepDang(p,'anhSau')?nutLuuAnh(p,'anhSau'):''}
   ${n?`<div class="doi2"><button type="button" class="nut xanh" onclick="chonKenh(${p.id},'sau')">${ic('tin')}Gửi ảnh + hóa đơn</button><button type="button" class="nut zalo" onclick="guiAnhRoi(${p.id},this)">${ic('anh')}Gửi ${n} ảnh rời</button></div>`:''}</section>`; }
@@ -4651,12 +4653,13 @@ async function anhDeGhep(u){ try{ if(laCho(u)) return await anhGoc(u); const id=
 window.addEventListener('error',e=>{ const im=e.target; if(!im||im.tagName!=='IMG'||im.dataset.thuLai) return; const u=im.getAttribute('src')||''; im.dataset.thuLai=1; if(im._s0===undefined) im._s0=u;
   const xong=d=>{ if(d) im.src=d; else im.style.opacity='.25'; };
   if(u.startsWith('idb:')) anhGoc(u).then(d=>xong(d&&anhXem(d))); else { const id=driveId(u); if(id){ LOI_Q.push([id,xong]); loiChay(); } } },true);
-function nutLuuAnh(p,k){ const L=(k==='anhs'?rawAnh(p):(p.anhSau||[])), n=L.filter(a=>laCho(a)).length, g=L.filter(a=>DANG_GUI.has(a)).length;
+function nutLuuAnh(p,k){ const L=(k==='anhs'?rawAnh(p):(p.anhSau||[])), n=L.filter(oMay).length, k2=L.filter(oMayKhac).length, g=L.filter(a=>DANG_GUI.has(a)).length;
+  if(!n&&k2) return `<div class="luuanh cho" data-nutanh="${p.id}" data-k="${k}">${ic('canh')}<span>${k2} ảnh còn nằm ở máy đã nhận phiếu này, mở app trên máy đó để tự gửi</span></div>`;
   return `<button type="button" class="luuanh ${n?'cho':''}" data-nutanh="${p.id}" data-k="${k}" onclick="luuAnhNgay(${p.id},'${k}')">${n?`${ic('len')}<span>${g?'Đang gửi':'Chờ gửi'} ${n} ảnh lên Drive</span><small>cứ làm việc khác</small>`:`${ic('xong')}<span>Ảnh đã lưu trên Drive</span>`}</button>`; }
 let LUU_ANH=0;
 async function luuAnhNgay(id,k){
   const p=db.phieu.find(x=>x.id===id); if(!p) return; if(!LS.getItem(SYNC_KEY)){ toast('Máy này chưa bật đồng bộ nên ảnh chỉ nằm trên máy này. Vào Cài đặt → Đồng bộ để bật.'); return; }
-  const n=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(a=>laCho(a)).length; if(!n){ toast('Ảnh đã lưu hết trên Drive'); return; }
+  const n=(k==='anhs'?rawAnh(p):(p.anhSau||[])).filter(oMay).length; if(!n){ toast('Ảnh đã lưu hết trên Drive'); return; }
   toast('Đang gửi '+n+' ảnh, cứ làm việc khác'); const R=await guiAnhCho([id],[k]); anhXongLuu(); if(R.tong&&R.loi&&R.xong<R.tong) toast('❌ Lưu được '+R.xong+'/'+R.tong+' ảnh. Lỗi: '+R.loi+'. Kiểm tra mạng rồi bấm lại.'); }
 function themAnhPhieu(id,input){ const f=[...(input.files||[])]; input.value=''; themAnh(id,f,'anhs'); }
 let VIEWER=null;
@@ -4955,9 +4958,9 @@ window.addEventListener('popstate', e=>{
 
 /* ---------- đồng bộ online ---------- */
 function fp(r){ return hsh(JSON.stringify(r, (k,v)=> (k==='th'||k==='thu') ? undefined : (k==='anhs'||k==='anhSau') ? (v||[]).map(a=>a.length+':'+a.slice(-24)) : v)); }
-function setSyncMsg(t){ if(t!==undefined) SYNC_CHU=t; const el=$('#co-now'); if(!el) return; const s=SYNC_CHU, n=anhConLai();
-  const loi=/Lỗi/.test(s), dang=/Đang/.test(s), g=(s.match(/\d{1,2}:\d{2}/)||[''])[0];
-  va(el, n?`<i class="sc gui"></i>${n} ảnh đang gửi`:loi?`<i class="sc loi"></i>Chưa gửi được`:dang?`<i class="sc gui"></i>Đang đồng bộ`:NOI!=='that'?`<i class="sc"></i>Bản thử`:g?`<i class="sc"></i>${g}`:esc(s)); }
+function setSyncMsg(t){ if(t!==undefined) SYNC_CHU=t; const el=$('#co-now'); if(!el) return; const s=SYNC_CHU, n=anhConLai(), ket=n?0:anhKet().reduce((a,x)=>a+x.n,0);
+  const loi=/Lỗi/.test(s), dang=/Đang/.test(s), g=(s.match(/\d{1,2}:\d{2}/)||[''])[0]; el.onclick=ket?xemKet:null; el.className=ket?'ket':'';
+  va(el, n?`<i class="sc gui"></i>${n} ảnh đang gửi`:ket?`<i class="sc loi"></i>${ket} ảnh chưa gửi`:loi?`<i class="sc loi"></i>Chưa gửi được`:dang?`<i class="sc gui"></i>Đang đồng bộ`:NOI!=='that'?`<i class="sc"></i>Bản thử`:g?`<i class="sc"></i>${g}`:esc(s)); }
 // Cảnh báo đồng bộ: máy chưa bật đồng bộ hoặc gửi lên máy chủ bị lỗi lâu
 window.SYNC_OK_T=Date.now();
 function canhBaoSync(){
@@ -5083,7 +5086,7 @@ function queueSync(){
 // Gửi ảnh chưa lưu lên Drive, 4 ảnh cùng lúc; onTien(xong,tong) báo tiến độ
 const DANG_GUI=new Set(); window.TIEN_ANH={};
 async function guiAnhCho(ids,keys,onTien){
-  keys=keys||['anhs','anhSau']; const viec=[], them=(a,k,ma,id)=>{ if(laCho(a)&&!DANG_GUI.has(a)){ DANG_GUI.add(a); viec.push({a,k,ma,id}); } };
+  keys=keys||['anhs','anhSau']; const viec=[], them=(a,k,ma,id)=>{ if(oMay(a)&&!DANG_GUI.has(a)){ DANG_GUI.add(a); viec.push({a,k,ma,id}); } };
   if(ids==='nhap') (draft.anhs||[]).forEach(a=>them(a,'anhs',draftMa(),0));
   else ids.forEach(id=>{ const p=db.phieu.find(x=>x.id===id); if(!p) return; keys.forEach(k=>(k==='anhs'?rawAnh(p):(p[k]||[])).forEach(a=>them(a,k,p.ma,id))); });
   let i=0, xong=0, loi=''; const tong=viec.length; if(!tong) return {xong,tong,loi}; ANH_CHO+=tong; setSyncMsg();
@@ -5350,8 +5353,11 @@ function blobData(b){ return new Promise((ok,no)=>{ const r=new FileReader(); r.
 function anhLink(u,s){ if(!u) return ''; if(u.startsWith('data:')) return anhXem(u); if(u.startsWith('idb:')) return IMG_BLANK; const id=driveId(u); if(!id) return u; if(IMG_CACHE[id]) return anhXem(IMG_CACHE[id]); const r=anhRieng(id,s); return r||LH+id+'=s'+(s||1000); }
 
 
+const oMay=a=>typeof a==='string'&&(a.startsWith('data:')||(a.startsWith('idb:')&&!!ANH_V[a.slice(4)])), oMayKhac=a=>typeof a==='string'&&a.startsWith('idb:')&&!ANH_V[a.slice(4)]; // ảnh chưa lên Drive: nằm trên máy này hay ở máy khác
 
-
+ // chưa có ảnh trên Drive thì dùng ảnh nhỏ kèm trong phiếu
+// Ảnh vừa chụp chưa kịp lên Drive: kèm 1 ảnh nhỏ trong phiếu để máy khác vẫn nhìn thấy đồ, ảnh thật lên xong thì bỏ
+async function thNho(p){ try{ const u=anhDau(p); if(!u||!laCho(u)) return; const im=await anhLoad(anhXem(await anhGoc(u))); if(!im||!laCho(anhDau(p))) return; const w=im.naturalWidth, h=im.naturalHeight, k=Math.min(1,256/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); p.th=c.toDataURL('image/jpeg',.6); delete p.thu; }catch(e){} }
 // Ảnh gốc để ghép gửi khách: lấy thẳng từ Google (~0,3 giây), hỏng mới nhờ máy chủ (2–3 giây)
 const LAY_P={};
 
@@ -5387,12 +5393,17 @@ async function nenNhieu(files,k,moi){ const q=[...files].map((f,i)=>({f,i})), ou
 
 /* ===================== GỬI ẢNH LÊN DRIVE: chụp tới đâu gửi ngầm tới đó ===================== */
 let ANH_CHO=0;
+// Ảnh còn nằm trên máy này mà chưa gửi được: đếm để báo ngay trên đầu app, bấm vào xem phiếu nào và gửi lại
+function anhKet(){ const R=[]; db.phieu.forEach(p=>{ const n=anhMoi(p).filter(u=>oMay(u)&&!DANG_GUI.has(u)).length; if(n) R.push({p,n}); }); return R; }
+function xemKet(){ const L=anhKet(); if(!L.length){ if(!anhConLai()) toast('Ảnh đã lên Drive hết'); setSyncMsg(); return; }
+  openSheet(`<div class="top"><h2>Ảnh chưa lên Drive</h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div><p class="mute">Ảnh còn nằm trên máy này. Có mạng là app tự gửi, đừng xóa dữ liệu trình duyệt.</p>${L.map(x=>`<button type="button" class="dbc" onclick="openPhieu(${x.p.id})"><span class="dbc-t"><span><b>${x.p.ma}</b> ${coNho(x.p)}</span><strong>${esc(hoaDau(x.p.ten||'Khách lẻ'))}</strong><small>${x.n} ảnh chờ gửi</small></span>${ic('mo')}</button>`).join('')}<button type="button" class="nut vang" style="width:100%;margin-top:12px" onclick="closeSheet();guiLai()">${ic('len')}Gửi lại ngay</button>`,'ket'); }
+function guiLai(){ toast('Đang gửi lại ảnh'); guiAnhCho(db.phieu.map(p=>p.id)).then(R=>{ anhXongLuu(); toast(!R.tong?'Không còn ảnh nào chờ gửi':R.xong===R.tong?'Đã gửi đủ '+R.tong+' ảnh':'⚠ Mới gửi được '+R.xong+'/'+R.tong+' ảnh. Lỗi: '+R.loi); }); }
 function anhConLai(){ return ANH_CHO; }
 function cungAnh(x,a){ return x===a||(typeof x==='string'&&x.startsWith('idb:')&&ANH_K.get(a)===x.slice(4)); }
 function thayAnh(a,url){ // ảnh lên xong: đổi thành link ở mọi nơi đang giữ nó (phiếu, phiếu đang nhập)
   const doi=L=>L.map(x=>cungAnh(x,a)?url:x);
   if(draft&&(draft.anhs||[]).some(x=>cungAnh(x,a))) draft.anhs=doi(draft.anhs);
-  db.phieu.forEach(p=>{ if(rawAnh(p).some(x=>cungAnh(x,a))){ p.anhs=doi(rawAnh(p)); p.anh=undefined; } if((p.anhSau||[]).some(x=>cungAnh(x,a))) p.anhSau=doi(p.anhSau); if(p.thu&&cungAnh(p.thu,a)) p.thu=url; });
+  db.phieu.forEach(p=>{ if(rawAnh(p).some(x=>cungAnh(x,a))){ p.anhs=doi(rawAnh(p)); p.anh=undefined; } if((p.anhSau||[]).some(x=>cungAnh(x,a))) p.anhSau=doi(p.anhSau); if(p.thu&&cungAnh(p.thu,a)) p.thu=url; if(p.th&&!p.thu&&anhDau(p)===url) delete p.th; });
   const id=driveId(url); if(id){ if(a.startsWith('data:')) imgNho(id,a); try{ mucDoi(a,url); }catch(e){} } }
 
 
@@ -5425,7 +5436,7 @@ const BTN_XEP=(id,k,n)=>n>1?`<button type="button" class="nho" onclick="XEP={id:
 
 
 const NHAN_ANH={anhs:'TRƯỚC',anhSau:'SAU'};
-function oAnhPhieu(p,k,xoaFn){ return (k==='anhs'?rawAnh(p):(p.anhSau||[])).map((u,ix)=>{ const s=anhLink(u,400); return xepDang(p,k)?xepAnh(p,k,s,ix):`<span class="ph"><img src="${s}" loading="lazy" decoding="async" alt="" onclick="xemPhieu(${p.id},'${k}',${ix})"><button type="button" class="pdel" onclick="event.stopPropagation();${xoaFn}(${p.id},${ix})" aria-label="Xóa ảnh">✕</button>${laCho(u)?`<i class="cho" data-cho="${p.id}|${k}|${ix}">${ic('len')}</i>`:''}</span>`; }).join(''); }
+function oAnhPhieu(p,k,xoaFn){ return (k==='anhs'?rawAnh(p):(p.anhSau||[])).map((u,ix)=>{ const s=anhLink(u,400); return xepDang(p,k)?xepAnh(p,k,s,ix):oMayKhac(u)?`<span class="ph"><span class="anhkhac">Ảnh ở máy khác</span><button type="button" class="pdel" onclick="event.stopPropagation();${xoaFn}(${p.id},${ix})" aria-label="Xóa ảnh">✕</button></span>`:`<span class="ph"><img src="${s}" loading="lazy" decoding="async" alt="" onclick="xemPhieu(${p.id},'${k}',${ix})"><button type="button" class="pdel" onclick="event.stopPropagation();${xoaFn}(${p.id},${ix})" aria-label="Xóa ảnh">✕</button>${laCho(u)?`<i class="cho" data-cho="${p.id}|${k}|${ix}">${ic('len')}</i>`:''}</span>`; }).join(''); }
 
 
 
@@ -5476,30 +5487,31 @@ async function timVec(im){ const v=await timHoi({x:timAnh(im,.8)}), q=new Int8Ar
 const MUC=new Map(); let MUC_P=null, MUC_NEN=false; const B64U=s=>{ const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
 const mucKhoa=u=>{ const id=driveId(u); return id||(String(u).startsWith('idb:')?u:u.startsWith('data:')?'idb:'+anhKey(u):u); };
 function anhMoi(p){ return [...rawAnh(p),...(p.anhSau||[])]; }
+function anhTim(p){ const L=anhMoi(p).filter(u=>!oMayKhac(u)); return L.length?L:p.th?[p.th]:[]; }
 async function bam(id){ const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dhtt:'+id))); return [...h.slice(0,6)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 function mucNap(){ if(MUC_P) return MUC_P; MUC_P=(async()=>{
     try{ const d=await IDB_EMB.get('muc1'); if(d) d.forEach(([k,v,m])=>MUC.set(k,{v,m})); }catch(e){}
     try{ const thieu=[]; db.phieu.forEach(p=>anhMoi(p).forEach(u=>{ const id=driveId(u); if(id&&!MUC.has(id)) thieu.push(id); })); if(thieu.length<20) return;
       const j=await (await fetch(new URL((NOI==='that'?'may/':'')+'chi-muc.json',document.baseURI).href)).json(), V=new Int8Array(B64U(j.v).buffer), M=B64U(j.m), T=new Map(); for(let i=0;i*12<j.k.length;i++) T.set(j.k.slice(i*12,i*12+12),i);
       for(const id of thieu){ const i=T.get(await bam(id)); if(i!==undefined) MUC.set(id,{v:V.slice(i*512,i*512+512),m:M.slice(i*256,i*256+256)}); } mucLuu(); }catch(e){} })(); return MUC_P; }
-function mucLuu(){ clearTimeout(window._mucT); window._mucT=setTimeout(()=>{ const giu=new Set(); db.phieu.forEach(p=>anhMoi(p).forEach(u=>giu.add(mucKhoa(u)))); (draft.anhs||[]).forEach(u=>giu.add(mucKhoa(u))); const d=[]; MUC.forEach((x,k)=>{ if(giu.has(k)) d.push([k,x.v,x.m]); }); IDB_EMB.set('muc1',d); },2500); }
+function mucLuu(){ clearTimeout(window._mucT); window._mucT=setTimeout(()=>{ const giu=new Set(); db.phieu.forEach(p=>anhTim(p).forEach(u=>giu.add(mucKhoa(u)))); (draft.anhs||[]).forEach(u=>giu.add(mucKhoa(u))); const d=[]; MUC.forEach((x,k)=>{ if(giu.has(k)) d.push([k,x.v,x.m]); }); IDB_EMB.set('muc1',d); },2500); }
 function mucDoi(a,url){ const x=MUC.get(mucKhoa(a)), id=driveId(url); if(x&&id){ MUC.set(id,x); mucLuu(); } }
 async function mucHoc(u){ const k=mucKhoa(u); if(MUC.has(k)) return true; const id=driveId(u); let im=null;
   try{ if(laCho(u)) im=await anhLoad(await anhGoc(u)); else if(id){ const s=IMG_CACHE[id]?anhXem(IMG_CACHE[id]):await anhRiengData(id); im=s?await anhLoad(s):await loadImg(LH+id+'=s384',true); if(!im&&NOI==='that') im=await anhLoad(await layAnhData(id)); } }catch(e){}
   if(!im||!(im.naturalWidth||im.width)) return false; MUC.set(k,await timVec(im)); mucLuu(); return true; }
 function mucThem(u){ if(MAY_YEU) return; setTimeout(()=>timMay().then(()=>mucHoc(u)).catch(()=>{}),1200); }
 const MAY_YEU=!!(navigator.connection&&navigator.connection.saveData);
-function phieuTim(het){ return db.phieu.filter(p=>(het||!daTraKH(p))&&anhMoi(p).length); }
+function phieuTim(het){ return db.phieu.filter(p=>(het||!daTraKH(p))&&anhTim(p).length); }
 async function mucNen(){ // app rảnh thì học nốt ảnh còn thiếu của phiếu ở tiệm
   if(MUC_NEN||MAY_YEU||document.hidden) return; MUC_NEN=true;
-  try{ await mucNap(); const q=[]; phieuTim().sort((a,b)=>b.ngayNhan-a.ngayNhan).forEach(p=>anhMoi(p).forEach(u=>{ if(!MUC.has(mucKhoa(u))) q.push(u); })); if(q.length){ await timMay(); let hong=0; for(const u of q){ if(document.hidden||hong>6) break; if(!(await mucHoc(u))) hong++; await new Promise(r=>setTimeout(r,60)); } } }catch(e){} MUC_NEN=false; }
+  try{ await mucNap(); const q=[]; phieuTim().sort((a,b)=>b.ngayNhan-a.ngayNhan).forEach(p=>anhTim(p).forEach(u=>{ if(!MUC.has(mucKhoa(u))) q.push(u); })); if(q.length){ await timMay(); let hong=0; for(const u of q){ if(document.hidden||hong>6) break; if(!(await mucHoc(u))) hong++; await new Promise(r=>setTimeout(r,60)); } } }catch(e){} MUC_NEN=false; }
 setTimeout(()=>{ if(!MAY_YEU) (window.requestIdleCallback||setTimeout)(()=>timMay().then(mucNen,()=>{})); },3500);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(mucNen,4000); });
 
 /* ---------- chấm điểm ---------- */
 function diem(q,x){ let s=0,c=0; for(let i=0;i<512;i++) s+=q.v[i]*x.v[i]; for(let i=0;i<256;i++) c+=q.m[i]*x.m[i]; return s/400+.05*c/65025; }
 function phanTram(s){ const T=[[.80,10],[.86,35],[.90,55],[.93,72],[.955,86],[.98,95],[1.03,99]]; if(s<=T[0][0]) return 5; for(let i=1;i<T.length;i++) if(s<=T[i][0]) return Math.round(T[i-1][1]+(T[i][1]-T[i-1][1])*(s-T[i-1][0])/(T[i][0]-T[i-1][0])); return 99; }
-function xepHang(q,het){ const R=[]; let thieu=0; for(const p of phieuTim(het)){ let b=null; for(const u of anhMoi(p)){ const x=MUC.get(mucKhoa(u)); if(!x){ thieu++; continue; } const s=diem(q,x); if(!b||s>b.s) b={p,u,s}; } if(b) R.push(b); } R.sort((a,b)=>b.s-a.s); return {R,thieu}; }
+function xepHang(q,het){ const R=[]; let thieu=0; for(const p of phieuTim(het)){ let b=null; for(const u of anhTim(p)){ const x=MUC.get(mucKhoa(u)); if(!x){ thieu++; continue; } const s=diem(q,x); if(!b||s>b.s) b={p,u,s}; } if(b) R.push(b); } R.sort((a,b)=>b.s-a.s); return {R,thieu}; }
 
 /* ---------- màn hình tìm ---------- */
 let TK=null, TU_TIM=false; // TU_TIM: đang xem phiếu mở từ kết quả tìm, bấm quay lại thì về đúng danh sách kết quả
@@ -5511,7 +5523,7 @@ function veKetQua(){ TU_TIM=false; if(TK) tkVe(); else closeSheet(); }
 
 
 function tkXep(T){ const {R,thieu}=xepHang(T.q,T.het); T.R=R; T.thieu=thieu; if(T.gemRes) tkGhep(T); }
-async function tkHoc(T){ const q=[]; phieuTim(T.het).forEach(p=>anhMoi(p).forEach(u=>{ if(!MUC.has(mucKhoa(u))) q.push(u); })); let n=0, hong=0; const tho=async()=>{ while(q.length&&TK===T&&hong<12){ if(!(await mucHoc(q.shift()))) hong++; if(++n%8===0&&TK===T){ tkXep(T); tkVe(); } } }; await Promise.all([tho(),tho()]); if(TK===T){ tkXep(T); if(hong>=12) T.thieu=0; T.hong=hong; tkVe(); } }
+async function tkHoc(T){ const q=[]; phieuTim(T.het).forEach(p=>anhTim(p).forEach(u=>{ if(!MUC.has(mucKhoa(u))) q.push(u); })); let n=0, hong=0; const tho=async()=>{ while(q.length&&TK===T&&hong<12){ if(!(await mucHoc(q.shift()))) hong++; if(++n%8===0&&TK===T){ tkXep(T); tkVe(); } } }; await Promise.all([tho(),tho()]); if(TK===T){ tkXep(T); if(hong>=12) T.thieu=0; T.hong=hong; tkVe(); } }
 function tkGhep(T){ const G=new Map(T.gemRes.map(x=>[x.p.id,x])); T.R.forEach(x=>{ const g=G.get(x.p.id); x.g=g||null; }); T.R.sort((a,b)=>(b.g?1+b.g.pct/100:0)-(a.g?1+a.g.pct/100:0)||b.s-a.s); }
 async function gemSoi(T){ T.gem='dang'; tkVe();
   try{ const C=T.R.slice(0,12), nho=im=>{ const c=document.createElement('canvas'), w=im.naturalWidth||im.width, h=im.naturalHeight||im.height; return [c,w,h]; }, jpg=(im,M)=>{ const [c,w,h]=nho(im), s=Math.min(1,M/Math.max(w,h)); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.8).split(',')[1]; };
