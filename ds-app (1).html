@@ -743,7 +743,7 @@ nav .n-i{display:grid;place-items:center;width:52px;height:28px;border-radius:14
 .oa-t{position:absolute;left:0;right:0;bottom:0;padding:22px 7px 6px;text-align:left;font-size:12px;font-weight:600;line-height:1.25;color:#fff;background:linear-gradient(transparent,rgba(12,8,5,.88));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oa-t b{display:block;color:var(--vang)}
 .cukhach h3{margin:16px 0 8px}.kcu{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:6px;border-radius:12px;background:var(--card);border:1px solid var(--line)}.kcu b{display:block}.kcu span{font-size:13px;color:var(--mute)}.kcu button{font-weight:800;color:var(--vang);background:#33261a}
 /* phiếu mở lên */
-.sheet{background:rgba(8,5,3,.72);bottom:var(--navh,64px)}.sheet .box{background:#19130e;border:1px solid #4a3722;border-bottom:0;border-radius:20px 20px 0 0;max-height:94vh;max-height:calc(100dvh - var(--navh,64px) - 26px);padding:12px!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet{background:rgba(8,5,3,.72);bottom:var(--navh,64px)}.sheet .box{background:#19130e;border:1px solid #4a3722;border-bottom:0;border-radius:20px 20px 0 0;max-height:calc(100% - 26px);max-height:calc(100dvh - var(--navh,64px) - 26px);padding:12px!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .dauphieu{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;margin:-12px -12px 10px;padding:14px 12px 12px 16px;background:linear-gradient(180deg,#2a1e14,#19130e);border-radius:20px 20px 0 0;overflow:hidden}.dauphieu .the-a{width:84px;height:84px}
 .dp-t h2{margin:3px 0 1px;font-size:20px;line-height:1.2;overflow-wrap:anywhere}.dp-t h2::first-letter{text-transform:uppercase}.dp-t p{margin:0;font-size:14px;color:var(--mute)}.dp-t .tt2{margin-left:0}.dp-t .the-h{flex-wrap:wrap}
 .dp-n{display:flex;flex-direction:column;gap:8px}.tron{width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:#33261a;color:var(--txt)}.tron.goi{background:#1f6b41;color:#fff}
@@ -3344,7 +3344,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23f';
+const BUILD='2026-12-23g';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4080,10 +4080,12 @@ function csLine(k){
 }
 function csLog(k){ return csDS(k.sdt).map(x=>x.t).reverse(); }
 function msgCS(k){
-  const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0]||{items:[]}; const x=xungKH({ten:k.ten||(P.ten||'')});
+  const P=[...k.phieu].sort((a,b)=>b.ngayNhan-a.ngayNhan)[0]||{items:[]}, x=xungKH({ten:k.ten||(P.ten||'')});
   const m=new Map(); (P.items||[]).forEach(i=>m.set(i.ten,(m.get(i.ten)||0)+1)); const mon=[...m].map(([t,n])=>t+(n>1?' x'+n:'')).join(', ').toLowerCase();
   const vs=(P.items||[]).some(i=>dvNorm(i.ten).includes('ve sinh'));
-  return `Dạ em chào ${x}, em bên SPA Đồ Hiệu Tử Tế ạ. Đồ ${mon||'của mình'} bên em làm hôm trước mình dùng có ổn không ạ?${vs?' Mình nhớ để giày nơi khô thoáng, tránh phơi nắng gắt để giữ màu lâu nhé.':''} Có gì chưa ưng mình nhắn em hỗ trợ ngay ạ. Em cảm ơn ${x} đã tin tưởng SPA Đồ Hiệu Tử Tế!`;
+  return `Dạ em chào ${x}, em bên SPA Đồ Hiệu Tử Tế ạ. Đồ ${mon||'của mình'} bên em làm hôm trước mình dùng có ổn không ạ?${vs?' Mình nhớ để giày nơi khô thoáng, tránh phơi nắng gắt để giữ màu lâu nhé.':''} Có gì chưa ưng mình nhắn em hỗ trợ ngay ạ. Em cảm ơn ${x} đã tin tưởng SPA Đồ Hiệu Tử Tế!
+
+Mình hài lòng thì cho em xin 1 đánh giá 5⭐ kèm bình luận với ạ 👉 ${DG_LINK[P.co==='cualo'?'cualo':'vinh']}`;
 }
 function nutCS(k){ if(!k.sdt) return ''; const n=nhanKenh(k); return `<button type="button" class="nutcs ${n==='Zalo'?'':'mess'}" onclick="event.stopPropagation();guiCS('${esc(k.sdt)}')">${ic('tin')}Chăm sóc qua ${n}</button>`; }
 function guiCS(sdt){
@@ -4883,7 +4885,7 @@ async function hoaDonShare(p){
 /* ---------- sheet ---------- */
 function openSheet(html,k){ const sh=$('#sheet'), bx=$('#sheetBox'), was=sh.classList.contains('show');
   if(was&&k&&k===SHK) va(bx,html); else { vaMoi(bx,html); bx.scrollTop=0; sh.scrollTop=0; }
-  SHK=k||null; sh.classList.add('show'); document.body.classList.add('comat');
+  SHK=k||null; sh.classList.add('show'); document.body.classList.add('comat'); if(!was) GIU_Y=window.scrollY;
   if(!was && !NAV_POP){ try{ history.pushState({t:tab,sheet:1,g:1},''); NAV_OK=actNow(); }catch(e){} } }
 // Thanh dưới luôn hiện: bấm tab nào cũng lưu hết, đóng phiếu/ảnh đang mở rồi chuyển tab
 function navTo(k){
@@ -5203,9 +5205,22 @@ function cuonThem(){ const s=document.getElementById('dsThem'); if(!s) return; i
 let SHK=null;
 
 
-function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); SHK=null; TU_TIM=false; veNot(); if(BAO_CHO) baoHen(2500); }
+function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); GIU_Y=null; SHK=null; TU_TIM=false; veNot(); if(BAO_CHO) baoHen(2500); }
 
 
+
+/* iPhone trước iOS 16 không giữ yên được trang phía sau: đang mở phiếu mà vuốt tới cuối thì danh sách chạy thay, phiếu đứng im.
+   Riêng máy đó: cú vuốt nào phiếu không cuộn thêm được thì chặn lại, danh sách lỡ chạy thì kéo về chỗ cũ. Máy khác không đụng tới. */
+const IOS_CU=/iP(hone|ad|od)/.test(navigator.userAgent)&&!(window.CSS&&CSS.supports&&CSS.supports('overscroll-behavior','contain'));
+let GIU_Y=null, VUOT_X=0, VUOT_Y=0, VUOT_T=0;
+const VUOT_TUDO=()=>(window.visualViewport&&visualViewport.scale>1.02)||kbIn(document.activeElement); // đang phóng to hoặc đang gõ chữ: để iPhone tự kéo
+function chanVuot(e){ const t=e.touches[0], dx=t.clientX-VUOT_X, dy=t.clientY-VUOT_Y, doc=Math.abs(dy)>=Math.abs(dx); VUOT_X=t.clientX; VUOT_Y=t.clientY; VUOT_T=Date.now();
+  if(!e.cancelable||e.touches.length>1||(!dx&&!dy)||VUOT_TUDO()) return;
+  for(let n=e.target; n&&n!==this; n=n.parentElement){ if(n.nodeType!==1) continue; const s=getComputedStyle(n);
+    if(doc?/auto|scroll/.test(s.overflowY)&&n.scrollHeight-n.clientHeight>1&&(dy>0?n.scrollTop>0:n.scrollHeight-n.clientHeight-n.scrollTop>1):/auto|scroll/.test(s.overflowX)&&n.scrollWidth-n.clientWidth>1) return; }
+  e.preventDefault(); }
+if(IOS_CU){ const sh=$('#sheet'); sh.addEventListener('touchstart',e=>{ VUOT_X=e.touches[0].clientX; VUOT_Y=e.touches[0].clientY; },{passive:true}); sh.addEventListener('touchmove',chanVuot,{passive:false});
+  window.addEventListener('scroll',()=>{ if(GIU_Y===null||Math.abs(window.scrollY-GIU_Y)<1||Date.now()-VUOT_T>4000||VUOT_TUDO()) return; window.scrollTo(0,GIU_Y); },{passive:true}); }
 
 /* ---------- báo nhanh, có nút hoàn tác ---------- */
 let TOAST_T=0;
@@ -5421,7 +5436,7 @@ function moAnh(L,i,ten,mo){
   let x0=null,y0=0,dx=0,z=1,zx=0,zy=0,kc=0,z0=1,cham=0; const phong=()=>{ const im=S[i].firstChild; if(im){ im.style.transform=z>1?`translate(${zx}px,${zy}px) scale(${z})`:''; } }, ha=()=>{ z=1; zx=zy=0; phong(); };
   const KC=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   tr.addEventListener('touchstart',e=>{ if(e.touches.length===2){ kc=KC(e.touches); z0=z; x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; tr.style.transition='none'; const t=Date.now(); if(t-cham<280){ if(z>1) ha(); else { z=2.4; phong(); } cham=0; x0=null; } else cham=t; },{passive:true});
-  tr.addEventListener('touchmove',e=>{ if(e.touches.length===2&&kc){ e.preventDefault(); z=Math.max(1,Math.min(5,z0*KC(e.touches)/kc)); phong(); return; } if(x0==null) return; const mx=e.touches[0].clientX, my=e.touches[0].clientY; if(z>1){ e.preventDefault(); zx+=mx-x0; zy+=my-y0; x0=mx; y0=my; phong(); return; } dx=mx-x0; if(Math.abs(dx)>Math.abs(my-y0)) tr.style.transform=`translateX(calc(${-i*100}% + ${dx}px))`; },{passive:false});
+  tr.addEventListener('touchmove',e=>{ if(e.touches.length===2&&kc){ e.preventDefault(); z=Math.max(1,Math.min(5,z0*KC(e.touches)/kc)); phong(); return; } if(x0==null) return; if(IOS_CU&&e.cancelable) e.preventDefault(); const mx=e.touches[0].clientX, my=e.touches[0].clientY; if(z>1){ e.preventDefault(); zx+=mx-x0; zy+=my-y0; x0=mx; y0=my; phong(); return; } dx=mx-x0; if(Math.abs(dx)>Math.abs(my-y0)) tr.style.transform=`translateX(calc(${-i*100}% + ${dx}px))`; },{passive:false});
   tr.addEventListener('touchend',e=>{ if(e.touches.length) return; kc=0; if(z<=1.02) ha(); if(x0==null||z>1){ x0=null; return; } show(dx<-50?i+1:dx>50?i-1:i); x0=null; });
   const di=k=>{ ha(); show(k); }; d.querySelector('.vw-x').onclick=()=>closeViewer(); const l=d.querySelector('.vw-a.l'), r=d.querySelector('.vw-a.r'); if(l) l.onclick=()=>di(i-1); if(r) r.onclick=()=>di(i+1); const m=d.querySelector('.vw-mo'); if(m) m.onclick=()=>{ closeViewer(); setTimeout(mo,60); };
   d.addEventListener('keydown',e=>{ if(e.key==='ArrowLeft') di(i-1); if(e.key==='ArrowRight') di(i+1); if(e.key==='Escape') closeViewer(); });
@@ -5431,11 +5446,13 @@ function moAnh(L,i,ten,mo){
    Bộ nhận diện chạy ngay trên máy (6 MB, tải 1 lần), so ảnh vừa chụp với TẤT CẢ ảnh của mọi phiếu còn ở tiệm,
    ra kết quả trong khoảng 1 giây. Có mã Gemini thì AI soi kỹ lại 12 phiếu giống nhất để xếp đúng thứ tự. */
 const TIM_S=288, ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+// iPhone trước iOS 16.4 không chạy được bản nhanh: máy đó dùng bản thường, kết quả y hệt, chậm hơn 3 tới 4 lần
+const ORT_CU='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/', TIM_CU=NOI!=='art'&&!(()=>{ try{ return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }catch(e){ return false; } })();
 let TIM_P=null, TIM_W=null, TIM_ID=0; const TIM_CHO=new Map();
 async function layTep(u){ let c=null; try{ c=await caches.open(NOI==='that'?'dhtt-ai':'thu-ai'); const m=await c.match(u); if(m) return m.arrayBuffer(); }catch(e){} const r=await fetch(u); if(!r.ok) throw new Error('tải '+u.split('/').pop()+' lỗi '+r.status); const b=await r.arrayBuffer(); try{ if(c) await c.put(u,new Response(b)); }catch(e){} return b; }
 function timMay(){ if(TIM_P) return TIM_P; TIM_P=(async()=>{ // mọi thứ tải 1 lần rồi nằm sẵn trong máy, mất mạng vẫn tìm được
-    const goc=new URL(NOI==='that'?'may/':'.',document.baseURI).href, [may,wasm,model]=await Promise.all([layTep(goc+(NOI==='art'?'tim-may.js':'tim-may.js?1')),layTep(NOI==='art'?goc+'tim-may.wasm':ORT+'ort-wasm-simd-threaded.wasm'),NOI==='art'?layTep(goc+'timdo.wasm'):Promise.all([1,2].map(i=>layTep(goc+'timdo-'+i+'.bin?1'))).then(B=>{ const r=new Uint8Array(B[0].byteLength+B[1].byteLength); r.set(new Uint8Array(B[0])); r.set(new Uint8Array(B[1]),B[0].byteLength); return r.buffer; })]);
-    const src=`let S; onmessage=async e=>{ const d=e.data; try{ if(d.model){ ort.env.wasm.numThreads=1; ort.env.wasm.wasmBinary=d.wasm; S=await ort.InferenceSession.create(d.model,{executionProviders:['wasm']}); postMessage({id:d.id}); return; } const o=await S.run({x:new ort.Tensor('float32',d.x,[1,${TIM_S},${TIM_S},3])}); postMessage({id:d.id,v:o.v.data}); }catch(x){ postMessage({id:d.id,loi:String(x&&x.message||x)}); } };`;
+    const goc=new URL(NOI==='that'?'may/':'.',document.baseURI).href, [may,wasm,model]=await Promise.all([layTep(TIM_CU?ORT_CU+'ort.wasm.min.js':goc+(NOI==='art'?'tim-may.js':'tim-may.js?1')),layTep(NOI==='art'?goc+'tim-may.wasm':TIM_CU?ORT_CU+'ort-wasm.wasm':ORT+'ort-wasm-simd-threaded.wasm'),NOI==='art'?layTep(goc+'timdo.wasm'):Promise.all([1,2].map(i=>layTep(goc+'timdo-'+i+'.bin?1'))).then(B=>{ const r=new Uint8Array(B[0].byteLength+B[1].byteLength); r.set(new Uint8Array(B[0])); r.set(new Uint8Array(B[1]),B[0].byteLength); return r.buffer; })]);
+    const src=`let S; onmessage=async e=>{ const d=e.data; try{ if(d.model){ ort.env.wasm.numThreads=1; ${TIM_CU?"ort.env.wasm.simd=false; ort.env.wasm.wasmPaths={'ort-wasm.wasm':URL.createObjectURL(new Blob([d.wasm],{type:'application/wasm'}))};":'ort.env.wasm.wasmBinary=d.wasm;'} S=await ort.InferenceSession.create(d.model,{executionProviders:['wasm']}); postMessage({id:d.id}); return; } const o=await S.run({x:new ort.Tensor('float32',d.x,[1,${TIM_S},${TIM_S},3])}); postMessage({id:d.id,v:o.v.data}); }catch(x){ postMessage({id:d.id,loi:String(x&&x.message||x)}); } };`;
     TIM_W=new Worker(URL.createObjectURL(new Blob([may,'\n',src],{type:'text/javascript'}))); TIM_W.onmessage=e=>{ const c=TIM_CHO.get(e.data.id); if(c){ TIM_CHO.delete(e.data.id); e.data.loi?c[1](new Error(e.data.loi)):c[0](e.data.v); } }; TIM_W.onerror=e=>{ TIM_CHO.forEach(c=>c[1](new Error('máy nhận diện lỗi '+(e.message||'')))); TIM_CHO.clear(); };
     await timHoi({model,wasm},[model,wasm]); return true; })().catch(e=>{ TIM_P=null; console.warn('tim',e); throw e; }); return TIM_P; }
 function timHoi(m,ch){ return new Promise((ok,no)=>{ m.id=++TIM_ID; TIM_CHO.set(m.id,[ok,no]); TIM_W.postMessage(m,ch||[]); }); }
@@ -5797,6 +5814,9 @@ function csGhi(sdt){ const C=db.chamSoc=db.chamSoc||{}, k0=csBo0(sdt), k=C[k0]?k
 
 
 function daCS(sdt){ csGhi(sdt); save(); if($('#sheet').classList.contains('show')) closeSheet(); render(); toast('Đã ghi là chăm sóc rồi','Hoàn tác',()=>huyCS(sdt)); }
+
+
+// Tin chăm sóc: hỏi thăm, cảm ơn, rồi xin 1 đánh giá 5⭐ kèm link Google của đúng cơ sở khách làm đồ
 
 
 
