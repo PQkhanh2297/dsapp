@@ -3357,7 +3357,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23j';
+const BUILD='2026-12-23k';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -5798,7 +5798,7 @@ const ZB_API='https://bot-api.zaloplatforms.com/bot'; let ZB_THEM=false;
 function zbCo(){ const c=db.cfg||{}; return !!(c.zbTok&&(c.zbChat||[]).length); }
 
 
-async function zbGui(o){ const c=db.cfg, lk=o.click?'\n👉 Mở phiếu: '+o.click.replace(/ds-app%20\(1\)\.html/,''):'', chu=(o.title+(o.m?'\n'+o.m:'')).slice(0,1850)+lk, R=await Promise.all(c.zbChat.map(x=>fetch(ZB_API+c.zbTok+'/sendMessage',{method:'POST',mode:'no-cors',keepalive:true,body:new URLSearchParams({chat_id:x.id,text:chu})}).then(()=>true,()=>false))); return R.some(Boolean)?'ok':'mang'; }
+async function zbGui(o){ const c=db.cfg, lk=o.click?'\n👉 Mở phiếu: '+o.click.replace(/^.*#phieu=/,'https://pqkhanh2297.github.io/dsapp/p#'):'', chu=(o.title+(o.m?'\n'+o.m:'')).slice(0,1850)+lk, R=await Promise.all(c.zbChat.map(x=>fetch(ZB_API+c.zbTok+'/sendMessage',{method:'POST',mode:'no-cors',keepalive:true,body:new URLSearchParams({chat_id:x.id,text:chu})}).then(()=>true,()=>false))); return R.some(Boolean)?'ok':'mang'; }
 function zbDoc(t){ // lấy mã người nhận trong nội dung trang getUpdates vừa chép
   const R=[], them=(id,ten,nhom)=>{ if(id&&!R.some(x=>x.id===id)) R.push({id,ten:ten||(nhom?'Nhóm Zalo':'Người nhận'),nhom:!!nhom}); }, di=v=>{ if(!v||typeof v!=='object') return; if(v.chat&&v.chat.id){ const g=String(v.chat.chat_type||'').toUpperCase()==='GROUP'; them(String(v.chat.id),g?v.chat.name||v.chat.title||'Nhóm Zalo':(v.from||{}).display_name,g); } Object.values(v).forEach(di); };
   try{ di(JSON.parse(t)); }catch(e){ const re=/"chat"\s*:\s*\{[^{}]*?"id"\s*:\s*"([^"]+)"[^{}]*\}/g; let m; while(m=re.exec(t)){ const g=/"chat_type"\s*:\s*"GROUP"/i.test(m[0]), n=(t.slice(0,m.index).match(/"display_name"\s*:\s*"([^"]*)"(?![\s\S]*"display_name")/)||[])[1]; them(m[1],g?'Nhóm Zalo':n,g); } } return R; }
@@ -6020,10 +6020,20 @@ let NAV_OK=false; const actNow=()=>!navigator.userActivation||navigator.userActi
 function navGuard(){ try{ if(!NAV_OK||!(history.state&&history.state.g)){ history.pushState({t:tab,g:1},''); NAV_OK=true; } }catch(e){} }
 ['pointerup','touchend','click','keydown'].forEach(ev=>window.addEventListener(ev,navGuard,{capture:true,passive:true}));
 render();
+// Mở phiếu từ link trong tin báo. Phiếu máy khác vừa lập có thể chưa về máy này: đồng bộ rồi mở.
+// Nhớ mã đang chờ, lỡ app tự tải lại bản mới giữa chừng thì vẫn mở tiếp.
+let PHIEU_CHO=0;
 function moPhieuTuHash(){
-  const m=(location.hash||'').match(/phieu=(\d+)/); if(!m) return; const id=+m[1];
-  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
-  if(db.phieu.find(x=>x.id===id)) setTimeout(()=>openPhieu(id),150); else toast('Không thấy phiếu này trên máy');
+  const m=(location.hash||'').match(/phieu=(\d+)/), SS='dhtt_cho_phieu'; let id=m?+m[1]:0; clearInterval(PHIEU_CHO);
+  if(m){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} }
+  else { try{ const c=JSON.parse(sessionStorage.getItem(SS)||'null'); if(c&&Date.now()-c.t<60000) id=c.id; }catch(e){} }
+  if(!id) return;
+  const co=()=>db.phieu.some(x=>x.id===id), xong=()=>{ clearInterval(PHIEU_CHO); try{ sessionStorage.removeItem(SS); }catch(e){} };
+  if(co()){ xong(); setTimeout(()=>openPhieu(id),150); return; }
+  if(!LS.getItem(SYNC_KEY)){ xong(); toast('Máy này chưa nối đồng bộ nên chưa có phiếu'); return; }
+  if(m){ try{ sessionStorage.setItem(SS,JSON.stringify({id,t:Date.now()})); }catch(e){} }
+  toast('Đang tải phiếu về máy'); setTimeout(()=>{ if(!co()&&!syncing) sync(); },50); const het=Date.now()+40000;
+  PHIEU_CHO=setInterval(()=>{ if(co()){ xong(); if(!$('#sheet').classList.contains('show')&&!typing()) openPhieu(id); } else if(Date.now()>het){ xong(); toast('Không thấy phiếu này, có thể đã bị xóa'); } },300);
 }
 const UI_KEY='dhtt_ui', UI_TTL=10*60*1000;
 function luuViTri(){ try{ LS.setItem(UI_KEY, JSON.stringify({t:Date.now(), tab, filt, pid:$('#sheet').classList.contains('show')?LIVEP:null, y:window.scrollY})); }catch(e){} }

@@ -7,7 +7,9 @@
 </head>
 <body>
 <script>
-location.replace('ds-app%20(1).html'+location.search+location.hash);
+// Link mở phiếu bấm trong Zalo/Messenger (chưa nối đồng bộ ở đó): sang trang p để nhảy ra Chrome/Safari
+var m=location.hash.match(/phieu=(\d+)/), co=''; try{ co=localStorage.getItem('dhtt_sync_token')?'1':''; }catch(e){}
+location.replace(m&&!co&&/Zalo|FBAN|FBAV|FB_IAB|Messenger|; wv\)|iP(hone|ad|od)/i.test(navigator.userAgent)?'p#'+m[1]:'ds-app%20(1).html'+location.search+location.hash);
 </script>
 </body>
 </html>

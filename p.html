@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1a130d">
+<title>Mở phiếu - Đồ Hiệu Tử Tế</title>
+<link rel="icon" href="icon-192.png">
+<script>
+/* Link "Mở phiếu" trong tin báo Zalo trỏ vào đây: .../dsapp/p#<mã số phiếu>
+   - Trình duyệt thường, hoặc máy đã nối đồng bộ: vào thẳng phiếu trong app.
+   - Trình duyệt nằm trong Zalo/Messenger: chỗ đó không có dữ liệu tiệm, nên nhảy sang Chrome (Android) hoặc Safari (iPhone) rồi mở đúng phiếu.
+   - iPhone chưa thấy dữ liệu tiệm thì luôn hiện trang này, vì có app mở link bằng khung Safari riêng, không có dữ liệu. */
+var UA=navigator.userAgent, ID=(location.hash.match(/\d+/)||[''])[0], APP='ds-app%20(1).html'+(ID?'#phieu='+ID:''), co='';
+try{ co=localStorage.getItem('dhtt_sync_token')?'1':''; }catch(e){}
+var TRONG=/Zalo|FBAN|FBAV|FB_IAB|Messenger|; wv\)/i.test(UA), IPHONE=/iP(hone|ad|od)/.test(UA), ANDROID=/Android/i.test(UA);
+if(co||!(IPHONE||TRONG&&ANDROID)) location.replace(APP); else document.documentElement.className='o';
+</script>
+<style>
+html{background:#14100c}
+body{margin:0;min-height:100vh;box-sizing:border-box;padding:40px 22px 32px;background:#14100c;color:#f4ece0;font:17px/1.5 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;display:none}
+.o body{display:block}
+.k{max-width:420px;margin:0 auto}
+img{display:block;width:76px;height:76px;border-radius:18px;margin:0 auto 18px}
+h1{font-size:23px;line-height:1.3;margin:0 0 6px;text-align:center}
+.p{margin:0 0 22px;text-align:center;color:#c9bba6}
+.nut{display:block;padding:17px 16px;border-radius:14px;background:#d9a94e;color:#1a130d;font-size:19px;font-weight:700;text-align:center;text-decoration:none}
+.nut:active{background:#c4943a}
+.mot{margin-top:28px;padding:16px 18px 18px;border:1px solid #3d3023;border-radius:14px;background:#1d1610}
+.mot b{display:block;font-size:17px;margin-bottom:8px}
+ol{margin:0;padding-left:22px}
+li{margin:5px 0}
+li strong{color:#f0c877}
+</style>
+</head>
+<body>
+<div class="k">
+<img src="icon-192.png" alt="">
+<h1 id="t">Đang mở phiếu trong app</h1>
+<p class="p" id="p">Chưa thấy app hiện ra thì bấm nút này.</p>
+<a class="nut" id="n" href="#">Mở phiếu</a>
+<div class="mot" id="z">
+<b>Cài 1 lần, lần sau bấm link là vào thẳng phiếu</b>
+<ol>
+<li>Zalo → <strong>Cá nhân</strong> → bánh răng góc trên phải</li>
+<li><strong>Quyền riêng tư</strong> → <strong>Tiện ích</strong></li>
+<li>Chọn cách mở link → <strong>Mở bằng trình duyệt web</strong></li>
+</ol>
+</div>
+</div>
+<script>
+(function(){
+  if(document.documentElement.className!=='o') return;
+  var $=function(i){ return document.getElementById(i); }, goc=location.host+location.pathname.replace(/[^\/]*$/,'')+APP;
+  var CHROME='intent://'+goc+'#Intent;scheme=https;package=com.android.chrome;S.com.android.browser.application_id=dsapp;end', SAFARI='x-safari-https://'+goc;
+  var roi=false, dau='nhay'+ID, da='';
+  $('n').href=IPHONE?SAFARI:CHROME;
+  if(!/Zalo/i.test(UA)) $('z').style.display='none';
+  if(IPHONE) $('p').textContent='Chưa thấy Safari hiện ra thì bấm nút này.';
+  function di(){ if(roi) return; roi=true; $('t').textContent='Đã mở phiếu trong app'; $('p').textContent='Cần xem lại phiếu thì bấm nút này.'; }
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) di(); });
+  window.addEventListener('blur',di);
+  // Đồng hồ chạy trễ nghĩa là trang vừa bị che (app đã hiện ra): thôi không nhảy nữa
+  function sau(ms,viec){ var t=Date.now(); setTimeout(function(){ if(!roi&&!document.hidden&&Date.now()-t<ms+1500) viec(); },ms); }
+  function khung(u){ var f=document.createElement('iframe'); f.style.display='none'; f.src=u; document.body.appendChild(f); }
+  // iPhone đời cũ không hiểu link thứ nhất thì thử cách cũ
+  if(IPHONE) $('n').onclick=function(){ roi=false; sau(1000,function(){ location.href='com-apple-mobilesafari-tab:https://'+goc; }); };
+  try{ da=sessionStorage.getItem(dau); sessionStorage.setItem(dau,'1'); }catch(e){}
+  if(da||!TRONG){ $('t').textContent='Mở phiếu trong app'; $('p').textContent=IPHONE?'Bấm nút này để mở bằng Safari.':'Bấm nút này để mở bằng Chrome.'; return; }
+  if(IPHONE){ sau(300,function(){ location.href=SAFARI; }); return; }
+  // Android: thử bằng khung ẩn trước, Zalo không cho thì trang này vẫn còn nguyên, không ra màn báo lỗi
+  khung(CHROME);
+  sau(900,function(){ location.href=CHROME; });
+  sau(1900,function(){ khung('googlechrome://navigate?url=https://'+goc); });
+})();
+</script>
+</body>
+</html>
