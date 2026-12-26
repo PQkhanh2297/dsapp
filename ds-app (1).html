@@ -902,6 +902,10 @@ body[data-tab=nhan] main,#sheetBox{overflow-anchor:none}
 .hbc.bam{width:100%;align-items:center;gap:8px;min-height:46px;border-radius:0;background:transparent;color:inherit;text-align:left;font-weight:400}.hbc.bam>span{flex:1;min-width:0;line-height:1.3}.hbc.bam small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}.hbc.bam b{font-weight:800}.hbc.bam>.ic{width:15px;height:15px;flex:none;color:var(--mute)}.hbc.bam:active,.dbc:active,.tongbc.bam:active{background:#2a1f16}.hbc.bam:disabled{opacity:.5}
 .phubc{margin:12px 0 2px;font-size:13px;font-weight:700;color:var(--mute)}.tongbc.bam{width:100%;color:var(--mute);text-align:left}.ngaybc b::before{background:var(--vang)!important}.dbc.vua{background:#2c2015;box-shadow:-8px 0 0 #2c2015,8px 0 0 #2c2015}.tomtat{margin:0 0 4px}.sheet .top h2 small{display:block;font-size:13.5px;font-weight:600;color:var(--mute);line-height:1.35}.chepbc{width:100%;margin-top:14px}
 header .hieu{flex:none}header .phai{min-width:0;flex:1;justify-content:flex-end}#co-now{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:8px}#co-now .sc{margin-right:6px;vertical-align:1px}header .nutdau{flex:none}@media(max-width:385px){header{padding:0 11px}header .hieu{gap:8px}header .hieu img{height:29px}header .phai{gap:8px}#co-now{font-size:12px;padding-left:4px}#co-now .sc{margin-right:5px}}
+.nopd{display:flex;align-items:center;gap:8px;border-top:1px solid #30251b}.nopd:first-of-type{border-top:0}.nopd-t{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:54px;padding:8px 0;border-radius:0;background:transparent;color:inherit;text-align:left;font-weight:400;font-size:15px}.nopd-t:active,.nhantien:active{background:#2a1f16}.nopd-t>span{flex:1;min-width:0;line-height:1.3}.nopd-t small,.nopl small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px;line-height:1.4}.nopd-t strong,.nopl strong{white-space:nowrap;font-weight:800;color:var(--vang);font-variant-numeric:tabular-nums}.nopd-t strong.d{color:#ffb3a8}.nopd-t>.ic{width:15px;height:15px;flex:none;color:var(--mute)}.nopd .nho{flex:none;min-height:42px;font-size:14px}.nopd+.nhantien{border-top:1px solid #30251b}
+.sonop{margin-top:10px}.sonop .tongbc{margin:6px 0 10px;gap:10px}.sonop>.nut{width:100%;margin-bottom:4px}.nopl{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #30251b;font-size:15px}.nopl:last-child{padding-bottom:2px}.nopl>span{flex:1;min-width:0;line-height:1.3}.nopl.nophuy b,.nopl.nophuy strong{text-decoration:line-through;opacity:.55}
+.nopf summary,.nopcu summary{outline:0;-webkit-tap-highlight-color:transparent}.nopcu summary{padding:11px 0 9px;border-top:1px solid #30251b;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
+.nopf{z-index:99990;display:flex;overflow-y:auto}.nopf>.hoi-b{margin:auto}.nopf.cao{padding-top:calc(12px + env(safe-area-inset-top))}.nopf.cao>.hoi-b{margin:0 auto auto}.nopf .ainhan .nut{padding:10px 6px}.hoi-n .nop-con{margin:8px 0 6px;min-height:22px;font-weight:600;color:#9fdcb6}.hoi-n .nop-con.do{color:#ffb3a8}.nopf details{margin:0 0 12px}.nopf summary{padding:9px 0;font-size:14.5px;font-weight:600;color:var(--mute);cursor:pointer}.nopf details label{display:block;margin:2px 0 10px;font-size:14px}.nopf details input{display:block;width:100%;min-width:0;height:46px;margin-top:5px;font-size:16px;font-weight:600;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
@@ -3370,7 +3374,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-26a';
+const BUILD='2026-12-26b';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -4449,16 +4453,82 @@ const ngayThu=d=>['CN','T2','T3','T4','T5','T6','T7'][new Date(d+'T12:00:00').ge
 function monThu(p,x){ const L=(p.items||[]).filter(i=>i.traId!=null&&String(i.traId)===String(x.id)); return L.length?gomViec(L):'thu một phần'; }
 function bcTien(k,co){ const L=tienLoc(k,co), ten=k||CO[co]||'Đã thu', N=theoNgay(L), nhieu=bcKy!=='ngay';
   const dong=({p,x})=>dongBC(p,`${hm(x.t)}${k?'':', '+esc(ttTen(x))} · ${monThu(p,x)}`,fmt(x.so)+'đ',x.xn?esc(x.xn)+' thấy tiền vào':daTra(p)?'đã trả đủ':'còn '+fmt(conLai(p))+'đ',daTra(p)?'x':'d');
-  openSheet(`<div class="top"><h2>${esc(ten)}<small>${k&&co?CO[co]+', ':''}${kyLabel()}</small></h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${tongBC(L.length+' lần thu, '+demPhieuThu(L)+' phiếu',fmt(congTien(L))+'đ','x')}
+  openSheet(`<div class="top"><h2>${esc(ten)}<small>${k&&co?CO[co]+', ':''}${kyLabel()}</small></h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${tongBC(L.length+' lần thu, '+demPhieuThu(L)+' phiếu',fmt(congTien(L))+'đ','x')}${soNop(camTen(k),co)}
     ${!k&&L.length?`<section class="khoi tomtat">${hangTien(L,co)}</section>`:''}
     ${L.length?N.map(([d,R])=>(nhieu?`<div class="dauco ngaybc"><b>${ngayThu(d)}</b><span>${R.length} lần, ${fmt(congTien(R))}đ</span></div>`:'')+R.map(dong).join('')).join('')+`<button type="button" class="nut phu chepbc" data-k="${esc(k||'')}" data-co="${co||''}" onclick="copyText(bcTienText(this.dataset.k,this.dataset.co))">${ic('chep')}Chép danh sách này</button>`:'<div class="empty">Chưa thu khoản nào.</div>'}`,'tien'+(k||'')+'|'+(co||''));
   nhoBC(ten,()=>bcTien(k,co)); }
-function bcTienText(k,co){ const L=tienLoc(k,co); return `${[k||CO[co]||'Đã thu',k&&co?CO[co]:'',kyLabel()].filter(Boolean).join(', ')}\n${L.length} lần thu, tổng ${fmt(congTien(L))}đ\n`+theoNgay(L).map(([d,R])=>`\n${ngayThu(d)}: ${fmt(congTien(R))}đ\n`+R.map(({p,x})=>`- ${p.ma} ${hoaDau(p.ten||'Khách lẻ')}: ${fmt(x.so)}đ${k?'':', '+ttTen(x)}`).join('\n')).join('\n'); }
+function bcTienText(k,co){ const L=tienLoc(k,co); return `${[k||CO[co]||'Đã thu',k&&co?CO[co]:'',kyLabel()].filter(Boolean).join(', ')}\n${L.length} lần thu, tổng ${fmt(congTien(L))}đ\n`+theoNgay(L).map(([d,R])=>`\n${ngayThu(d)}: ${fmt(congTien(R))}đ\n`+R.map(({p,x})=>`- ${p.ma} ${hoaDau(p.ten||'Khách lẻ')}: ${fmt(x.so)}đ${k?'':', '+ttTen(x)}`).join('\n')).join('\n')+(co?'':nopChu(camTen(k))); }
 // Bấm dòng Tổng việc: công của tất cả mọi người, chia theo từng người
 function bcCongTat(){ const V=paidItems(), T=new Map(); V.forEach(({p,i})=>{ const n=i.nv||p.nv||'Chưa gán nhân viên'; if(!T.has(n)) T.set(n,new Map()); const m=T.get(n); if(!m.has(p)) m.set(p,[]); m.get(p).push(i); });
   const cong=L=>L.reduce((t,i)=>t+congOf(i),0), von=L=>L.reduce((t,i)=>t+vonOf(i),0), D=[...T].map(([n,m])=>({n,G:[...m].sort((a,b)=>b[0].ngayNhan-a[0].ngayNhan)})).map(x=>Object.assign(x,{sv:x.G.reduce((t,g)=>t+g[1].length,0),dt:x.G.reduce((t,g)=>t+cong(g[1]),0)})).sort((a,b)=>b.dt-a.dt);
   openSheet(`<div class="top"><h2>Công cả tiệm<small>${kyLabel()}</small></h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${tongBC('Tổng '+V.length+' việc, '+new Set(V.map(r=>r.p.id)).size+' phiếu',fmt(D.reduce((t,x)=>t+x.dt,0))+'đ','x')}
     ${D.map(x=>`<div class="dauco ngaybc"><b>${esc(x.n)}</b><span>${x.sv} việc, ${fmt(x.dt)}đ</span></div>`+x.G.map(([p,L])=>dongBC(p,gomViec(L),fmt(cong(L))+'đ',von(L)?'order '+fmt(von(L))+'đ':'nhận '+bcNgayNho(p.ngayNhan))).join('')).join('')}`,'nvtat'); nhoBC('công cả tiệm',()=>bcCongTat()); }
+
+/* ---------- Nhân viên nộp lại tiền mặt ----------
+   Dũng, Lưu cầm tiền mặt của khách rồi nộp lại cho Khánh hoặc Quyên. Mỗi lần nộp là một dòng riêng trong db.nop, không sửa phiếu nào:
+   {id, tu:người nộp, den:người nhận, so, t:lúc nộp, l:lúc ghi, ai:máy của ai ghi, gc:ghi chú, bo:{t,ai,k}} (k=1 là đã bỏ, vẫn để lại dấu)
+   Đồng bộ đi đường riêng (guiNop, nopNhan): có trục trặc cũng không chặn phiếu lên máy chủ. */
+var NOP_NHAN=['Khánh','Quyên'], NOP_DANG=0, NOP_DOI=0, NOP_LUI=0, NOP_HEN=0;
+const nopBo=x=>!!(x.bo&&x.bo.k), nopTong=L=>L.reduce((t,x)=>t+(nopBo(x)?0:Number(x.so||0)),0), nopTim=id=>(db.nop||[]).find(x=>x.id===id);
+function nopChuan(x){ const o={id:String(x.id),tu:x.tu||'',den:x.den||'',so:Number(x.so)||0,t:Number(x.t)||0,l:Number(x.l)||0,ai:x.ai||'',gc:x.gc||''}; if(x.bo) o.bo={t:Number(x.bo.t)||0,ai:x.bo.ai||'',k:x.bo.k?1:0}; return o; }
+function gopNop(a,b){ const o=nopChuan(a), q=nopChuan(b).bo; if(q&&(!o.bo||q.t>o.bo.t)) o.bo=q; return o; }
+// máy chủ gửi về: thiếu dòng nào thì thêm (kể cả máy vừa lên từ bản cũ), máy chủ mất dòng nào thì gửi lại dòng đó
+function nopNhan(recs){ const N=db.nop=db.nop||[], co=new Set(); let doi=0;
+  recs.forEach(x=>{ if(x.tbl!=='nop'||x.del||!x.rec||!x.rec.id) return; const i=N.findIndex(n=>n.id===x.rec.id), m=i<0?nopChuan(x.rec):gopNop(N[i],x.rec); co.add(m.id); if(i<0){ N.push(m); doi++; } else if(fp(m)!==fp(N[i])){ N[i]=m; doi++; } snap['nop|'+m.id]={u:x.u,f:fp(x.rec),del:false}; });
+  if(recs.length>=20) N.forEach(n=>{ if(!co.has(n.id)) delete snap['nop|'+n.id]; });
+  if(doi){ window.PULL_DOI=(window.PULL_DOI||0)+doi; NOP_DOI=1; } }
+const nopTreo=x=>{ const o=snap['nop|'+x.id]; return !o||o.f!==fp(x); };
+async function guiNop(){ if(NOP_DANG||window.TAB_KHOA||!LS.getItem(SYNC_KEY)) return; clearTimeout(NOP_HEN); const G=(db.nop||[]).filter(nopTreo).map(x=>({x:nopChuan(x),f:fp(x)}));
+  if(G.length){ NOP_DANG=1; const u=Date.now(); let duoc=false; try{ const r=await Promise.race([api({action:'push',recs:G.map(g=>({tbl:'nop',id:g.x.id,u,rec:g.x}))}),new Promise((_,h)=>setTimeout(()=>h(new Error('lâu')),45000))]); duoc=!!(r&&r.ok); }catch(e){}
+    NOP_DANG=0; if(duoc){ G.forEach(g=>{ snap['nop|'+g.x.id]={u,f:g.f,del:false}; }); saveSnap(); NOP_LUI=0; NOP_DOI=1; if((db.nop||[]).some(nopTreo)) NOP_HEN=setTimeout(guiNop,300); } else { NOP_LUI=Math.min(300000,(NOP_LUI||10000)*2); NOP_HEN=setTimeout(guiNop,NOP_LUI); } }
+  if(NOP_DOI){ NOP_DOI=0; veNop(1); } }
+function veNop(ngam){ if($('#sheet').classList.contains('show')&&BC_MO&&SHK===BC_MO.k) BC_MO.ve(); if(ngam) bgRender(); else render(); }
+
+const camTen=k=>/^Tiền mặt, /.test(k||'')&&k!=='Tiền mặt, chưa rõ'?k.slice(10):'';
+const nopNay=()=>bcKy==='ngay'?bcNgay>=today():bcThang>=today().slice(0,7);
+const nopMoi=(a,b)=>b.t-a.t||b.l-a.l;
+function tmCua(ten,loc){ let t=0; db.phieu.forEach(p=>payments(p).forEach(x=>{ if(!x.cu&&x.hinh==='tm'&&x.noi===ten&&loc(x.t)) t+=Number(x.so||0); })); return t; }
+// sổ của một người trong kỳ đang xem: còn giữ từ trước + khách đưa - đã nộp = đang giữ
+function soTM(ten){ const d0=bcKy==='ngay'?bcNgay:bcThang+'-01', xua=t=>!inKy(t)&&dayOf(t)<d0, N=(db.nop||[]).filter(x=>x.tu===ten), L=N.filter(x=>inKy(x.t)).sort(nopMoi), truoc=tmCua(ten,xua)-nopTong(N.filter(x=>xua(x.t))), thu=tmCua(ten,inKy), nop=nopTong(L); return {ten,truoc,thu,nop,giu:truoc+thu-nop,L}; }
+const giuNay=ten=>tmCua(ten,()=>true)-nopTong((db.nop||[]).filter(x=>x.tu===ten));
+function camDS(){ const S=new Set(); db.phieu.forEach(p=>payments(p).forEach(x=>{ if(!x.cu&&x.hinh==='tm'&&x.noi) S.add(x.noi); })); (db.nop||[]).forEach(x=>S.add(x.tu)); return [...S].filter(n=>!NOP_NHAN.includes(n)); }
+const nopLuc=x=>dayOf(x.l)===dayOf(x.t)?lucBao(x.t):'Ngày '+bcNgayNho(x.t);
+function dongNop(x,chu){ const bo=nopBo(x); return `<div class="nopl ${bo?'nophuy':''}"><span><b>${chu}</b><small>${nopLuc(x)}${x.ai?', máy '+esc(x.ai)+' ghi':''}${x.gc?'<br>'+esc(x.gc):''}${bo?`<br>Đã bỏ${x.bo.ai?', máy '+esc(x.bo.ai):''}, ${lucBao(x.bo.t)}`:nopTreo(x)&&LS.getItem(SYNC_KEY)?'<br>Đang chờ gửi lên máy chủ':''}</small></span><strong>${fmt(x.so)}đ</strong>${bo?'':`<button type="button" class="nk-x" aria-label="Bỏ lần ghi này" data-id="${esc(x.id)}" onclick="hoiBoNop(this.dataset.id)">${ic('dong')}</button>`}</div>`; }
+
+// trang Báo cáo
+function khoiNop(){ const N=camDS().map(soTM).filter(s=>s.giu||s.nop||s.thu).sort((a,b)=>b.giu-a.giu), V=NOP_NHAN.map(n=>({n,L:(db.nop||[]).filter(x=>x.den===n&&!nopBo(x)&&inKy(x.t))})).filter(v=>v.L.length), nay=nopNay(); if(!N.length&&!V.length) return '';
+  return `<section class="khoi knop"><h3>${ic('tien')}Nhân viên nộp lại tiền mặt</h3>${(db.nop||[]).length||!nay?'':'<p class="mute nhobc">Nộp tiền xong thì bấm Nộp lại, ghi số tiền và người nhận.</p>'}
+    ${N.map(s=>`<div class="nopd"><button type="button" class="nopd-t" data-k="Tiền mặt, ${esc(s.ten)}" onclick="bcTien(this.dataset.k,'')"><span><b>${esc(s.ten)}</b><small>${s.giu<0?'nộp nhiều hơn số app ghi':s.giu?(nay?'đang giữ':'còn giữ')+(s.nop?', đã nộp '+fmt(s.nop)+'đ':''):'đã nộp hết'+(s.nop?' '+fmt(s.nop)+'đ':'')}</small></span><strong class="${s.giu<0?'d':''}">${fmt(s.giu)}đ</strong></button>${nay?`<button type="button" class="nho" data-n="${esc(s.ten)}" onclick="nopLai(this.dataset.n)">Nộp lại</button>`:''}</div>`).join('')}
+    ${V.map(v=>`<button type="button" class="hbc bam nhantien" data-n="${v.n}" onclick="bcNop(this.dataset.n)"><span>${v.n} đã nhận<small>${v.L.length} lần nộp</small></span><b>${fmt(nopTong(v.L))}đ</b>${ic('mo')}</button>`).join('')}</section>`; }
+// đầu danh sách "Tiền mặt, Dũng"
+function soNop(ten,co){ if(!ten) return ''; const nay=nopNay(), chuGiu=ten+(nay?' đang giữ':' còn giữ, cuối '+kyLabel());
+  if(NOP_NHAN.includes(ten)){ const L=co?[]:(db.nop||[]).filter(x=>x.den===ten&&!nopBo(x)&&inKy(x.t)); return L.length?`<section class="khoi sonop"><button type="button" class="hbc bam nhantien" data-n="${ten}" onclick="bcNop(this.dataset.n)"><span>Nhân viên nộp lại cho ${ten}<small>${L.length} lần nộp</small></span><b>${fmt(nopTong(L))}đ</b>${ic('mo')}</button>${tongBC('Tổng '+ten+' nhận',fmt(tmCua(ten,inKy)+nopTong(L))+'đ')}</section>`:''; }
+  const s=soTM(ten), n=s.L.filter(x=>!nopBo(x)).length, dong=x=>dongNop(x,'Nộp cho '+esc(x.den));
+  if(co) return `<section class="khoi sonop"><div class="nopd"><button type="button" class="nopd-t" data-k="Tiền mặt, ${esc(ten)}" onclick="bcTien(this.dataset.k,'')"><span><b>${esc(chuGiu)}</b><small>tính chung hai cơ sở, đã trừ tiền nộp lại</small></span><strong>${fmt(s.giu)}đ</strong>${ic('mo')}</button></div></section>`;
+  return `<section class="khoi sonop">${s.truoc?hangBC('Còn giữ từ trước '+kyLabel(),fmt(s.truoc)+'đ'):''}${hangBC('Đã nộp lại'+(n?', '+n+' lần':''),(s.nop?'- ':'')+fmt(s.nop)+'đ')}${tongBC(esc(chuGiu),fmt(s.giu)+'đ',s.giu<0?'d':'')}${s.giu<0?'<p class="mute nhobc">Nộp nhiều hơn số app ghi, có thể còn phiếu chưa ghi thu tiền mặt.</p>':''}
+    ${nay?`<button type="button" class="nut vang" data-n="${esc(ten)}" onclick="nopLai(this.dataset.n)">${ic('tien')}${esc(ten)} nộp lại tiền</button>`:''}${s.L.slice(0,3).map(dong).join('')}${s.L.length>3?`<details class="nopcu"><summary>Các lần nộp trước (${s.L.length-3})</summary>${s.L.slice(3).map(dong).join('')}</details>`:''}</section>`; }
+function nopChu(ten){ if(!ten||NOP_NHAN.includes(ten)) return ''; const s=soTM(ten); return `\n${s.truoc?`\nCòn giữ từ trước: ${fmt(s.truoc)}đ`:''}\nĐã nộp lại: ${fmt(s.nop)}đ${s.L.filter(x=>!nopBo(x)).map(x=>`\n+ ${nopLuc(x)}, nộp cho ${x.den}: ${fmt(x.so)}đ${x.gc?' ('+x.gc+')':''}`).join('')}\n${ten} ${nopNay()?'đang giữ':'còn giữ'}: ${fmt(s.giu)}đ`; }
+// bấm "Khánh đã nhận": từng lần nộp
+function bcNop(den){ const L=(db.nop||[]).filter(x=>x.den===den&&inKy(x.t)).sort(nopMoi), C=L.filter(x=>!nopBo(x)), N=new Map(), T=new Map(); L.forEach(x=>{ const d=dayOf(x.t); if(!N.has(d)) N.set(d,[]); N.get(d).push(x); }); C.forEach(x=>T.set(x.tu,(T.get(x.tu)||0)+Number(x.so)));
+  openSheet(`<div class="top"><h2>Tiền mặt nộp cho ${esc(den)}<small>${kyLabel()}</small></h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${tongBC(C.length+' lần nộp',fmt(nopTong(C))+'đ','x')}${T.size>1?`<section class="khoi tomtat">${[...T].map(([n,t])=>hangBC(esc(n)+' nộp',fmt(t)+'đ')).join('')}</section>`:''}
+    ${L.length?[...N].map(([d,R])=>`<div class="dauco ngaybc"><b>${ngayThu(d)}</b><span>${fmt(nopTong(R))}đ</span></div>`+R.map(x=>dongNop(x,esc(x.tu)+' nộp')).join('')).join(''):'<div class="empty">Chưa có lần nộp nào.</div>'}`,'nop'+den); nhoBC('tiền nộp cho '+den,()=>bcNop(den)); }
+
+// bấm "Dũng nộp lại tiền": sửa số tiền nếu nộp một phần, bấm người nhận là ghi luôn
+function nopLai(ten){ if(hoiTen(()=>nopLai(ten))) return; const giu=giuNay(ten), n=today();
+  const d=hopNho(`<h3>${esc(ten)} nộp lại tiền</h3><p>${giu>0?`Đang giữ <b>${fmt(giu)}đ</b> tiền mặt của khách. Nộp một phần thì sửa số.`:`Theo app thì ${esc(ten)} không còn giữ tiền mặt của khách.`}</p>
+    <label>Số tiền nộp<input id="nopSo" ${TELA} autocomplete="off" enterkeyhint="done" placeholder="Số tiền nộp" value="${giu>0?fmt(giu):''}"></label><p class="nop-con" aria-live="polite"></p>
+    <details><summary>Nộp hôm khác, thêm ghi chú</summary><label>Ngày nộp<input id="nopNgay" type="date" value="${n}" max="${n}"></label><label>Ghi chú<input id="nopGc" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="VD: đã trừ 50k tiền ship"></label></details>
+    <div class="ainhan">${NOP_NHAN.filter(x=>x!==ten).map(x=>`<button type="button" class="nut vang" data-den="${x}">Nộp cho ${x}</button>`).join('')}</div><button type="button" class="nut phu">Bỏ</button>`); d.classList.add('nopf');
+  const so=d.querySelector('#nopSo'), con=d.querySelector('.nop-con'), tinh=()=>{ const v=parseTien(so.value), c=giu-v; con.classList.toggle('do',!!v&&c<0); con.textContent=!v?'':c>0?`Nộp xong ${ten} còn giữ ${fmt(c)}đ`:c<0?`Nhiều hơn số app ghi ${fmt(-c)}đ`:'Nộp hết, không còn giữ đồng nào'; }; tinh();
+  d.querySelector('.phu').onclick=()=>{ if(PAD&&PAD.el===so) padDong(true); else d.remove(); }; // đang mở bàn phím số mà bấm lùi thì chỉ cất bàn phím
+  so.addEventListener('input',()=>{ liveTien(so); tinh(); }); so.addEventListener('blur',()=>{ so.value=fmtTien(so.value); }); new MutationObserver(()=>d.classList.toggle('cao',so.classList.contains('npOn'))).observe(so,{attributes:true,attributeFilter:['class']}); so.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); so.blur(); } });
+  d.querySelectorAll('[data-den]').forEach(b=>{ b.onclick=()=>{ const v=parseTien(so.value), g=d.querySelector('#nopNgay').value, ngay=g&&g<n?g:n, gc=d.querySelector('#nopGc').value.trim(); if(!v){ con.classList.add('do'); con.textContent='Nhập số tiền nộp đã'; return; }
+    const ghi=()=>{ d.remove(); ghiNop(ten,b.dataset.den,v,ngay===n?Date.now():new Date(ngay+'T12:00:00').getTime(),gc); }; if(v>giu) ask(`Nộp ${fmt(v)}đ, nhiều hơn số app ghi ${ten} đang giữ (${fmt(Math.max(0,giu))}đ). Vẫn ghi?`,ghi); else ghi(); }; }); }
+function ghiNop(tu,den,so,t,gc){ const x=nopChuan({id:'nop'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tu,den,so,t,l:Date.now(),ai:toi(),gc}); (db.nop=db.nop||[]).push(x); localSave(); guiNop(); veNop(); const g=giuNay(tu);
+  tbBao(`💵 ${tu} nộp ${fmt(so)}đ cho ${den}`,[dayOf(x.t)!==dayOf(x.l)?'Nộp ngày '+bcNgayNho(x.t):'',g>0?`${tu} còn giữ ${fmt(g)}đ`:g<0?`Nhiều hơn số app ghi ${fmt(-g)}đ`:'Đã nộp hết',gc?'Ghi chú: '+gc:'',toi()?'Máy '+toi()+' ghi':''].filter(Boolean).join('\n')); toast(`Đã ghi ${tu} nộp ${fmt(so)}đ cho ${den}`,'Hoàn tác',()=>boNop(x.id,1)); }
+function hoiBoNop(id){ if(hoiTen(()=>hoiBoNop(id))) return; const x=nopTim(id); if(x&&!nopBo(x)) ask(`Bỏ lần ghi ${x.tu} nộp ${fmt(x.so)}đ cho ${x.den}?`,()=>boNop(id,1)); }
+function boNop(id,k){ const x=nopTim(id); if(!x||nopBo(x)===!!k) return; x.bo={t:Math.max(Date.now(),((x.bo||{}).t||0)+1),ai:toi(),k:k?1:0}; localSave(); guiNop(); veNop(); const g=giuNay(x.tu);
+  tbBao(`${k?'↩ Bỏ ghi':'💵 Ghi lại'}: ${x.tu} nộp ${fmt(x.so)}đ cho ${x.den}`,[g>0?`${x.tu} đang giữ ${fmt(g)}đ`:'',toi()?'Máy '+toi()+(k?' bỏ':' ghi'):''].filter(Boolean).join('\n')); toast(k?'Đã bỏ lần ghi này':'Đã ghi lại',k?'Hoàn tác':'',()=>boNop(id,0)); }
 
 function viewBC(){
   const d=bcData(), T=d.theoNV.reduce((a,r)=>({so:a.so+r.so,sv:a.sv+r.sv,dt:a.dt+r.dt}),{so:0,sv:0,dt:0}), mx=Math.max(1,...d.theoNV.map(r=>r.dt)), cho=db.phieu.filter(choLay).length, o=(k,i,l,b,s,m)=>`<button type="button" class="kpi2 ${m||''}" onclick="bcDetail('${k}')"><span>${ic(i)}${l}</span><b>${b}</b><small>${s}</small></button>`;
@@ -4469,6 +4539,7 @@ function viewBC(){
   <section class="khoi"><h3>${ic('khach')}Công từng người, ${kyLabel()}</h3><p class="mute nhobc">Chỉ tính việc khách đã trả tiền trong kỳ, đã trừ tiền order. Bấm tên để xem từng phiếu.</p>
     ${d.theoNV.map(r=>`<button type="button" class="nvbc" onclick="bcNV('${esc(r.n)}')"><span class="nvbc-h"><b>${esc(r.n)}</b><small>${r.sv} việc, ${r.so} phiếu</small><strong>${fmt(r.dt)}đ</strong></span><i><u style="width:${Math.round(r.dt/mx*100)}%"></u></i></button>`).join('')}${T.sv?`<button type="button" class="tongbc bam" onclick="bcCongTat()"><span>Tổng ${T.sv} việc</span><b>${fmt(T.dt)}đ</b></button>`:tongBC('Tổng 0 việc','0đ')}</section>
   <section class="khoi"><h3>${ic('tien')}Tiền đã thu nằm ở đâu</h3>${d.noi.length?'<p class="mute nhobc">Bấm dòng nào ra đúng các phiếu của dòng đó để đối chiếu.</p>'+hangTien(d.pays)+`<h4 class="phubc">Chia theo cơ sở</h4>`+Object.keys(CO).map(c=>hangBam('',c,CO[c],d.pays.filter(r=>(r.x.co||r.p.co)===c))).join(''):'<p class="mute nhobc">Chưa thu khoản nào.</p>'}</section>
+  ${khoiNop()}
   <section class="khoi"><h3>${ic('canh')}Phiếu còn thiếu thông tin</h3>${bcThieuHTML(d.nhan)}</section>
   <button type="button" class="nut vang" style="width:100%" onclick="copyText(baoCaoText())">${ic('chep')}Sao chép báo cáo</button>`;
 }
@@ -5037,11 +5108,12 @@ function gopAnh(rem,loc){
   out.anh=undefined; try{ gopNhan(out,rem,loc); }catch(e){} return out;
 }
 function applyPull(recs){
+  try{ nopNhan(recs); }catch(e){ console.error(e); }
   const giuBao=baoTruocKeo(recs); recs=recs.slice().sort((a,b)=>(a.tbl==='xoa'?0:1)-(b.tbl==='xoa'?0:1));
   window.PULL_DOI=(window.PULL_DOI||0)+recs.filter(x=>x.tbl!=='seq'&&!(snap[x.tbl+'|'+x.id]&&snap[x.tbl+'|'+x.id].u>=x.u)).length;
   recs.forEach(x=>{
     const k=x.tbl+'|'+x.id, old=snap[k];
-    if(x.tbl==='seq') return;
+    if(x.tbl==='seq'||x.tbl==='nop') return;
     // Tự vá: máy chủ còn phiếu mà máy này bị thiếu (không phải do bấm xóa) thì lấy lại
     if(old && old.u>=x.u){ if(x.tbl==='phieu'&&!x.del&&x.rec&&!(db.xoaIds||{})[x.id]&&!db.phieu.some(p=>String(p.id)===x.id)){ db.phieu.push(x.rec); db.phieu.sort((a,b)=>b.ngayNhan-a.ngayNhan); snap[k]={u:x.u,f:fp(x.rec),del:false}; window.PULL_DOI=(window.PULL_DOI||0)+1; } return; }
     if(x.tbl==='phieu'){
@@ -5136,7 +5208,7 @@ async function sync(){
     if(!g.ok) throw new Error(g.error);
     window.SYNC_LAI=0; applyPull(g.recs); if(lai&&!changes.length) window.SYNC_LAI=1;
     localSave(); saveSnap(); if(window.SYNC_LAI) queueSync();
-    setSyncMsg('Đã đồng bộ '+hm(Date.now())); window.SYNC_LOI=0; window.SYNC_OK_T=Date.now(); canhBaoSync();
+    setSyncMsg('Đã đồng bộ '+hm(Date.now())); window.SYNC_LOI=0; window.SYNC_OK_T=Date.now(); canhBaoSync(); guiNop();
     if(boTrungDv()){ localSave(); window.PULL_DOI=(window.PULL_DOI||0)+1; setTimeout(()=>{ try{ sync(); }catch(e){} },3000); }
     if(window.PULL_DOI&&!$('#sheet').classList.contains('show')) bgRender(); window.PULL_DOI=0;
   }catch(e){
