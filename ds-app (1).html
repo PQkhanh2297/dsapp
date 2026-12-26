@@ -899,6 +899,9 @@ body[data-tab=nhan] main,#sheetBox{overflow-anchor:none}
 .thukhac{padding:0}.thukhac>summary{display:flex;align-items:center;justify-content:space-between;padding:12px;font-weight:700;font-size:14.5px;cursor:pointer;color:var(--mute)}.thukhac>summary b{color:var(--vang);font-variant-numeric:tabular-nums}.thukhac[open]{padding:0 12px 12px}.thukhac[open]>summary{padding:12px 0 4px}
 .cktreo{width:100%;display:flex;align-items:center;gap:11px;margin:0 0 9px;padding:10px 12px;border-radius:14px;background:#182742;border:1px solid #3f6cb8;color:#cfdcf2;text-align:left;font-size:13px;line-height:1.35}.cktreo span{flex:1;min-width:0}.cktreo b{display:block;font-size:15px;color:#fff}.cktreo .ic{flex:none;color:#8fbaff}.locbao{margin:0 0 9px}
 .hoi-n h3{margin:0 0 6px;font-size:18px;line-height:1.3}.hoi-n p{margin:0 0 13px;font-size:14.5px;line-height:1.5;color:var(--mute)}.hoi-n p b{color:var(--vang)}.ainhan{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}.hoi-n>.phu{width:100%}.nut.ck{background:#1f4f9e}.v-bao{--m:#7fd8a4}.v-ck{--m:#8fbaff}
+.hbc.bam{width:100%;align-items:center;gap:8px;min-height:46px;border-radius:0;background:transparent;color:inherit;text-align:left;font-weight:400}.hbc.bam>span{flex:1;min-width:0;line-height:1.3}.hbc.bam small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}.hbc.bam b{font-weight:800}.hbc.bam>.ic{width:15px;height:15px;flex:none;color:var(--mute)}.hbc.bam:active,.dbc:active,.tongbc.bam:active{background:#2a1f16}.hbc.bam:disabled{opacity:.5}
+.phubc{margin:12px 0 2px;font-size:13px;font-weight:700;color:var(--mute)}.tongbc.bam{width:100%;color:var(--mute);text-align:left}.ngaybc b::before{background:var(--vang)!important}.dbc.vua{background:#2c2015;box-shadow:-8px 0 0 #2c2015,8px 0 0 #2c2015}.tomtat{margin:0 0 4px}.sheet .top h2 small{display:block;font-size:13.5px;font-weight:600;color:var(--mute);line-height:1.35}.chepbc{width:100%;margin-top:14px}
+header .hieu{flex:none}header .phai{min-width:0;flex:1;justify-content:flex-end}#co-now{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:8px}#co-now .sc{margin-right:6px;vertical-align:1px}header .nutdau{flex:none}@media(max-width:385px){header{padding:0 11px}header .hieu{gap:8px}header .hieu img{height:29px}header .phai{gap:8px}#co-now{font-size:12px;padding-left:4px}#co-now .sc{margin-right:5px}}
 </style>
 </head>
 <body>
@@ -3367,7 +3370,7 @@ const fmt = n => (Number(n)||0).toLocaleString('vi-VN');
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TELA=TOUCH?'type="text" inputmode="none" readonly data-pad="1"':'type="tel" inputmode="numeric"';
 let PAD=null;
-const BUILD='2026-12-23n';
+const BUILD='2026-12-26a';
 let UPD_T=0;
 async function ktBanMoi(){ if(Date.now()-UPD_T<5*60e3) return; UPD_T=Date.now(); try{ const r=await fetch('https://pqkhanh2297.github.io/dsapp/ds-app%20(1).html?t='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/); if(m&&m[1]!==BUILD){ const ok=()=>!PAD&&!(document.activeElement&&kbIn(document.activeElement))&&!LUU_DANG; if(ok()){ toast('Đang cập nhật bản mới…'); try{ if(typeof flushAll==='function') flushAll(); }catch(_){} try{ if(sessionStorage.getItem('dhtt_moi')===m[1]) return; sessionStorage.setItem('dhtt_moi',m[1]); const c=await caches.open(SW_KHO); await c.put(location.origin+location.pathname,new Response(t,{headers:{'content-type':'text/html; charset=utf-8'}})); }catch(_){} setTimeout(()=>location.reload(),800); } } }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ktBanMoi(); });
@@ -3843,7 +3846,7 @@ function listHTML(){ if(!DS_L.length) return '<div class="empty">Không có phi�
 
 function prewarmAnh(p){ clearTimeout(window._pwT); if(!(p.anhSau||[]).length) return; window._pwT=setTimeout(()=>{ (p.anhSau||[]).forEach(u=>{ const id=driveId(u); if(id&&!IMG_CACHE[id]) layAnhData(id).catch(()=>{}); }); if(choLay(p)) (window.requestIdleCallback||setTimeout)(()=>{ try{ sauBlob(p).catch(()=>{}); }catch(e){} }); },900); }
 function openPhieu(id){
-  const p = db.phieu.find(x=>x.id===id); if(!p||LAM_NGAM) return; if(LIVEP!==id) PICKP=false; LIVEP=id; prewarmAnh(p);
+  const p = db.phieu.find(x=>x.id===id); if(!p||LAM_NGAM) return; if(LIVEP!==id) PICKP=false; LIVEP=id; if(BC_VE&&BC_VE.id!==id) BC_VE=null; prewarmAnh(p);
   const tong = tongPhieu(p);
   openSheet(`
     ${dauPhieu(p)}
@@ -3876,7 +3879,7 @@ function msgZalo(p){
 // Đồ đã làm xong (kể cả đã trả khách) → tin xin đánh giá 5⭐ kèm link; đồ mới nhận → tin báo đã nhận
 function msgGui(p){ return (choLay(p)||(daTraKH(p)&&(p.anhSau||[]).length)||(p.items||[]).length&&(p.items||[]).every(i=>i.xong)) ? msgDanhGia(p) : msgZalo(p); }
 function msgLay(p){
-  const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Cạnh trường THPT Cửa Lò 2, Đ. Nguyễn Huệ, Cửa Lò)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
+  const x=xungKH(p), noi=p.co==='cualo'?'cơ sở Cửa Lò (Đ/c: Đường Nguyễn Huệ, Cạnh trường THPT Cửa Lò 2, Phường Cửa Lò, Nghệ An)':'cơ sở Vinh (Đ/c: 190 Hà Huy Tập, TP Vinh)';
   const xong=p.items.filter(i=>i.xong), con=p.items.filter(i=>!i.xong), het=p.buoc===2||!con.length;
   if(het) return `Dạ em chào ${x}, Đồ của mình (phiếu ${p.ma}) bên em làm xong rồi ạ. Mình qua ${noi} lấy giúp em nhé, tiệm mở cửa từ 7:30 đến 17:00 hằng ngày. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
   return `Dạ em chào ${x}, bên em đã làm xong ${dsMon(xong)} (phiếu ${p.ma}) rồi ạ. Phần ${dsMon(con)} em đang làm tiếp, xong em báo mình liền. Mình có thể qua ${noi} lấy trước phần đã xong, tiệm mở cửa từ 7:30 đến 17:00 hằng ngày ạ. Em cảm ơn A/C đã tin tưởng SPA Đồ Hiệu Tử Tế ạ!`;
@@ -4352,7 +4355,7 @@ function bcNV(n){
   const cong=x=>x.it.reduce((u,i)=>u+congOf(i),0), von=x=>x.it.reduce((u,i)=>u+vonOf(i),0), tong=g.reduce((t,x)=>t+cong(x),0), tv=g.reduce((t,x)=>t+von(x),0);
   openSheet(`<div class="top"><h2>${esc(n)}, ${kyLabel()}</h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>
     <div class="khso"><div><b>${g.length}</b><span>phiếu</span></div><div><b>${g.reduce((t,x)=>t+x.it.length,0)}</b><span>việc</span></div><div><b>${fmt(tong)}đ</b><span>công${tv?', đã trừ order '+fmt(tv)+'đ':''}</span></div></div>
-    ${g.length?chiaCo(g,x=>locOf(x.p),x=>dongBC(x.p,gomViec(x.it),fmt(cong(x))+'đ',von(x)?'order '+fmt(von(x))+'đ':'nhận '+bcNgayNho(x.p.ngayNhan)),R=>R.length+' phiếu, '+fmt(R.reduce((t,x)=>t+cong(x),0))+'đ'):'<div class="empty">Chưa có đơn nào.</div>'}`,'nv'+n);
+    ${g.length?chiaCo(g,x=>locOf(x.p),x=>dongBC(x.p,gomViec(x.it),fmt(cong(x))+'đ',von(x)?'order '+fmt(von(x))+'đ':'nhận '+bcNgayNho(x.p.ngayNhan)),R=>R.length+' phiếu, '+fmt(R.reduce((t,x)=>t+cong(x),0))+'đ'):'<div class="empty">Chưa có đơn nào.</div>'}`,'nv'+n); nhoBC('công '+n,()=>bcNV(n));
 }
 function kyLabel(){ return bcKy==='ngay' ? 'ngày '+bcNgay.split('-').reverse().join('/') : 'tháng '+bcThang.split('-').reverse().join('/'); }
 function bcDoiHTML(){
@@ -4423,10 +4426,40 @@ function bcDetail(k){
   const d=bcData(), so=p=>esc(p.sdt||'chưa có SĐT'); let ten='', body='';
   if(k==='nhan'||k==='dt'){ const L=d.nhan.slice().sort((a,b)=>k==='dt'?tongPhieu(b)-tongPhieu(a):b.ngayNhan-a.ngayNhan); ten=(k==='nhan'?'Phiếu nhận, ':'Doanh thu, ')+kyLabel(); body=tongBC(L.length+' phiếu',fmt(d.doanhThu)+'đ')+L.map(p=>dongBC(p,`${hm(p.ngayNhan)} ${bcNgayNho(p.ngayNhan)} · ${gomViec(p.items||[],true)}`,fmt(tongPhieu(p))+'đ',daTra(p)?'đã trả đủ':daThu(p)>0?'còn '+fmt(conLai(p))+'đ':'chưa trả',daTra(p)?'x':'d')).join(''); }
   else if(k==='thu'){ const by={}; d.pays.forEach(({x})=>{ const t=ttTen(x); by[t]=(by[t]||0)+Number(x.so); }); const g=new Map(); d.pays.slice().sort((a,b)=>b.x.t-a.x.t).forEach(r=>{ if(!g.has(r.p.id)) g.set(r.p.id,{p:r.p,xs:[]}); g.get(r.p.id).xs.push(r.x); });
-    ten='Đã thu, '+kyLabel(); body=tongBC(d.pays.length+' lần thu',fmt(d.tm+d.ck+d.khac)+'đ','x')+`<section class="khoi">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([a,v])=>hangBC(esc(a),fmt(v)+'đ')).join('')||'<p class="mute nhobc">Chưa thu khoản nào.</p>'}</section>`+[...g.values()].map(({p,xs})=>{ xs.sort((a,b)=>a.t-b.t); return dongBC(p,xs.map(x=>`${hm(x.t)} ${bcNgayNho(x.t)}, ${esc(ttTen(x))}${xs.length>1?' '+fmt(x.so)+'đ':''}`).join('<br>'),fmt(xs.reduce((t,x)=>t+Number(x.so),0))+'đ',daTra(p)?'đã trả đủ':'còn '+fmt(conLai(p))+'đ',daTra(p)?'x':'d'); }).join(''); }
+    ten='Đã thu, '+kyLabel(); body=tongBC(d.pays.length+' lần thu',fmt(d.tm+d.ck+d.khac)+'đ','x')+`<section class="khoi">${hangTien(d.pays)||'<p class="mute nhobc">Chưa thu khoản nào.</p>'}</section>`+[...g.values()].map(({p,xs})=>{ xs.sort((a,b)=>a.t-b.t); return dongBC(p,xs.map(x=>`${hm(x.t)} ${bcNgayNho(x.t)}, ${esc(ttTen(x))}${xs.length>1?' '+fmt(x.so)+'đ':''}`).join('<br>'),fmt(xs.reduce((t,x)=>t+Number(x.so),0))+'đ',daTra(p)?'đã trả đủ':'còn '+fmt(conLai(p))+'đ',daTra(p)?'x':'d'); }).join(''); }
   else { const L=d.chuaTra.slice().sort((a,b)=>conLai(b)-conLai(a)); ten='Còn nợ, phiếu nhận '+kyLabel(); body=tongBC(L.length+' phiếu',fmt(d.chuaTien)+'đ','d')+L.map(p=>dongBC(p,`${so(p)} · ${TT_CHU[stOf(p).k]}`,fmt(conLai(p))+'đ',daThu(p)>0?`đã thu ${fmt(daThu(p))}đ`:'chưa thu đồng nào','d')).join(''); }
-  openSheet(`<div class="top"><h2>${ten}</h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${body||'<div class="empty">Không có phiếu nào</div>'}`,'bc'+k);
+  openSheet(`<div class="top"><h2>${ten}</h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${body||'<div class="empty">Không có phiếu nào</div>'}`,'bc'+k); nhoBC(ten.split(',')[0],()=>bcDetail(k));
 }
+/* ---------- Báo cáo: bấm dòng nào ra đúng các phiếu của dòng đó để đối chiếu ----------
+   Từ danh sách vào xem một phiếu, đóng phiếu hoặc bấm lùi thì về lại danh sách, đúng chỗ đang xem. */
+var BC_MO=null, BC_VE=null;
+function nhoBC(ten,ve){ BC_MO={ten,ve,k:SHK}; BC_VE=null; LIVEP=null; }
+function phieuBC(id){ BC_VE=BC_MO&&BC_MO.k===SHK&&$('#sheet').classList.contains('show')?{id,ten:BC_MO.ten,ve:BC_MO.ve,y:$('#sheetBox').scrollTop}:null; openPhieu(id); }
+function veBC(){ const v=BC_VE; if(!v){ closeSheet(); return; } BC_VE=null; v.ve(); const bx=$('#sheetBox'), e=bx.querySelector('[data-bc="'+v.id+'"]'); bx.scrollTop=v.y; if(!e) return; e.classList.add('vua');
+  const canh=()=>{ if(!e.isConnected||!e.classList.contains('vua')) return; const r=e.getBoundingClientRect(), b=bx.getBoundingClientRect(); if(r.top<b.top+8||r.bottom>b.bottom-8) e.scrollIntoView({block:'center'}); }; canh(); requestAnimationFrame(()=>requestAnimationFrame(canh)); setTimeout(canh,120); }
+function dongPhieu(){ if(BC_VE&&SHK==='p'+BC_VE.id) veBC(); else closeSheet(); }
+
+const congTien=L=>L.reduce((t,r)=>t+Number(r.x.so||0),0), demPhieuThu=L=>new Set(L.map(r=>r.p.id)).size;
+function hangBam(k,co,ten,L){ return `<button type="button" class="hbc bam" data-k="${esc(k)}" data-co="${co}" onclick="bcTien(this.dataset.k,this.dataset.co)"${L.length?'':' disabled'}><span>${esc(ten)}<small>${demPhieuThu(L)} phiếu</small></span><b>${fmt(congTien(L))}đ</b>${ic('mo')}</button>`; }
+function hangTien(pays,co){ const m=new Map(); pays.forEach(r=>{ const k=ttTen(r.x); if(!m.has(k)) m.set(k,[]); m.get(k).push(r); }); return [...m].sort((a,b)=>congTien(b[1])-congTien(a[1])).map(([k,L])=>hangBam(k,co||'',k,L)).join(''); }
+// k: tiền nằm ở đâu ("Tiền mặt, Dũng"), co: cơ sở. Bỏ trống cái nào thì lấy hết cái đó
+function tienLoc(k,co){ return bcData().pays.filter(r=>(!k||ttTen(r.x)===k)&&(!co||(r.x.co||r.p.co)===co)).sort((a,b)=>b.x.t-a.x.t); }
+function theoNgay(L){ const N=new Map(); L.forEach(r=>{ const d=dayOf(r.x.t); if(!N.has(d)) N.set(d,[]); N.get(d).push(r); }); return [...N]; }
+const ngayThu=d=>['CN','T2','T3','T4','T5','T6','T7'][new Date(d+'T12:00:00').getDay()]+', '+d.slice(8)+'/'+d.slice(5,7);
+function monThu(p,x){ const L=(p.items||[]).filter(i=>i.traId!=null&&String(i.traId)===String(x.id)); return L.length?gomViec(L):'thu một phần'; }
+function bcTien(k,co){ const L=tienLoc(k,co), ten=k||CO[co]||'Đã thu', N=theoNgay(L), nhieu=bcKy!=='ngay';
+  const dong=({p,x})=>dongBC(p,`${hm(x.t)}${k?'':', '+esc(ttTen(x))} · ${monThu(p,x)}`,fmt(x.so)+'đ',x.xn?esc(x.xn)+' thấy tiền vào':daTra(p)?'đã trả đủ':'còn '+fmt(conLai(p))+'đ',daTra(p)?'x':'d');
+  openSheet(`<div class="top"><h2>${esc(ten)}<small>${k&&co?CO[co]+', ':''}${kyLabel()}</small></h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${tongBC(L.length+' lần thu, '+demPhieuThu(L)+' phiếu',fmt(congTien(L))+'đ','x')}
+    ${!k&&L.length?`<section class="khoi tomtat">${hangTien(L,co)}</section>`:''}
+    ${L.length?N.map(([d,R])=>(nhieu?`<div class="dauco ngaybc"><b>${ngayThu(d)}</b><span>${R.length} lần, ${fmt(congTien(R))}đ</span></div>`:'')+R.map(dong).join('')).join('')+`<button type="button" class="nut phu chepbc" data-k="${esc(k||'')}" data-co="${co||''}" onclick="copyText(bcTienText(this.dataset.k,this.dataset.co))">${ic('chep')}Chép danh sách này</button>`:'<div class="empty">Chưa thu khoản nào.</div>'}`,'tien'+(k||'')+'|'+(co||''));
+  nhoBC(ten,()=>bcTien(k,co)); }
+function bcTienText(k,co){ const L=tienLoc(k,co); return `${[k||CO[co]||'Đã thu',k&&co?CO[co]:'',kyLabel()].filter(Boolean).join(', ')}\n${L.length} lần thu, tổng ${fmt(congTien(L))}đ\n`+theoNgay(L).map(([d,R])=>`\n${ngayThu(d)}: ${fmt(congTien(R))}đ\n`+R.map(({p,x})=>`- ${p.ma} ${hoaDau(p.ten||'Khách lẻ')}: ${fmt(x.so)}đ${k?'':', '+ttTen(x)}`).join('\n')).join('\n'); }
+// Bấm dòng Tổng việc: công của tất cả mọi người, chia theo từng người
+function bcCongTat(){ const V=paidItems(), T=new Map(); V.forEach(({p,i})=>{ const n=i.nv||p.nv||'Chưa gán nhân viên'; if(!T.has(n)) T.set(n,new Map()); const m=T.get(n); if(!m.has(p)) m.set(p,[]); m.get(p).push(i); });
+  const cong=L=>L.reduce((t,i)=>t+congOf(i),0), von=L=>L.reduce((t,i)=>t+vonOf(i),0), D=[...T].map(([n,m])=>({n,G:[...m].sort((a,b)=>b[0].ngayNhan-a[0].ngayNhan)})).map(x=>Object.assign(x,{sv:x.G.reduce((t,g)=>t+g[1].length,0),dt:x.G.reduce((t,g)=>t+cong(g[1]),0)})).sort((a,b)=>b.dt-a.dt);
+  openSheet(`<div class="top"><h2>Công cả tiệm<small>${kyLabel()}</small></h2><button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div>${tongBC('Tổng '+V.length+' việc, '+new Set(V.map(r=>r.p.id)).size+' phiếu',fmt(D.reduce((t,x)=>t+x.dt,0))+'đ','x')}
+    ${D.map(x=>`<div class="dauco ngaybc"><b>${esc(x.n)}</b><span>${x.sv} việc, ${fmt(x.dt)}đ</span></div>`+x.G.map(([p,L])=>dongBC(p,gomViec(L),fmt(cong(L))+'đ',von(L)?'order '+fmt(von(L))+'đ':'nhận '+bcNgayNho(p.ngayNhan))).join('')).join('')}`,'nvtat'); nhoBC('công cả tiệm',()=>bcCongTat()); }
+
 function viewBC(){
   const d=bcData(), T=d.theoNV.reduce((a,r)=>({so:a.so+r.so,sv:a.sv+r.sv,dt:a.dt+r.dt}),{so:0,sv:0,dt:0}), mx=Math.max(1,...d.theoNV.map(r=>r.dt)), cho=db.phieu.filter(choLay).length, o=(k,i,l,b,s,m)=>`<button type="button" class="kpi2 ${m||''}" onclick="bcDetail('${k}')"><span>${ic(i)}${l}</span><b>${b}</b><small>${s}</small></button>`;
   return `${bcPickHTML()}
@@ -4434,8 +4467,8 @@ function viewBC(){
   ${bcDoiHTML()}
   ${cho?`<button type="button" class="dongcho" onclick="filt.st='cho';filt.co='all';filt.q='';go('phieu')">${ic('xong')}<span><b>${cho}</b> phiếu xong, chờ khách tới lấy</span>${ic('mo')}</button>`:''}
   <section class="khoi"><h3>${ic('khach')}Công từng người, ${kyLabel()}</h3><p class="mute nhobc">Chỉ tính việc khách đã trả tiền trong kỳ, đã trừ tiền order. Bấm tên để xem từng phiếu.</p>
-    ${d.theoNV.map(r=>`<button type="button" class="nvbc" onclick="bcNV('${esc(r.n)}')"><span class="nvbc-h"><b>${esc(r.n)}</b><small>${r.sv} việc, ${r.so} phiếu</small><strong>${fmt(r.dt)}đ</strong></span><i><u style="width:${Math.round(r.dt/mx*100)}%"></u></i></button>`).join('')}${tongBC('Tổng '+T.sv+' việc',fmt(T.dt)+'đ')}</section>
-  <section class="khoi"><h3>${ic('tien')}Tiền đã thu nằm ở đâu</h3>${d.noi.length?d.noi.slice().sort((a,b)=>b[1]-a[1]).map(([k,v])=>hangBC(esc(k),fmt(v)+'đ')).join(''):'<p class="mute nhobc">Chưa thu khoản nào.</p>'}${d.theoCo.map(r=>hangBC(`<em>${esc(r.n)}, ${r.so} phiếu có thu</em>`,fmt(r.tien)+'đ')).join('')}</section>
+    ${d.theoNV.map(r=>`<button type="button" class="nvbc" onclick="bcNV('${esc(r.n)}')"><span class="nvbc-h"><b>${esc(r.n)}</b><small>${r.sv} việc, ${r.so} phiếu</small><strong>${fmt(r.dt)}đ</strong></span><i><u style="width:${Math.round(r.dt/mx*100)}%"></u></i></button>`).join('')}${T.sv?`<button type="button" class="tongbc bam" onclick="bcCongTat()"><span>Tổng ${T.sv} việc</span><b>${fmt(T.dt)}đ</b></button>`:tongBC('Tổng 0 việc','0đ')}</section>
+  <section class="khoi"><h3>${ic('tien')}Tiền đã thu nằm ở đâu</h3>${d.noi.length?'<p class="mute nhobc">Bấm dòng nào ra đúng các phiếu của dòng đó để đối chiếu.</p>'+hangTien(d.pays)+`<h4 class="phubc">Chia theo cơ sở</h4>`+Object.keys(CO).map(c=>hangBam('',c,CO[c],d.pays.filter(r=>(r.x.co||r.p.co)===c))).join(''):'<p class="mute nhobc">Chưa thu khoản nào.</p>'}</section>
   <section class="khoi"><h3>${ic('canh')}Phiếu còn thiếu thông tin</h3>${bcThieuHTML(d.nhan)}</section>
   <button type="button" class="nut vang" style="width:100%" onclick="copyText(baoCaoText())">${ic('chep')}Sao chép báo cáo</button>`;
 }
@@ -4705,7 +4738,7 @@ function billHTML(p){
     ? `https://img.vietqr.io/image/${nh.bin}-${nh.stk}-compact2.png?amount=${conLai(p)}&addInfo=${encodeURIComponent(p.ma)}&accountName=${encodeURIComponent(nh.chu||'')}` : '';
   const ttTxt = daTra(p) ? `Đã thanh toán đủ: ${fmt(daThu(p))}đ` : daThu(p)>0 ? `Đã trả ${fmt(daThu(p))}đ, còn lại ${fmt(conLai(p))}đ` : 'Chưa thanh toán';
   return `<div class="bill">
-    <div class="bc"><img src="${LOGO_SRC}" style="width:150px;display:block;margin:0 auto 6px"><b>SPA ĐỒ HIỆU TỬ TẾ</b><br>CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An<br>CS2: 58 Nguyễn Huệ, P. Cửa Lò, Nghệ An<br>Hotline: 0365197000</div>
+    <div class="bc"><img src="${LOGO_SRC}" style="width:150px;display:block;margin:0 auto 6px"><b>SPA ĐỒ HIỆU TỬ TẾ</b><br>CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An<br>CS2: Đường Nguyễn Huệ, Cạnh trường THPT Cửa Lò 2, Phường Cửa Lò, Nghệ An<br>Hotline: 0365197000</div>
     <h1>HÓA ĐƠN</h1>
     <div>Mã phiếu: ${esc(p.ma)}<br>Khách: ${esc(p.ten||'-')}<br>Điện thoại: ${esc(p.sdt||'-')}<br>Ngày: ${new Date(p.ngayNhan).toLocaleString('vi-VN')}<br>Nhận tại: ${esc(CO[p.co])}</div>
     <hr><table class="bt"><tr><th>STT</th><th>Dịch vụ</th><th class="br">Thành tiền</th></tr>
@@ -4775,7 +4808,7 @@ function drawHD(p, logo, qr){
   if(logo){ const lh=64, lw=lh*logo.width/logo.height; g.fillStyle='#fff'; rr((W-lw-20)/2,hy,lw+20,lh+12,14); g.fill(); g.drawImage(logo,(W-lw)/2,hy+6,lw,lh); hy+=lh+12+14; }
   T('SPA ĐỒ HIỆU TỬ TẾ',W/2,hy+10,'bold 26px Arial','#fff','center'); hy+=34;
   T('CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An',W/2,hy,'16px Arial','#d1fae5','center'); hy+=22;
-  T('CS2: Cạnh THPT Cửa Lò 2, Nguyễn Huệ, Cửa Lò',W/2,hy,'16px Arial','#d1fae5','center'); hy+=24;
+  T('CS2: Đường Nguyễn Huệ, Cạnh trường THPT Cửa Lò 2, Phường Cửa Lò, Nghệ An',W/2,hy,'16px Arial','#d1fae5','center',W-2*pad-24); hy+=24;
   T('Hotline: 0365197000',W/2,hy,'bold 17px Arial','#fde047','center'); }
   y+=hdH+18;
   if(!GON){ T('HÓA ĐƠN',W/2,y+14,'bold 30px Arial','#fbbf24','center'); y+=38; }
@@ -4929,6 +4962,7 @@ window.addEventListener('popstate', e=>{
     const hh=document.querySelector('.hoi:not(#knBox)'); if(hh){ (hh.querySelector('.phu')||{click(){ hh.remove(); }}).click(); if($('#sheet').classList.contains('show')||VIEWER) history.pushState({t:tab,sheet:1,g:1},''); }
     else if(VIEWER){ closeViewer(true); }
     else if(TU_TIM&&TK&&$('#sheet').classList.contains('show')&&/^p/.test(SHK||'')&&!document.getElementById('knBox')){ veKetQua(); history.pushState({t:tab,sheet:1,g:1},''); }
+    else if(BC_VE&&!editP&&SHK==='p'+BC_VE.id&&$('#sheet').classList.contains('show')&&!kb){ veBC(); history.pushState({t:tab,sheet:1,g:1},''); }
     else if(kb){ kb.remove(); }
     else if(b2){ b2.remove(); }
     else if($('#sheet').classList.contains('show')){ if(editP){ editSaveQuiet(); } anSheet(); }
@@ -5227,7 +5261,7 @@ function cuonThem(){ const s=document.getElementById('dsThem'); if(!s) return; i
 let SHK=null;
 
 
-function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); moTrang(); ANH_MO=''; SHK=null; TU_TIM=false; veNot(); if(BAO_CHO) baoHen(2500); }
+function anSheet(){ $('#sheet').classList.remove('show'); document.body.classList.remove('comat'); moTrang(); ANH_MO=''; SHK=null; TU_TIM=false; BC_MO=BC_VE=null; veNot(); if(BAO_CHO) baoHen(2500); }
 
 
 
@@ -5601,9 +5635,9 @@ function hdVe(p,k,logo,qr,anh,gon,SC){
     const a=huy(P,gon?18:26,lw); chu(P,(gon?18:26)+a+4,lw);
     T('Hóa đơn',X2,gon?76:92,F(gon?46:54,700,1),M.d1,'right'); T(D.ma,X2,gon?112:134,F(gon?26:30,800),'#fffaf0','right'); T('Ngày nhận '+D.ngay,X2,gon?140:166,F(17,400),M.d2,'right'); if(!gon) T('Hotline 0365 197 000',X2,192,F(17,600),M.d1,'right'); y=h+(gon?30:40); }
   else if(M.dau==='giua'){ const lw=gon?130:168; y=gon?22:34; y+=huy((W-lw)/2,y,lw)+6; y+=chu((W-lw)/2,y,lw)+(gon?14:22); KE(y,M.chu,1.5); T('Hóa đơn',P,y+(gon?44:52),F(gon?34:40,700,1),M.chu); T(D.ma,X2,y+(gon?32:36),F(24,800),M.chu,'right'); T('Ngày nhận '+D.ngay,X2,y+(gon?56:62),F(16,400),M.mo,'right'); y+=gon?66:78; KE(y); y+=gon?28:36; }
-  else { const h=gon?150:246; g.save(); O(P-12,22,W-2*P+24,h,26); g.clip(); da(P-12,22,W-2*P+24,h); g.restore(); g.strokeStyle='#b98f4a'; g.lineWidth=1.5; O(P-12,22,W-2*P+24,h,26); g.stroke();
+  else { const h=gon?150:270; g.save(); O(P-12,22,W-2*P+24,h,26); g.clip(); da(P-12,22,W-2*P+24,h); g.restore(); g.strokeStyle='#b98f4a'; g.lineWidth=1.5; O(P-12,22,W-2*P+24,h,26); g.stroke();
     const lw=gon?112:150, a=huy(gon?P+14:(W-lw)/2,gon?34:36,lw); chu(gon?P+14:(W-lw)/2,(gon?34:36)+a+3,lw); if(gon){ T('Hóa đơn',X2-14,86,F(42,700,1),M.d1,'right'); T(D.ma+' · '+D.ngay,X2-14,122,F(20,600),'#fffaf0','right'); y=22+h+30; }
-    else { T('CS1: 190 Hà Huy Tập, TP Vinh   ·   CS2: 58 Nguyễn Huệ, Cửa Lò',W/2,226,F(17,400),M.d2,'center',W-2*P); T('Hotline 0365 197 000',W/2,252,F(18,800),M.d1,'center'); y=22+h+50; T('HÓA ĐƠN',W/2,y,F(32,800),M.nhan,'center'); y+=30; } }
+    else { T('CS1: 190 Hà Huy Tập, TP Vinh, Nghệ An',W/2,226,F(17,400),M.d2,'center',W-2*P); T('CS2: Đường Nguyễn Huệ, Cạnh trường THPT Cửa Lò 2, Phường Cửa Lò, Nghệ An',W/2,249,F(17,400),M.d2,'center',W-2*P-10); T('Hotline 0365 197 000',W/2,275,F(18,800),M.d1,'center'); y=22+h+50; T('HÓA ĐƠN',W/2,y,F(32,800),M.nhan,'center'); y+=30; } }
   // ---- khách
   const AN=gon?[]:anh, aw=AN.length?(AN.length===1?132:AN.length===2?116:100):0, ax=AN.length?X2-AN.length*aw-(AN.length-1)*10:X2, kr=ax-P-(AN.length?20:0);
   if(M.bang){ const h=AN.length?Math.max(112,aw+24):104; g.fillStyle=M.khung; O(P,y,W-2*P,h,16); g.fill(); const kv=(a,b,x,yy,mw)=>{ T(a,x,yy,F(17,400),M.mo); T(b,x+DO(a+' ',F(17,400)),yy,F(18,800),M.chu,'left',mw); }; kv('Khách:',D.ten,P+18,y+33,kr-110); kv('SĐT:',D.sdt||'chưa có',P+18,y+61,kr-90); kv(AN.length?'Mã:':'Mã phiếu:',D.ma+'  ·  '+D.ngay,P+18,y+89,kr-90); AN.forEach((im,i)=>{ const x=ax-12+i*(aw+10); g.save(); O(x,y+12,aw,h-24,12); g.clip(); drawCover(g,im,x,y+12,aw,h-24); g.restore(); }); y+=h+18; }
@@ -5628,8 +5662,8 @@ function hdVe(p,k,logo,qr,anh,gon,SC){
   // ---- bảo hành, lưu ý, địa chỉ
   if(D.bh.length&&!gon){ D.bh.forEach(t=>{ g.strokeStyle=M.dau2; g.lineWidth=3; g.lineCap='round'; g.lineJoin='round'; g.beginPath(); g.moveTo(P+2,y+12); g.lineTo(P+8,y+18); g.lineTo(P+18,y+5); g.stroke(); T(t,P+30,y+18,F(17,600),M.chu); y+=28; }); y+=10; }
   if(!gon){ DONG('Khách đến lấy hàng vui lòng mang theo hóa đơn. Cửa hàng không chịu trách nhiệm nếu để hàng quá 30 ngày kể từ ngày thông báo đã xong hàng.',F(15,400),W-2*P).forEach(l=>{ T(l,P,y+14,F(15,400),M.mo); y+=22; }); y+=16; }
-  if(M.dau==='da'){ const h=gon?74:148; da(0,y,W,h); g.fillStyle='#d9b871'; g.fillRect(0,y,W,3); if(gon){ T('Cảm ơn quý khách đã tin tưởng',W/2,y+34,F(22,700,1),M.d1,'center'); T('Hotline 0365 197 000  ·  7:30 đến 17:00 hằng ngày',W/2,y+59,F(15,400),M.d2,'center'); } else { T('Cơ sở Vinh',P,y+42,F(17,800),M.d1); T('190 Hà Huy Tập, TP Vinh',P,y+66,F(16,400),M.d2); T('Cơ sở Cửa Lò',W/2+10,y+42,F(17,800),M.d1); T('58 Nguyễn Huệ, Cửa Lò (cạnh THPT Cửa Lò 2)',W/2+10,y+66,F(16,400),M.d2,'left',W/2-P-10); KE(y+84,'rgba(217,184,113,.35)'); T('Cảm ơn quý khách đã tin tưởng',P,y+120,F(23,700,1),M.d1); T('Mở cửa 7:30 đến 17:00 hằng ngày',X2,y+119,F(16,600),M.d2,'right'); } y+=h; }
-  else { KE(y,M.dau==='giua'?M.chu:M.ke,1.5); if(gon){ T('Cảm ơn quý khách  ·  Hotline 0365 197 000',W/2,y+34,F(17,600),M.chu,'center'); y+=56; } else { T('Cảm ơn quý khách đã tin tưởng',W/2,y+44,F(24,700,1),M.dau==='giua'?M.chu:M.nhan,'center'); T(M.bang?'Mở cửa 7:30 đến 17:00 hằng ngày':'Cơ sở Vinh: 190 Hà Huy Tập, TP Vinh   ·   Cơ sở Cửa Lò: 58 Nguyễn Huệ, Cửa Lò',W/2,y+76,F(16,400),M.mo,'center',W-2*P); if(!M.bang) T('Hotline 0365 197 000   ·   Mở cửa 7:30 đến 17:00 hằng ngày',W/2,y+100,F(16,600),M.chu,'center'); y+=M.bang?104:126; } }
+  if(M.dau==='da'){ const h=gon?74:170; da(0,y,W,h); g.fillStyle='#d9b871'; g.fillRect(0,y,W,3); if(gon){ T('Cảm ơn quý khách đã tin tưởng',W/2,y+34,F(22,700,1),M.d1,'center'); T('Hotline 0365 197 000  ·  7:30 đến 17:00 hằng ngày',W/2,y+59,F(15,400),M.d2,'center'); } else { T('Cơ sở Vinh',P,y+42,F(17,800),M.d1); T('190 Hà Huy Tập, TP Vinh',P,y+66,F(16,400),M.d2); T('Cơ sở Cửa Lò',W/2-46,y+42,F(17,800),M.d1); T('Đường Nguyễn Huệ, Cạnh trường THPT Cửa Lò 2,',W/2-46,y+66,F(16,400),M.d2,'left',W/2-P+46); T('Phường Cửa Lò, Nghệ An',W/2-46,y+88,F(16,400),M.d2,'left',W/2-P+46); KE(y+106,'rgba(217,184,113,.35)'); T('Cảm ơn quý khách đã tin tưởng',P,y+142,F(23,700,1),M.d1); T('Mở cửa 7:30 đến 17:00 hằng ngày',X2,y+141,F(16,600),M.d2,'right'); } y+=h; }
+  else { KE(y,M.dau==='giua'?M.chu:M.ke,1.5); if(gon){ T('Cảm ơn quý khách  ·  Hotline 0365 197 000',W/2,y+34,F(17,600),M.chu,'center'); y+=56; } else { T('Cảm ơn quý khách đã tin tưởng',W/2,y+44,F(24,700,1),M.dau==='giua'?M.chu:M.nhan,'center'); T(M.bang?'Mở cửa 7:30 đến 17:00 hằng ngày':'Cơ sở Vinh: 190 Hà Huy Tập, TP Vinh, Nghệ An',W/2,y+76,F(16,400),M.mo,'center',W-2*P); if(!M.bang){ T('Cơ sở Cửa Lò: Đường Nguyễn Huệ, Cạnh trường THPT Cửa Lò 2, Phường Cửa Lò, Nghệ An',W/2,y+98,F(16,400),M.mo,'center',W-2*P); T('Hotline 0365 197 000   ·   Mở cửa 7:30 đến 17:00 hằng ngày',W/2,y+123,F(16,600),M.chu,'center'); } y+=M.bang?104:149; } }
   const out=document.createElement('canvas'); out.width=W*SC; out.height=Math.round(y*SC); out.getContext('2d').drawImage(c,0,0); c.width=c.height=1; return out;
 }
 
@@ -5852,9 +5886,9 @@ baoMoc(); setTimeout(()=>{ try{ veChuong(); tbThuLai(); }catch(e){ console.warn(
 
 
 function dauPhieu(p){ const st=stOf(p), so=sdtZalo(p.sdt), a=anhNhoDS(p,300), n=anhMoi(p).length;
-  return `${TU_TIM&&TK&&(TK.R||TK.loi)?`<button type="button" class="vetim" onclick="veKetQua()">${ic('mo')}Không phải? Về kết quả tìm</button>`:''}<div class="dauphieu t-${st.k} ${st.u?'u-'+st.u:''}"><button type="button" class="the-a" onclick="xemPhieu(${p.id})" aria-label="Xem ảnh">${a?`<img src="${a}" alt="">`:ic('anh')}${n>1?`<i>${n}</i>`:''}</button>
+  return `${TU_TIM&&TK&&(TK.R||TK.loi)?`<button type="button" class="vetim" onclick="veKetQua()">${ic('mo')}Không phải? Về kết quả tìm</button>`:BC_VE?`<button type="button" class="vetim" onclick="veBC()">${ic('mo')}Về danh sách ${esc(BC_VE.ten)}</button>`:''}<div class="dauphieu t-${st.k} ${st.u?'u-'+st.u:''}"><button type="button" class="the-a" onclick="xemPhieu(${p.id})" aria-label="Xem ảnh">${a?`<img src="${a}" alt="">`:ic('anh')}${n>1?`<i>${n}</i>`:''}</button>
     <div class="dp-t"><div class="the-h"><b>${p.ma}</b>${coNho(p)}<span class="tt2">${TT_CHU[st.k]}</span></div><h2>${esc(p.ten||'Khách lẻ')}</h2><p>${esc(p.sdt||'chưa có SĐT')}${p.nv?' · '+esc(p.nv)+' nhận':''}</p></div>
-    <div class="dp-n">${so.length>=9?`<a class="tron goi" href="tel:${so}" aria-label="Gọi khách" onclick="ghiGoi(${p.id})">${ic('goi')}</a>`:''}<button type="button" class="tron" onclick="closeSheet()" aria-label="Đóng">${ic('dong')}</button></div></div>`; }
+    <div class="dp-n">${so.length>=9?`<a class="tron goi" href="tel:${so}" aria-label="Gọi khách" onclick="ghiGoi(${p.id})">${ic('goi')}</a>`:''}<button type="button" class="tron" onclick="dongPhieu()" aria-label="Đóng">${ic('dong')}</button></div></div>`; }
 
 
 
@@ -6082,7 +6116,7 @@ function csKhach(sdt,P){ if(!P.length) return ''; const k={sdt,ten:P[0].ten||'',
 /* ===================== BÁO CÁO: cùng số liệu như cũ, trình bày lại thành dòng gọn, không phải kéo ngang ===================== */
 const bcNgayNho=t=>{ const d=new Date(t); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'); };
 function gomViec(L,tho){ const g=[]; L.forEach(i=>{ const nv=tho?(i.nv||''):'', x=g.find(y=>y.t===i.ten&&y.nv===nv); if(x) x.n++; else g.push({t:i.ten,nv,n:1}); }); return g.map(x=>(x.n>1?x.n+'× ':'')+esc(x.t)+(x.nv?` <i>${esc(x.nv)}</i>`:'')).join(', '); }
-function dongBC(p,phu,tien,duoi,m){ return `<button type="button" class="dbc" onclick="openPhieu(${p.id})"><span class="dbc-t"><span><b>${p.ma}</b> ${coNho(p)}</span><strong>${esc(hoaDau(p.ten||'Khách lẻ'))}</strong><small>${phu}</small></span><span class="dbc-p ${m||''}"><b>${tien}</b>${duoi?`<small>${duoi}</small>`:''}</span></button>`; }
+function dongBC(p,phu,tien,duoi,m){ return `<button type="button" class="dbc" data-bc="${p.id}" onclick="phieuBC(${p.id})"><span class="dbc-t"><span><b>${p.ma}</b> ${coNho(p)}</span><strong>${esc(hoaDau(p.ten||'Khách lẻ'))}</strong><small>${phu}</small></span><span class="dbc-p ${m||''}"><b>${tien}</b>${duoi?`<small>${duoi}</small>`:''}</span></button>`; }
 const tongBC=(l,t,m)=>`<div class="tongbc ${m||''}"><span>${l}</span><b>${t}</b></div>`, hangBC=(l,r,f)=>`<${f?`button type="button" onclick="${f}"`:'div'} class="hbc"><span>${l}</span><b>${r}</b></${f?'button':'div'}>`;
 function chiaCo(L,co,ve,dem){ return ['vinh','cualo'].map(c=>{ const R=L.filter(x=>co(x)===c); return R.length?`<div class="dauco co-${c}"><b>${c==='vinh'?'Cơ sở Vinh':'Cơ sở Cửa Lò'}</b><span>${dem(R)}</span></div>${R.map(ve).join('')}`:''; }).join(''); }
 
